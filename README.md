@@ -244,9 +244,11 @@ Batch reuse is applied only where the kit publishes a rule, stored alongside the
 - Include accurate development times and dilutions
 - Test with the application before submitting
 
-## 📄 **License**
+## License
 
 This project is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+**License text:** [human-readable summary](https://creativecommons.org/licenses/by-nc-sa/4.0/) · [full legal code](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en) · [SPDX entry](https://spdx.org/licenses/CC-BY-NC-SA-4.0.html) · [LICENSE](LICENSE)
 
 **Source-available, not open source.** You may download, use, fork, modify and
 share it for non-commercial purposes, provided you credit **Panagiotis
