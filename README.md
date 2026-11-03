@@ -3,7 +3,7 @@
 A professional desktop application for calculating **precise film development parameters** with scientifically accurate timing, temperature compensation, and published push/pull data for 433 film/developer combinations.
 
 ![Platform Support](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
-![License](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue)
+[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 ![Built with](https://img.shields.io/badge/Built%20with-Rust%20%7C%20Tauri%20%7C%20JavaScript-orange)
 
 ## 📸 App Preview
@@ -246,7 +246,15 @@ Batch reuse is applied only where the kit publishes a rule, stored alongside the
 
 ## 📄 **License**
 
-This project is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) - free for personal and educational use. Commercial use requires permission.
+This project is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+**Source-available, not open source.** You may download, use, fork, modify and
+share it for non-commercial purposes, provided you credit **Panagiotis
+Smponias**, link back to this repository, state what you changed, and license
+your version under the same terms.
+
+**Commercial use requires a paid license** — see [COMMERCIAL.md](COMMERCIAL.md).
+Attribution, share-alike and trademark terms: [NOTICE](NOTICE).
 
 ## 👨‍💻 **Author**
 
