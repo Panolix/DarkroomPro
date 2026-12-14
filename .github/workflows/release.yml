@@ -4,12 +4,54 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 jobs:
-  release:
+  create-release:
     permissions:
       contents: write
+    runs-on: ubuntu-24.04
+    outputs:
+      release_id: ${{ steps.create-release.outputs.id }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Load release notes
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          NOTES_FILE="release-notes/RELEASE_NOTES_v${VERSION}.md"
+          if [ -f "$NOTES_FILE" ]; then
+            echo "Using release notes from $NOTES_FILE"
+            {
+              echo "RELEASE_BODY<<EOF"
+              cat "$NOTES_FILE"
+              echo "EOF"
+            } >> "$GITHUB_ENV"
+          else
+            echo "No release notes file found at ${NOTES_FILE}; using fallback body."
+            echo "RELEASE_BODY=See the bundled assets and documentation for this release." >> "$GITHUB_ENV"
+          fi
+
+      - name: Create draft release
+        id: create-release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          draft: true
+          name: DarkroomPro v${{ env.VERSION }}
+          body: ${{ env.RELEASE_BODY }}
+
+  publish-tauri:
+    permissions:
+      contents: write
+    needs: create-release
     strategy:
       fail-fast: false
       matrix:
@@ -19,95 +61,84 @@ jobs:
           - platform: 'ubuntu-24.04'
             args: ''
           - platform: 'windows-latest'
-            args: ''
+            args: '--bundles nsis'
 
     runs-on: ${{ matrix.platform }}
+    continue-on-error: ${{ matrix.platform != 'windows-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Add Apple universal targets
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
 
       - name: Install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-24.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
-      - name: Rust setup
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-
-      - name: Clear Tauri cache and ensure fresh icons
-        shell: bash
-        run: |
-          rm -rf src-tauri/target
-          rm -rf ~/.cargo/registry/cache || true
-          echo "Cleared Tauri build cache to ensure fresh icon build"
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
           workspaces: './src-tauri -> target'
 
-      - name: Sync node version and setup cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: 'lts/*'
-          cache: 'npm'
-
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Verify icon files before build
+      - name: Validate and sync versions from tag
         shell: bash
         run: |
-          echo "=== Verifying icon files exist and are current ==="
-          ls -la src-tauri/icons/
-          echo "Icon file sizes:"
-          if command -v stat >/dev/null 2>&1; then
-            if stat -c "%n: %s bytes" src-tauri/icons/icon.png 2>/dev/null; then
-              stat -c "%n: %s bytes" src-tauri/icons/icon.png src-tauri/icons/icon.icns src-tauri/icons/32x32.png src-tauri/icons/128x128.png src-tauri/icons/128x128@2x.png 2>/dev/null || true
-            else
-              stat -f "%N: %z bytes" src-tauri/icons/icon.png src-tauri/icons/icon.icns src-tauri/icons/32x32.png src-tauri/icons/128x128.png src-tauri/icons/128x128@2x.png 2>/dev/null || true
-            fi
-          else
-            echo "stat command not available, listing files only"
-          fi
-          echo "=== Icon verification complete ==="
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "Setting version to $VERSION"
+          node scripts/sync-version.mjs "$VERSION"
 
-      - name: Build the app
+      - name: Build app and attach draft assets
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
           tagName: ${{ github.ref_name }}
-          releaseName: 'DarkroomPro ${{ github.ref_name }}'
-          releaseBody: |
-            ## DarkroomPro ${{ github.ref_name }}
-
-            **PDF report version fix and export/documentation cleanup**
-
-            ### Fixed
-            - **PDF report footer:** exported PDFs no longer say `Generated by DarkroomPro v1.2.0`. The footer now prints the version the app was built with, so it cannot drift again.
-            - **Web-build exports:** the browser build's PDF and CSV reports no longer print `Solution Volume`, `Developer Amount`, `Water Amount` or `Dilution`. Those inputs were removed in 1.3.2, so the rows were empty or `0 ml`. Desktop and web exports now contain the same fields.
-            - **Stale export bridge:** removed the conversion path that still passed the deleted dilution and volume fields to the Rust export command.
-
-            ### Changed
-            - README rewritten: removed the duplicated feature lists, the in-README 1.3.2 changelog, hardcoded installer filenames and template contributing text. Database counts and limits were checked against the code (47 films, 18 developers, 433 combinations).
-
-            ### Verification
-            - `cargo test`: 18 tests passing, including a new test that checks the PDF footer uses the crate version.
-            - `npm run build`: passing.
-
-            See [RELEASE_NOTES.md](https://github.com/Panolix/DarkroomPro/blob/main/RELEASE_NOTES.md) for the full list.
-
-            ### Downloads
-            - **macOS**: `.dmg` (universal)
-            - **Windows**: `.msi` installer
-            - **Linux**: `.deb`, `.rpm` or `.AppImage`
-
-            > Release builds are unsigned. On macOS right-click and choose Open the first time; on Windows SmartScreen may prompt.
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
+          retryAttempts: 2
           args: ${{ matrix.args }}
 
+      - name: Prepare standardized Windows release assets
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        run: node scripts/release-assets.mjs
+
+      - name: Publish standardized Windows asset and checksum
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | while IFS= read -r name; do
+            case "$name" in
+              DarkroomPro_*_x64-setup.exe|DarkroomPro_*_x64_en-US.msi)
+                gh release delete-asset "$TAG" "$name" --repo "$GITHUB_REPOSITORY" --yes || true
+                ;;
+            esac
+          done
+          gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: darkroompro-${{ matrix.platform }}-${{ github.ref_name }}
+          path: src-tauri/target/release/bundle/
+          if-no-files-found: ignore

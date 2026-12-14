@@ -1,19 +1,22 @@
 {
   "name": "darkroom-pro",
   "private": true,
-  "version": "1.3.3",
+  "version": "1.3.4",
   "type": "module",
-  "description": "Professional Film Development Calculator for Darkroom Enthusiasts",
+  "description": "Local-first film development calculator and darkroom timer for B&W, C-41, and E-6",
   "scripts": {
     "dev": "vite",
     "prebuild": "npm run sync:db",
     "build": "vite build",
     "sync:db": "node scripts/sync-db.js",
+    "sync:version": "node scripts/sync-version.mjs",
     "test:steps": "node scripts/test-steps.js",
     "preview": "vite preview",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
+    "release:assets": "node scripts/release-assets.mjs",
+    "release:windows": "tauri build --bundles nsis && node scripts/release-assets.mjs",
     "web:dev": "python -m http.server 8000",
     "web:serve": "python3 -m http.server 8000"
   },
@@ -34,7 +37,7 @@
     "type": "git",
     "url": "https://github.com/Panolix/DarkroomPro"
   },
-  "homepage": "https://github.com/Panolix/DarkroomPro",
+  "homepage": "https://github.com/Panolix/DarkroomPro/releases",
   "engines": {
     "node": ">=18.0.0"
   },

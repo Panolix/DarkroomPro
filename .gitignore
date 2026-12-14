@@ -26,6 +26,9 @@ dist-ssr
 # Tauri
 src-tauri/target
 
+# Local release artifacts
+release-assets/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -1,10 +1,11 @@
 [package]
 name = "darkroom-pro"
-version = "1.3.3"
-description = "Professional Film Development Calculator for Darkroom Enthusiasts"
+version = "1.3.4"
+description = "Local-first film development calculator and darkroom timer for B&W, C-41, and E-6"
 authors = ["Panagiotis Smponias <info@cityframe-photography.com>"]
 license = "CC-BY-NC-SA-4.0"
 repository = "https://github.com/Panolix/DarkroomPro"
+homepage = "https://github.com/Panolix/DarkroomPro/releases"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

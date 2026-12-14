@@ -9,28 +9,26 @@ PDF report version fix and export/documentation cleanup.
   drift again.
 - **Web-build exports:** the browser build's PDF and CSV reports no longer print
   `Solution Volume`, `Developer Amount`, `Water Amount` or `Dilution`. Those
-  inputs were removed in 1.3.2, so the rows were empty or `0 ml`. Desktop and web
-  exports now contain the same fields.
+  inputs were removed in 1.3.2, so the rows were empty or `0 ml`.
 - **Stale export bridge:** removed the conversion path that still passed the
   deleted dilution and volume fields to the Rust export command.
 
 ## Changed
 
-- README rewritten: removed the duplicated feature lists, the in-README 1.3.2
-  changelog, hardcoded installer filenames and template contributing text. The
-  database counts and limits were checked against the code (47 films, 18
-  developers, 433 combinations).
+- README cleanup: removed duplicated feature lists and the in-README 1.3.2
+  changelog. Database counts and limits were checked against the code
+  (47 films, 18 developers, 433 combinations).
 
 ## Verification
 
 - `cargo test`: 18 tests passing, including a new test that checks the PDF footer
   uses the crate version.
-- `npm run build`: passing.
+- `npm run test:steps` and `npm run build`: passing.
 
 ## Downloads
 
 - **macOS**: `.dmg` (universal)
-- **Windows**: `.msi` installer
+- **Windows**: `.exe` (per-user NSIS installer)
 - **Linux**: `.deb`, `.rpm` or `.AppImage`
 
 > Release builds are unsigned. On macOS, right-click the app and choose **Open**
