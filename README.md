@@ -14,9 +14,15 @@ Everything runs locally: no account, connection or telemetry.
 
 **[Download the latest release](https://github.com/Panolix/DarkroomPro/releases/latest)**
 
+## Screenshots
+
 ![DarkroomPro main window](Readme-Images/darkroompro-screenshot.png)
 
-*Film and developer selection, process controls, results, timer and sourced film/developer information.*
+**Main window** — film and developer selection, process controls, results, timer and the sourced film/developer information panels.
+
+![DarkroomPro fullscreen focus display](Readme-Images/darkroompro-focus.png)
+
+**Fullscreen focus display** — a large, distraction-free timer view for the darkroom, toggled with <kbd>F</kbd> or the Auto Fullscreen option.
 
 ## Features
 
