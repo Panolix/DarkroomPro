@@ -30,5 +30,4 @@ src-tauri/target
 release-assets/
 
 # OS
-.DS_Store
 Thumbs.db
