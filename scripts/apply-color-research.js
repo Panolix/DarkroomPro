@@ -11,8 +11,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dbPath = join(root, 'complete_database.json');
 const dry = process.argv.includes('--dry');
 const db = JSON.parse(readFileSync(dbPath, 'utf8'));
-
-const round = (n, d = 3) => (n == null ? null : Number(n.toFixed(d)));
+const today = new Date().toISOString().slice(0, 10);
 
 // Per-kit C-41 data. std = standard developer temp/time. push/pull in minutes.
 const C41 = {
@@ -101,6 +100,10 @@ const E6 = {
 const setMaybe = (obj, key, val) => { if (val == null) delete obj[key]; else obj[key] = val; };
 
 function applyKit(combo, type, kit) {
+  const snapshot = () => JSON.stringify(
+    Object.entries(combo).filter(([key]) => key !== 'verified_date'),
+  );
+  const before = snapshot();
   const isCn = type === 'color_negative';
   if (isCn) {
     combo.developer_time_minutes = kit.devTime;
@@ -125,7 +128,11 @@ function applyKit(combo, type, kit) {
   combo.agitation_frequency_minutes = kit.agitation.frequency;
   combo.source = kit.source;
   combo.source_url = kit.url;
-  combo.verified_date = new Date().toISOString().slice(0, 10);
+  // Only bump the verification date when the data actually changed, so the
+  // script is idempotent when re-run against the same kit research.
+  if (snapshot() !== before || !combo.verified_date) {
+    combo.verified_date = today;
+  }
 }
 
 let combosUpdated = 0;

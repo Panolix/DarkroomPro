@@ -1,7 +1,7 @@
 {
   "name": "darkroom-pro",
   "private": true,
-  "version": "1.3.6",
+  "version": "1.3.7",
   "type": "module",
   "description": "Local-first film development calculator and darkroom timer for B&W, C-41, and E-6",
   "scripts": {
@@ -10,15 +10,21 @@
     "build": "vite build",
     "sync:db": "node scripts/sync-db.js",
     "sync:version": "node scripts/sync-version.mjs",
+    "research:apply": "node scripts/apply-research.js",
+    "research:color": "node scripts/apply-color-research.js",
     "test:steps": "node scripts/test-steps.js",
+    "test:calculator": "node scripts/test-calculator.js",
+    "test:timer": "node scripts/test-timer.js",
+    "test:exports": "node scripts/test-exports.js",
+    "test": "npm run test:steps && npm run test:calculator && npm run test:timer && npm run test:exports",
     "preview": "vite preview",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "release:assets": "node scripts/release-assets.mjs",
     "release:windows": "tauri build --bundles nsis && node scripts/release-assets.mjs",
-    "web:dev": "python -m http.server 8000",
-    "web:serve": "python3 -m http.server 8000"
+    "web:dev": "python3 -m http.server 8000 --bind 127.0.0.1 --directory dist",
+    "web:serve": "python3 -m http.server 8000 --bind 127.0.0.1 --directory dist"
   },
   "keywords": [
     "film-photography",
@@ -39,15 +45,14 @@
   },
   "homepage": "https://github.com/Panolix/DarkroomPro/releases",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.19.0"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.11.1",
-    "@tauri-apps/plugin-shell": "^2.3.6",
+    "@tauri-apps/api": "^2.13.0",
     "jspdf": "^4.2.1"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.11.4",
-    "vite": "^5.0.0"
+    "@tauri-apps/cli": "^2.13.1",
+    "vite": "^8.4.4"
   }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "darkroom-pro"
-version = "1.3.6"
+version = "1.3.7"
 description = "Local-first film development calculator and darkroom timer for B&W, C-41, and E-6"
 authors = ["Panagiotis Smponias <info@cityframe-photography.com>"]
 license = "CC-BY-NC-SA-4.0"
@@ -11,18 +11,17 @@ edition = "2021"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]
-tauri-build = { version = "2.4.0", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
-tauri = { version = "2.8.0", features = [] }
-tauri-plugin-shell = "2.3.0"
+tauri = { version = "2.13.1", features = [] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-chrono = { version = "0.4", features = ["serde"] }
+time = { version = "0.3", features = ["formatting", "macros"] }
 thiserror = "1.0"
-rust_decimal = { version = "1.32", features = ["serde", "serde-float"] }
-printpdf = "0.7"
-keepawake = "0.4"
+rust_decimal = { version = "1.43", features = ["serde", "serde-float"] }
+printpdf = { version = "0.13", default-features = false }
+keepawake = "0.6"
 
 [features]
 # This feature is used for production builds or when `devPath` points to the filesystem

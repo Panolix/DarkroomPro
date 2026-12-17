@@ -1,5 +1,4 @@
 use crate::models::*;
-use serde_json;
 use std::fs;
 use std::path::Path;
 use thiserror::Error;
@@ -27,17 +26,17 @@ impl DatabaseManager {
 
     pub fn load_from_file<P: AsRef<Path>>(&mut self, path: P) -> Result<(), DatabaseError> {
         let path_str = path.as_ref().to_string_lossy().to_string();
-        
+
         if !path.as_ref().exists() {
             return Err(DatabaseError::FileNotFound(path_str));
         }
 
         let content = fs::read_to_string(path)?;
         let database: Database = serde_json::from_str(&content)?;
-        
+
         // Validate database structure
         self.validate_database(&database)?;
-        
+
         self.database = Some(database);
         Ok(())
     }
@@ -48,28 +47,35 @@ impl DatabaseManager {
 
     fn validate_database(&self, database: &Database) -> Result<(), DatabaseError> {
         if database.films.is_empty() {
-            return Err(DatabaseError::InvalidStructure("No films found in database".to_string()));
+            return Err(DatabaseError::InvalidStructure(
+                "No films found in database".to_string(),
+            ));
         }
 
         if database.developers.is_empty() {
-            return Err(DatabaseError::InvalidStructure("No developers found in database".to_string()));
+            return Err(DatabaseError::InvalidStructure(
+                "No developers found in database".to_string(),
+            ));
         }
 
         if database.temperature_compensation.is_empty() {
-            return Err(DatabaseError::InvalidStructure("No temperature compensation data found".to_string()));
+            return Err(DatabaseError::InvalidStructure(
+                "No temperature compensation data found".to_string(),
+            ));
         }
 
         // Validate that films have valid developer references
         for (film_key, film) in &database.films {
             if film.developers.is_empty() {
-                return Err(DatabaseError::InvalidStructure(
-                    format!("Film '{}' has no developer data", film_key)
-                ));
+                return Err(DatabaseError::InvalidStructure(format!(
+                    "Film '{}' has no developer data",
+                    film_key
+                )));
             }
 
             // Check that film has valid film type
             match film.film_type {
-                FilmType::BlackWhite | FilmType::ColorNegative | FilmType::Slide => {},
+                FilmType::BlackWhite | FilmType::ColorNegative | FilmType::Slide => {}
             }
         }
 
@@ -142,7 +148,8 @@ mod tests {
                 assert!(
                     combo.source.as_deref().is_some_and(|s| !s.is_empty()),
                     "combo '{}' of film '{}' has no source",
-                    combo_key, film_key
+                    combo_key,
+                    film_key
                 );
             }
         }
@@ -162,14 +169,32 @@ mod tests {
             "tetenal_e6_kit",
             "unicolor_e6_kit",
         ] {
-            let developer = database.developers.get(key)
+            let developer = database
+                .developers
+                .get(key)
                 .unwrap_or_else(|| panic!("missing developer {}", key));
-            let kit = developer.kit_mixing.as_ref()
+            let kit = developer
+                .kit_mixing
+                .as_ref()
                 .unwrap_or_else(|| panic!("missing kit mixing for {}", key));
-            assert!(kit.get("volume_ml").and_then(|v| v.as_u64()).is_some_and(|v| v > 0), "{} bad volume", key);
-            assert!(kit.get("capacity_rolls").and_then(|v| v.as_u64()).is_some_and(|v| v > 0), "{} bad capacity", key);
             assert!(
-                kit.get("instructions").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()),
+                kit.get("volume_ml")
+                    .and_then(|v| v.as_u64())
+                    .is_some_and(|v| v > 0),
+                "{} bad volume",
+                key
+            );
+            assert!(
+                kit.get("capacity_rolls")
+                    .and_then(|v| v.as_u64())
+                    .is_some_and(|v| v > 0),
+                "{} bad capacity",
+                key
+            );
+            assert!(
+                kit.get("instructions")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|s| !s.is_empty()),
                 "{} missing mixing instructions",
                 key
             );
@@ -179,7 +204,11 @@ mod tests {
         let kit = bellini.kit_mixing.as_ref().unwrap();
         assert_eq!(kit.get("volume_ml").and_then(|v| v.as_u64()), Some(1000));
         assert_eq!(kit.get("capacity_rolls").and_then(|v| v.as_u64()), Some(16));
-        assert!(kit.get("instructions").and_then(|v| v.as_str()).unwrap().contains("500 ml concentrate"));
+        assert!(kit
+            .get("instructions")
+            .and_then(|v| v.as_str())
+            .unwrap()
+            .contains("500 ml concentrate"));
     }
 
     #[test]
@@ -187,14 +216,29 @@ mod tests {
         let database = load_bundled_database();
 
         for key in ["kodak_e6_kit", "tetenal_e6_kit"] {
-            let developer = database.developers.get(key)
+            let developer = database
+                .developers
+                .get(key)
                 .unwrap_or_else(|| panic!("missing developer {}", key));
-            let adjustment = developer.agitation_adjustment.as_ref()
+            let adjustment = developer
+                .agitation_adjustment
+                .as_ref()
                 .unwrap_or_else(|| panic!("missing agitation adjustment for {}", key));
-            assert!(adjustment.get("inversion_seconds").is_some(), "{} missing inversion_seconds", key);
-            assert!(adjustment.get("rotary_seconds").is_some(), "{} missing rotary_seconds", key);
             assert!(
-                adjustment.get("source").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()),
+                adjustment.get("inversion_seconds").is_some(),
+                "{} missing inversion_seconds",
+                key
+            );
+            assert!(
+                adjustment.get("rotary_seconds").is_some(),
+                "{} missing rotary_seconds",
+                key
+            );
+            assert!(
+                adjustment
+                    .get("source")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|s| !s.is_empty()),
                 "{} missing source",
                 key
             );
@@ -229,14 +273,22 @@ mod tests {
                 continue;
             }
             for (combo_key, combo) in &film.developers {
-                let Some(dilution) = combo.dilution.as_deref() else { continue };
+                let Some(dilution) = combo.dilution.as_deref() else {
+                    continue;
+                };
                 let normalized_combo = normalize_key(combo_key);
-                let Some((_, developer)) = database.developers.iter()
+                let Some((_, developer)) = database
+                    .developers
+                    .iter()
                     .filter(|(key, _)| normalized_combo.starts_with(&normalize_key(key)))
                     .max_by_key(|(key, _)| key.len())
-                else { continue };
+                else {
+                    continue;
+                };
 
-                let ratios: Vec<&str> = developer.dilutions.values()
+                let ratios: Vec<&str> = developer
+                    .dilutions
+                    .values()
                     .map(|d| d.ratio.as_str())
                     .collect();
                 let declared = if dilution == "stock" {
@@ -266,7 +318,8 @@ mod tests {
                 assert!(
                     combo.developer_temp_c.is_some() || combo.first_dev_temp_c.is_some(),
                     "color combo '{}' of film '{}' has no kit temperature",
-                    combo_key, film_key
+                    combo_key,
+                    film_key
                 );
             }
         }
@@ -278,12 +331,42 @@ mod tests {
 
         for (film_key, film) in &database.films {
             for (combo_key, combo) in &film.developers {
-                assert!(combo.bleach_time_minutes.is_none(), "{} / {} must not pre-fill bleach time", film_key, combo_key);
-                assert!(combo.blix_time_minutes.is_none(), "{} / {} must not pre-fill blix time", film_key, combo_key);
-                assert!(combo.fixer_time_minutes.is_none(), "{} / {} must not pre-fill fixer time", film_key, combo_key);
-                assert!(combo.stabilizer_time_minutes.is_none(), "{} / {} must not pre-fill stabilizer time", film_key, combo_key);
-                assert!(combo.reversal_time_minutes.is_none(), "{} / {} must not pre-fill reversal time", film_key, combo_key);
-                assert!(combo.color_dev_time_minutes.is_none(), "{} / {} must not pre-fill color developer time", film_key, combo_key);
+                assert!(
+                    combo.bleach_time_minutes.is_none(),
+                    "{} / {} must not pre-fill bleach time",
+                    film_key,
+                    combo_key
+                );
+                assert!(
+                    combo.blix_time_minutes.is_none(),
+                    "{} / {} must not pre-fill blix time",
+                    film_key,
+                    combo_key
+                );
+                assert!(
+                    combo.fixer_time_minutes.is_none(),
+                    "{} / {} must not pre-fill fixer time",
+                    film_key,
+                    combo_key
+                );
+                assert!(
+                    combo.stabilizer_time_minutes.is_none(),
+                    "{} / {} must not pre-fill stabilizer time",
+                    film_key,
+                    combo_key
+                );
+                assert!(
+                    combo.reversal_time_minutes.is_none(),
+                    "{} / {} must not pre-fill reversal time",
+                    film_key,
+                    combo_key
+                );
+                assert!(
+                    combo.color_dev_time_minutes.is_none(),
+                    "{} / {} must not pre-fill color developer time",
+                    film_key,
+                    combo_key
+                );
             }
         }
     }
@@ -304,28 +387,48 @@ mod tests {
                 key
             );
             assert!(
-                developer.temperature_compensation_source.as_deref().is_some_and(|s| !s.is_empty()),
+                developer
+                    .temperature_compensation_source
+                    .as_deref()
+                    .is_some_and(|s| !s.is_empty()),
                 "developer '{}' has no temperature compensation source",
                 key
             );
 
             let mut previous = Decimal::MAX;
             for temp in 15..=30 {
-                let factor = *developer.temperature_compensation
+                let factor = *developer
+                    .temperature_compensation
                     .get(&temp.to_string())
                     .unwrap_or_else(|| panic!("developer '{}' missing {}C", key, temp));
                 assert!(factor > Decimal::ZERO, "{}C factor must be positive", temp);
-                assert!(factor < previous, "developer '{}' table must decrease with temperature", key);
+                assert!(
+                    factor < previous,
+                    "developer '{}' table must decrease with temperature",
+                    key
+                );
                 previous = factor;
             }
 
             let low = *developer.temperature_compensation.get("15").unwrap();
             let high = *developer.temperature_compensation.get("30").unwrap();
-            assert!(low >= Decimal::new(12, 1) && low <= Decimal::from(2), "developer '{}' 15C factor out of range", key);
-            assert!(high >= Decimal::new(25, 2) && high <= Decimal::new(6, 1), "developer '{}' 30C factor out of range", key);
+            assert!(
+                low >= Decimal::new(12, 1) && low <= Decimal::from(2),
+                "developer '{}' 15C factor out of range",
+                key
+            );
+            assert!(
+                high >= Decimal::new(25, 2) && high <= Decimal::new(6, 1),
+                "developer '{}' 30C factor out of range",
+                key
+            );
         }
 
-        assert!(checked >= 10, "expected at least 10 black & white developers, found {}", checked);
+        assert!(
+            checked >= 10,
+            "expected at least 10 black & white developers, found {}",
+            checked
+        );
     }
 
     #[test]
@@ -338,22 +441,56 @@ mod tests {
             }
             for (combo_key, combo) in &film.developers {
                 let base = combo.time_minutes.expect("B&W combo needs a base time");
-                assert!(base > rust_decimal::Decimal::ZERO, "{} / {} has a non-positive base time", film_key, combo_key);
+                assert!(
+                    base > rust_decimal::Decimal::ZERO,
+                    "{} / {} has a non-positive base time",
+                    film_key,
+                    combo_key
+                );
 
                 if let Some(p1) = combo.push_1_stop_minutes {
-                    assert!(p1 >= base, "{} / {} push 1 must not be shorter than base", film_key, combo_key);
+                    assert!(
+                        p1 >= base,
+                        "{} / {} push 1 must not be shorter than base",
+                        film_key,
+                        combo_key
+                    );
                 }
-                if let (Some(p1), Some(p2)) = (combo.push_1_stop_minutes, combo.push_2_stop_minutes) {
-                    assert!(p2 >= p1, "{} / {} push times must increase", film_key, combo_key);
+                if let (Some(p1), Some(p2)) = (combo.push_1_stop_minutes, combo.push_2_stop_minutes)
+                {
+                    assert!(
+                        p2 >= p1,
+                        "{} / {} push times must increase",
+                        film_key,
+                        combo_key
+                    );
                 }
-                if let (Some(p2), Some(p3)) = (combo.push_2_stop_minutes, combo.push_3_stop_minutes) {
-                    assert!(p3 >= p2, "{} / {} push times must increase", film_key, combo_key);
+                if let (Some(p2), Some(p3)) = (combo.push_2_stop_minutes, combo.push_3_stop_minutes)
+                {
+                    assert!(
+                        p3 >= p2,
+                        "{} / {} push times must increase",
+                        film_key,
+                        combo_key
+                    );
                 }
                 if let Some(pull1) = combo.pull_1_stop_minutes {
-                    assert!(pull1 < base, "{} / {} pull 1 must be below base", film_key, combo_key);
+                    assert!(
+                        pull1 < base,
+                        "{} / {} pull 1 must be below base",
+                        film_key,
+                        combo_key
+                    );
                 }
-                if let (Some(pull1), Some(pull2)) = (combo.pull_1_stop_minutes, combo.pull_2_stop_minutes) {
-                    assert!(pull2 <= pull1, "{} / {} pull times must decrease", film_key, combo_key);
+                if let (Some(pull1), Some(pull2)) =
+                    (combo.pull_1_stop_minutes, combo.pull_2_stop_minutes)
+                {
+                    assert!(
+                        pull2 <= pull1,
+                        "{} / {} pull times must decrease",
+                        film_key,
+                        combo_key
+                    );
                 }
             }
         }

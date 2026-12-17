@@ -40,11 +40,13 @@ Installers for Windows, macOS and Linux are on the [Releases](https://github.com
 
 | Platform | Asset |
 | --- | --- |
-| Windows x64 | `DarkroomPro-<version>-windows-x64-setup.exe` (per-user NSIS installer) |
-| macOS universal | `DarkroomPro_<version>_universal.dmg` |
+| Windows x64 | `DarkroomPro-<version>-windows-x64-setup.exe` (per-user NSIS installer, bundles the WebView2 offline runtime) |
+| macOS (Apple Silicon) | `DarkroomPro_<version>_aarch64.dmg` |
 | Linux x64 | `DarkroomPro_<version>_amd64.deb`, `DarkroomPro-<version>-1.x86_64.rpm`, `DarkroomPro_<version>_amd64.AppImage` |
 
 Windows releases also include `SHA256SUMS.txt`.
+
+macOS builds target Apple Silicon (arm64) only; Intel Macs are no longer supported. The app has no external runtime to install: the Rust backend, frontend assets, database and font are bundled in the app, and the Windows installer embeds the WebView2 runtime for offline installs. On Linux the `.deb`/`.rpm` packages declare the WebKitGTK/GTK system libraries they need.
 
 ```bash
 # Debian / Ubuntu
@@ -70,7 +72,7 @@ Development data comes from the [Massive Dev Chart](https://www.digitaltruth.com
 
 ## Build from source
 
-Requires Node.js 18+, a recent stable Rust toolchain and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (on Linux: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`).
+Requires Node.js 20.19+, a recent stable Rust toolchain and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (on Linux: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`). On macOS the build targets Apple Silicon (`aarch64-apple-darwin`).
 
 ```bash
 git clone https://github.com/Panolix/DarkroomPro.git

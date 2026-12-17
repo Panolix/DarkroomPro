@@ -1,21 +1,20 @@
 use crate::models::*;
-use chrono::Utc;
 use printpdf::*;
 use rust_decimal::Decimal;
-use serde_json;
-use std::fs::{self, File};
-use std::io::BufWriter;
+use std::fs;
 use std::path::Path;
 use thiserror::Error;
+use time::{macros::format_description, OffsetDateTime};
+
+const TIMESTAMP_FORMAT: &[time::format_description::FormatItem<'_>] =
+    format_description!("[year]-[month]-[day] [hour]:[minute]:[second] UTC");
 
 #[derive(Error, Debug)]
 pub enum ExportError {
     #[error("Failed to write file: {0}")]
-    FileWriteError(#[from] std::io::Error),
+    FileWrite(#[from] std::io::Error),
     #[error("Failed to serialize data: {0}")]
-    SerializationError(#[from] serde_json::Error),
-    #[error("Failed to generate PDF: {0}")]
-    PdfError(String),
+    Serialization(#[from] serde_json::Error),
 }
 
 pub struct ExportManager;
@@ -31,7 +30,9 @@ impl ExportManager {
         format: ExportFormat,
         output_path: &Path,
     ) -> Result<String, ExportError> {
-        let timestamp = Utc::now().format("%Y-%m-%d %H:%M:%S UTC").to_string();
+        let timestamp = OffsetDateTime::now_utc()
+            .format(TIMESTAMP_FORMAT)
+            .unwrap_or_else(|_| "unknown".to_string());
 
         let export_data = ExportData {
             calculation: calculation.clone(),
@@ -55,13 +56,22 @@ impl ExportManager {
     fn export_csv(&self, data: &ExportData, output_path: &Path) -> Result<String, ExportError> {
         let calc = &data.calculation;
 
-        let mut csv_content = String::new();
+        let mut csv_content = String::from("\u{feff}");
         csv_content.push_str("Field,Value\n");
-        csv_content.push_str(&format!("Export Timestamp,{}\n", data.timestamp));
-        csv_content.push_str(&format!("Film,{}\n", calc.film_name));
-        csv_content.push_str(&format!("Developer,{}\n", calc.developer_name));
-        csv_content.push_str(&format!("Film Type,{:?}\n", calc.film_type));
-        csv_content.push_str(&format!("Development Time,{}\n", calc.time_formatted));
+        csv_content.push_str(&format!(
+            "Export Timestamp,{}\n",
+            csv_field(&data.timestamp)
+        ));
+        csv_content.push_str(&format!("Film,{}\n", csv_field(&calc.film_name)));
+        csv_content.push_str(&format!("Developer,{}\n", csv_field(&calc.developer_name)));
+        csv_content.push_str(&format!(
+            "Film Type,{}\n",
+            csv_field(&format!("{:?}", calc.film_type))
+        ));
+        csv_content.push_str(&format!(
+            "Development Time,{}\n",
+            csv_field(&calc.time_formatted)
+        ));
         csv_content.push_str(&format!(
             "Development Time (minutes),{}\n",
             calc.time_minutes
@@ -70,7 +80,7 @@ impl ExportManager {
         csv_content.push_str(&format!("Push/Pull,{} stops\n", calc.push_pull));
 
         if !calc.notes.is_empty() {
-            csv_content.push_str(&format!("Notes,\"{}\"\n", calc.notes.join("; ")));
+            csv_content.push_str(&format!("Notes,{}\n", csv_field(&calc.notes.join("; "))));
         }
 
         if !calc.steps.is_empty() {
@@ -88,10 +98,10 @@ impl ExportManager {
                 csv_content.push_str(&format!(
                     "{},{},{},{},{}\n",
                     index + 1,
-                    step.name,
-                    time,
-                    temperature,
-                    note
+                    csv_field(&step.name),
+                    csv_field(&time),
+                    csv_field(&temperature),
+                    csv_field(&note)
                 ));
             }
         }
@@ -101,38 +111,45 @@ impl ExportManager {
     }
 
     fn export_pdf(&self, data: &ExportData, output_path: &Path) -> Result<String, ExportError> {
-        let (doc, first_page, first_layer) = PdfDocument::new(
-            "DarkroomPro Development Report",
-            Mm(210.0),
-            Mm(297.0),
-            "Report",
-        );
-
-        let font = doc
-            .add_builtin_font(BuiltinFont::Helvetica)
-            .map_err(|e| ExportError::PdfError(e.to_string()))?;
-
-        let mut page_index = 0;
-        let mut pages = vec![(first_page, first_layer)];
+        let mut doc = PdfDocument::new("DarkroomPro Development Report");
+        let mut pages: Vec<PdfPage> = Vec::new();
+        let new_page_ops = || {
+            vec![
+                Op::StartTextSection,
+                Op::SetFont {
+                    font: PdfFontHandle::Builtin(BuiltinFont::Helvetica),
+                    size: Pt(11.0),
+                },
+            ]
+        };
+        let mut ops = new_page_ops();
         let mut y = 277.0;
 
         for line in self.pdf_lines(data) {
-            if y < 20.0 {
-                let (page, layer) = doc.add_page(Mm(210.0), Mm(297.0), "Report");
-                pages.push((page, layer));
-                page_index += 1;
-                y = 277.0;
+            for wrapped in wrap_pdf_line(&line, PDF_LINE_WIDTH) {
+                if y < 20.0 {
+                    ops.push(Op::EndTextSection);
+                    pages.push(PdfPage::new(Mm(210.0), Mm(297.0), ops));
+                    ops = new_page_ops();
+                    y = 277.0;
+                }
+
+                ops.push(Op::SetTextCursor {
+                    pos: Point::new(Mm(20.0), Mm(y)),
+                });
+                ops.push(Op::ShowText {
+                    items: vec![TextItem::Text(wrapped)],
+                });
+                y -= 6.0;
             }
-
-            let (page, layer) = pages[page_index].clone();
-            let layer_ref = doc.get_page(page).get_layer(layer);
-            layer_ref.use_text(line, 11.0, Mm(20.0), Mm(y), &font);
-            y -= 6.0;
         }
+        ops.push(Op::EndTextSection);
+        pages.push(PdfPage::new(Mm(210.0), Mm(297.0), ops));
 
-        let file = File::create(output_path)?;
-        doc.save(&mut BufWriter::new(file))
-            .map_err(|e| ExportError::PdfError(e.to_string()))?;
+        doc.with_pages(pages);
+        let mut warnings = Vec::new();
+        let bytes = doc.save(&PdfSaveOptions::default(), &mut warnings);
+        fs::write(output_path, bytes)?;
 
         Ok(format!("Exported to PDF file: {}", output_path.display()))
     }
@@ -215,10 +232,78 @@ impl ExportManager {
     }
 }
 
+fn csv_field(value: &str) -> String {
+    if value.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_string()
+    }
+}
+
 fn sanitize_pdf_text(text: &str) -> String {
-    text.chars()
-        .map(|c| if (c as u32) <= 0xFF { c } else { '?' })
-        .collect()
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '\u{2212}' | '\u{2013}' | '\u{2014}' => out.push('-'),
+            '\u{2192}' => out.push('>'),
+            '\u{2190}' => out.push('<'),
+            '\u{2018}' | '\u{2019}' => out.push('\''),
+            '\u{201C}' | '\u{201D}' => out.push('"'),
+            '\u{2026}' => out.push_str("..."),
+            '\u{2022}' => out.push('*'),
+            '\u{00D7}' => out.push('x'),
+            '\u{00A0}' => out.push(' '),
+            '\t' => out.push(' '),
+            c if (c as u32) <= 0xFF && !c.is_control() => out.push(c),
+            _ => out.push('?'),
+        }
+    }
+    out
+}
+
+const PDF_LINE_WIDTH: usize = 88;
+
+fn wrap_pdf_line(line: &str, max_chars: usize) -> Vec<String> {
+    if line.is_empty() {
+        return vec![String::new()];
+    }
+
+    let mut lines = Vec::new();
+    let mut current = String::new();
+    for word in line.split_whitespace() {
+        let word_len = word.chars().count();
+        if word_len > max_chars {
+            if !current.is_empty() {
+                lines.push(std::mem::take(&mut current));
+            }
+            let mut chunk = String::new();
+            for ch in word.chars() {
+                chunk.push(ch);
+                if chunk.chars().count() == max_chars {
+                    lines.push(std::mem::take(&mut chunk));
+                }
+            }
+            current = chunk;
+            continue;
+        }
+        let current_len = current.chars().count();
+        if current.is_empty() {
+            current.push_str(word);
+        } else if current_len + 1 + word_len <= max_chars {
+            current.push(' ');
+            current.push_str(word);
+        } else {
+            lines.push(std::mem::take(&mut current));
+            current.push_str(word);
+        }
+    }
+    if !current.is_empty() {
+        lines.push(current);
+    }
+    if lines.is_empty() {
+        lines.push(String::new());
+    }
+    lines
 }
 
 #[cfg(test)]
@@ -282,6 +367,56 @@ mod tests {
 
         let expected = format!("DarkroomPro {}", env!("CARGO_PKG_VERSION"));
         assert!(manager.pdf_lines(&data).contains(&expected));
+    }
+
+    #[test]
+    fn csv_escapes_commas_quotes_and_starts_with_bom() {
+        let mut calc = sample_calculation();
+        calc.developer_name = "D-76, \"stock\"".to_string();
+        calc.steps[0].name = "Developer, step".to_string();
+        calc.steps[1].note = Some("Line 1\nLine 2".to_string());
+        let data = ExportData {
+            calculation: calc,
+            timestamp: "2026-01-01 00:00:00 UTC".to_string(),
+            format: ExportFormat::Csv,
+        };
+        let path = std::env::temp_dir().join("darkroom-pro-export-csv-escape-test.csv");
+        let manager = ExportManager::new();
+        manager.export_csv(&data, &path).expect("csv export");
+
+        let content = fs::read_to_string(&path).expect("csv readable");
+        assert!(
+            content.starts_with('\u{feff}'),
+            "CSV should start with a UTF-8 BOM"
+        );
+        assert!(content.contains("Developer,\"D-76, \"\"stock\"\"\""));
+        assert!(content.contains("1,\"Developer, step\",8 min,20 C,"));
+        assert!(content.contains(",\"Line 1\nLine 2\"\n"));
+
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn sanitize_pdf_text_maps_unicode_punctuation() {
+        assert_eq!(
+            sanitize_pdf_text("Rotary −15% → “done”…"),
+            "Rotary -15% > \"done\"..."
+        );
+        assert_eq!(sanitize_pdf_text("20°C"), "20°C");
+        assert_eq!(sanitize_pdf_text("emoji 🎞"), "emoji ?");
+    }
+
+    #[test]
+    fn wrap_pdf_line_splits_long_text() {
+        let long = "word ".repeat(40);
+        let lines = wrap_pdf_line(long.trim(), 20);
+        assert!(lines.len() > 1);
+        assert!(lines.iter().all(|line| line.chars().count() <= 20));
+        assert_eq!(wrap_pdf_line("", 20), vec![String::new()]);
+        assert_eq!(
+            wrap_pdf_line("short line", 88),
+            vec!["short line".to_string()]
+        );
     }
 
     #[test]

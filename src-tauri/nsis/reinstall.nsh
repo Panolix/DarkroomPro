@@ -1,19 +1,35 @@
 ; DarkroomPro reinstall/uninstall page, adapted from the Tauri CLI 2.11.4
-; NSIS template.
+; NSIS template. Re-diff against the upstream template whenever
+; @tauri-apps/cli is upgraded.
 ;
 ; Differences from upstream:
 ;   - detects legacy MSI installs published by "panolix" (v1.0.2 - v1.3.3)
 ;     or the unreleased "darkroompro" identifier, so an old per-machine MSI
-;     is uninstalled before the new per-user NSIS install is applied
+;     is uninstalled before the new per-user NSIS install is applied.
+;     The 64-bit registry view is read explicitly because the 32-bit NSIS
+;     installer would otherwise only see WOW6432Node.
 ;   - cleans up an in-place NSIS uninstaller directory after a successful
 ;     uninstall-before-install
 
 Var PreviousInstallDir
 
+!macro DarkroomProUse64BitRegistryView
+  ${If} ${RunningX64}
+    SetRegView 64
+  ${EndIf}
+!macroend
+
+!macro DarkroomProRestoreRegistryView
+  ${If} ${RunningX64}
+    SetRegView 32
+  ${EndIf}
+!macroend
+
 Function FindWixInstall
   StrCpy $WixMode 0
   StrCpy $R6 ""
   StrCpy $0 0
+  !insertmacro DarkroomProUse64BitRegistryView
   wix_loop:
     EnumRegKey $1 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall" $0
     StrCmp $1 "" wix_loop_done ; Exit loop if there is no more keys to loop on
@@ -42,6 +58,7 @@ Function FindWixInstall
     StrCpy $R6 "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1"
     Goto wix_loop_done
   wix_loop_done:
+  !insertmacro DarkroomProRestoreRegistryView
 FunctionEnd
 
 Function PageReinstall
@@ -61,7 +78,9 @@ Function PageReinstall
   compare_version:
   StrCpy $R4 "$(older)"
   ${If} $WixMode = 1
+    !insertmacro DarkroomProUse64BitRegistryView
     ReadRegStr $R0 HKLM "$R6" "DisplayVersion"
+    !insertmacro DarkroomProRestoreRegistryView
   ${Else}
     ReadRegStr $R0 SHCTX "${UNINSTKEY}" "DisplayVersion"
   ${EndIf}
@@ -184,7 +203,9 @@ Function PageLeaveReinstall
 
     ${If} $WixMode = 1
       ; Legacy MSI is per-machine; Windows Installer may prompt for elevation.
+      !insertmacro DarkroomProUse64BitRegistryView
       ReadRegStr $R1 HKLM "$R6" "UninstallString"
+      !insertmacro DarkroomProRestoreRegistryView
       ExecWait '$R1' $0
     ${Else}
       ReadRegStr $PreviousInstallDir SHCTX "${MANUPRODUCTKEY}" ""

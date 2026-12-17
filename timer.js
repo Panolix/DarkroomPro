@@ -34,7 +34,6 @@ class DevelopmentTimer {
             console.warn('Unable to clear stored darkroom setting', error);
         }
         this.cues = [];
-        this.firedCues = new Set();
         this.activeCue = null;
         this.flashInterval = null;
         this.focusVisible = false;
@@ -401,8 +400,13 @@ class DevelopmentTimer {
     }
 
     focusPrimary() {
-        if (this.state === 'idle' && !this.pendingResume && this.steps.length > 0) {
+        if ((this.state === 'idle' && !this.pendingResume && this.steps.length > 0) || this.state === 'awaiting') {
             this.start();
+        } else if (this.state === 'done') {
+            const wasFocus = this.focusVisible;
+            this.reset();
+            if (this.steps.length > 0) this.start();
+            if (wasFocus && !this.focusVisible) this.showFocus();
         } else {
             this.pause();
         }
@@ -433,7 +437,6 @@ class DevelopmentTimer {
 
     prepareCues() {
         this.clearAgitationVisuals();
-        this.firedCues = new Set();
         const step = this.steps[this.currentIndex];
         const agitation = this.effectiveAgitation(step);
         this.cues = (window.processSteps && step && agitation && step.time_minutes != null)
@@ -485,8 +488,11 @@ class DevelopmentTimer {
             try {
                 const parsed = JSON.parse(stored);
                 if (Array.isArray(parsed) && parsed.length > 0) {
-                    this.steps = parsed;
+                    this.steps = this.mergePresetDeveloperTime(parsed);
                     this.customized = true;
+                    if (JSON.stringify(this.steps) !== stored) {
+                        this.persistCustom();
+                    }
                 }
             } catch (error) {
                 console.warn('Ignoring invalid stored custom steps', error);
@@ -498,11 +504,27 @@ class DevelopmentTimer {
 
         this.stopTicking();
         this.stopFlash();
+        this.clearAutoPrompt();
+        this.pendingResume = false;
+        this.pendingIndex = null;
         this.state = 'idle';
         this.currentIndex = 0;
         this.remaining = this.stepDuration(0);
         this.prepareCues();
         this.render();
+    }
+
+    // Custom steps keep their layout, names and extra steps, but the timed
+    // developer step must always use the freshly calculated time/temperature.
+    mergePresetDeveloperTime(steps) {
+        const presetDeveloper = this.presetSteps.find(step => step.kind === 'developer' && step.time_minutes != null);
+        if (!presetDeveloper) return steps.map(step => ({ ...step }));
+        const merged = steps.map(step => ({ ...step }));
+        const index = merged.findIndex(step => step.kind === 'developer' && step.time_minutes != null);
+        if (index === -1) return merged;
+        merged[index].time_minutes = presetDeveloper.time_minutes;
+        merged[index].temperature_c = presetDeveloper.temperature_c;
+        return merged;
     }
 
     setDuration(seconds) {
@@ -593,6 +615,7 @@ class DevelopmentTimer {
         this.state = 'idle';
         this.currentIndex = 0;
         this.pendingResume = false;
+        this.pendingIndex = null;
         this.remaining = this.stepDuration(0);
         this.prepareCues();
         this.hideFocus();
@@ -626,13 +649,15 @@ class DevelopmentTimer {
         if (this.state === 'running' || this.state === 'buffering') {
             this.deadline += seconds * 1000;
             this.remaining = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
-        } else if (this.steps.length > 0) {
+        } else if (this.state === 'idle' && this.steps.length > 0) {
             this.remaining += seconds;
+        } else {
+            return;
         }
         this.updateDisplay();
     }
 
-    beginStep(resume = false) {
+    beginStep(resume = false, silent = false) {
         this.pendingResume = false;
         this.stopFlash();
         this.state = 'running';
@@ -641,7 +666,7 @@ class DevelopmentTimer {
         this.deadline = Date.now() + this.remaining * 1000;
         this.startTicking();
         this.updateButtons();
-        this.playSound('start');
+        if (!silent) this.playSound('start');
         this.render();
     }
 
@@ -689,15 +714,31 @@ class DevelopmentTimer {
     onStepComplete({ skipped }) {
         this.stopTicking();
 
+        // The buffer countdown finished (or was skipped): start the step that
+        // was waiting behind the buffer.
+        if (this.state === 'buffering') {
+            const nextIndex = this.pendingIndex;
+            if (nextIndex == null || nextIndex >= this.steps.length) {
+                this.complete();
+                return;
+            }
+            this.currentIndex = nextIndex;
+            this.remaining = this.stepDuration(this.currentIndex);
+            this.beginStep();
+            return;
+        }
+
         const wasLast = this.currentIndex >= this.steps.length - 1;
         if (wasLast) {
             this.complete();
             return;
         }
 
-        if (skipped || this.transitionMode === 'auto') {
-            if (!skipped) this.playSound('step');
-            this.autoAdvance();
+        if (skipped) {
+            this.autoAdvance(false);
+        } else if (this.transitionMode === 'auto') {
+            this.playSound('step');
+            this.autoAdvance(true);
         } else if (this.transitionMode === 'buffer') {
             this.playSound('step');
             this.startBufferCountdown();
@@ -707,7 +748,7 @@ class DevelopmentTimer {
         }
     }
 
-    autoAdvance() {
+    autoAdvance(skipStartSound = false) {
         const nextIndex = this.nextTimedIndex(this.currentIndex + 1);
         if (nextIndex === -1) {
             this.currentIndex = this.steps.length - 1;
@@ -722,7 +763,7 @@ class DevelopmentTimer {
 
         this.currentIndex = nextIndex;
         this.remaining = this.stepDuration(this.currentIndex);
-        this.beginStep();
+        this.beginStep(false, skipStartSound);
 
         if (untimedSkipped.length > 0) {
             this.showAutoPrompt(untimedSkipped.join(' → '));
@@ -756,13 +797,17 @@ class DevelopmentTimer {
     }
 
     waitForManual() {
-        this.state = 'awaiting';
-        this.remaining = 0;
-
         let nextIndex = this.currentIndex + 1;
         while (nextIndex < this.steps.length && this.steps[nextIndex].time_minutes == null) {
             nextIndex++;
         }
+        if (nextIndex >= this.steps.length) {
+            this.complete();
+            return;
+        }
+
+        this.state = 'awaiting';
+        this.remaining = 0;
         this.pendingIndex = nextIndex;
         this.render();
         this.updateButtons();
@@ -826,14 +871,24 @@ class DevelopmentTimer {
                 ? `${step.time_minutes} min${step.temperature_c != null ? ' @ ' + step.temperature_c + '°C' : ''}`
                 : 'Untimed step';
             if (this.state === 'idle' || this.state === 'done') {
-                chip.addEventListener('click', () => {
+                const selectStep = () => {
                     this.stopTicking();
                     this.state = 'idle';
                     this.pendingResume = false;
+                    this.pendingIndex = null;
                     this.currentIndex = index;
                     this.remaining = this.stepDuration(index);
                     this.prepareCues();
                     this.render();
+                };
+                chip.setAttribute('role', 'button');
+                chip.tabIndex = 0;
+                chip.addEventListener('click', selectStep);
+                chip.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        selectStep();
+                    }
                 });
             }
             this.stepperElement.appendChild(chip);
@@ -979,6 +1034,7 @@ class DevelopmentTimer {
         this.updateAgitationUI();
         this.updateSleepBlock();
         this.updateFocusOverlay();
+        if (this.editorOpen) this.renderEditor();
     }
 
     showAutoPrompt(label) {
@@ -1000,6 +1056,10 @@ class DevelopmentTimer {
 
     flashTimer() {
         this.stopFlash();
+        if (typeof window !== 'undefined' && window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
         let flashes = 0;
         this.flashInterval = setInterval(() => {
             this.displayElement.style.opacity = this.displayElement.style.opacity === '0.3' ? '1' : '0.3';
@@ -1039,6 +1099,7 @@ class DevelopmentTimer {
     renderEditor() {
         if (!this.editorElement) return;
         this.editorElement.innerHTML = '';
+        const editable = (this.state === 'idle' || this.state === 'done') && !this.pendingResume;
 
         const list = document.createElement('div');
         list.className = 'timer-editor-list';
@@ -1051,6 +1112,7 @@ class DevelopmentTimer {
             name.type = 'text';
             name.className = 'editor-name';
             name.value = step.name;
+            name.disabled = !editable;
             name.addEventListener('input', () => { step.name = name.value; this.onCustomEdit(); });
 
             const time = document.createElement('input');
@@ -1060,6 +1122,7 @@ class DevelopmentTimer {
             time.step = '0.25';
             time.placeholder = 'min';
             time.value = step.time_minutes != null ? step.time_minutes : '';
+            time.disabled = !editable;
             time.addEventListener('input', () => {
                 step.time_minutes = time.value === '' ? null : parseFloat(time.value);
                 this.onCustomEdit();
@@ -1071,6 +1134,7 @@ class DevelopmentTimer {
             temp.step = '0.1';
             temp.placeholder = '°C';
             temp.value = step.temperature_c != null ? step.temperature_c : '';
+            temp.disabled = !editable;
             temp.addEventListener('input', () => {
                 step.temperature_c = temp.value === '' ? null : parseFloat(temp.value);
                 this.onCustomEdit();
@@ -1080,20 +1144,21 @@ class DevelopmentTimer {
             up.className = 'timer-btn ghost small';
             up.textContent = '↑';
             up.title = 'Move up';
-            up.disabled = index === 0;
+            up.disabled = index === 0 || !editable;
             up.addEventListener('click', () => this.moveStep(index, -1));
 
             const down = document.createElement('button');
             down.className = 'timer-btn ghost small';
             down.textContent = '↓';
             down.title = 'Move down';
-            down.disabled = index === this.steps.length - 1;
+            down.disabled = index === this.steps.length - 1 || !editable;
             down.addEventListener('click', () => this.moveStep(index, 1));
 
             const remove = document.createElement('button');
             remove.className = 'timer-btn ghost small danger';
             remove.textContent = '×';
             remove.title = 'Remove step';
+            remove.disabled = !editable || this.steps.length <= 1;
             remove.addEventListener('click', () => this.removeStep(index));
 
             row.appendChild(name);
@@ -1118,14 +1183,18 @@ class DevelopmentTimer {
             select.appendChild(option);
         });
 
+        select.disabled = !editable;
+
         const addBtn = document.createElement('button');
         addBtn.className = 'timer-btn ghost';
         addBtn.textContent = 'Add Step';
+        addBtn.disabled = !editable;
         addBtn.addEventListener('click', () => this.addStep(select.value));
 
         const resetBtn = document.createElement('button');
         resetBtn.className = 'timer-btn ghost';
         resetBtn.textContent = 'Reset to Preset';
+        resetBtn.disabled = !editable;
         resetBtn.addEventListener('click', () => this.resetCustom());
 
         addRow.appendChild(select);
@@ -1334,14 +1403,10 @@ class DevelopmentTimer {
         }
     }
 
-    formatTime(seconds) {
-        const mins = Math.floor(Math.abs(seconds) / 60);
-        const secs = Math.abs(seconds) % 60;
-        const sign = seconds < 0 ? '-' : '';
-        return `${sign}${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     window.developmentTimer = new DevelopmentTimer();
 });
+
+export { DevelopmentTimer };

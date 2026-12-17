@@ -1,10 +1,12 @@
 // Applies researched Massive Dev Chart values to complete_database.json.
-// Strategy (guarded):
+// Strategy (guarded, idempotent):
 //  - B&W combo: if researched base is present AND within 20% of the current base,
 //    apply the researched base and a strictly monotonic push/pull chain.
 //    Otherwise keep the current base and only null-out inconsistent push/pull
 //    values (so the app falls back to its documented multipliers).
-//  - Non-B&W: reconcile push/pull with the process tables.
+//  - Non-B&W: reconciled by scripts/apply-color-research.js.
+//  - verified_date is only bumped when a combo's data actually changes, so
+//    re-running the script on the same research data is a no-op.
 // Run: node scripts/apply-research.js [--dry]
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,6 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dbPath = join(root, 'complete_database.json');
 const researchPath = join(root, 'scripts', 'research', 'bw-mdc.json');
 const dry = process.argv.includes('--dry');
+const today = new Date().toISOString().slice(0, 10);
 
 const db = JSON.parse(readFileSync(dbPath, 'utf8'));
 const research = JSON.parse(readFileSync(researchPath, 'utf8'));
@@ -41,22 +44,44 @@ function setMaybe(obj, key, val) {
   if (val == null) delete obj[key];
   else obj[key] = val;
 }
+
+const COMBO_TRACKED_KEYS = [
+  'time_minutes', 'push_1_stop_minutes', 'push_2_stop_minutes', 'push_3_stop_minutes',
+  'pull_1_stop_minutes', 'pull_2_stop_minutes', 'dilution', 'temperature_c',
+  'agitation_initial_seconds', 'agitation_interval_seconds', 'agitation_frequency_minutes',
+  'source', 'source_url',
+];
+function snapshotCombo(combo) {
+  return JSON.stringify(COMBO_TRACKED_KEYS.map((key) => (combo[key] === undefined ? null : combo[key])));
+}
+
+// Guarded field update: warns instead of silently no-oping on a missing record
+// and only writes when the value actually changes.
+function setField(obj, key, value, label) {
+  if (!obj) {
+    console.warn(`apply-research: missing ${label}, skipping ${key}`);
+    return false;
+  }
+  if (JSON.stringify(obj[key]) === JSON.stringify(value)) return false;
+  obj[key] = value;
+  return true;
+}
+
 function consistencyFix(cd) {
   const base = num(cd.time_minutes);
   if (base == null) return false;
   const [p1, p2, p3] = chainUp(base, [cd.push_1_stop_minutes, cd.push_2_stop_minutes, cd.push_3_stop_minutes]);
   const [q1, q2] = chainDown(base, [cd.pull_1_stop_minutes, cd.pull_2_stop_minutes]);
-  const before = JSON.stringify([cd.push_1_stop_minutes, cd.push_2_stop_minutes, cd.push_3_stop_minutes, cd.pull_1_stop_minutes, cd.pull_2_stop_minutes]);
+  const before = snapshotCombo(cd);
   setMaybe(cd, 'push_1_stop_minutes', p1);
   setMaybe(cd, 'push_2_stop_minutes', p2);
   setMaybe(cd, 'push_3_stop_minutes', p3);
   setMaybe(cd, 'pull_1_stop_minutes', q1);
   setMaybe(cd, 'pull_2_stop_minutes', q2);
-  const after = JSON.stringify([cd.push_1_stop_minutes, cd.push_2_stop_minutes, cd.push_3_stop_minutes, cd.pull_1_stop_minutes, cd.pull_2_stop_minutes]);
-  return before !== after;
+  return before !== snapshotCombo(cd);
 }
 
-const report = { applied: [], baseKept: [], consistency: [], color: [] };
+const report = { applied: [], baseKept: [], consistency: [] };
 
 // Cases where the researched base differs >20% but the current DB value is a
 // known underestimate and the MDC value is the correct one.
@@ -82,18 +107,20 @@ for (const [filmKey, film] of Object.entries(db.films)) {
     const curBase = num(cd.time_minutes);
     if (r && num(r.base) != null && (within(r.base, curBase, 0.2) || forceApply.has(`${filmKey}|${devKey}`))) {
       const base = r.base;
+      const before = snapshotCombo(cd);
       cd.time_minutes = base;
       const [p1, p2, p3] = chainUp(base, [r.push1, r.push2, r.push3]);
       const [q1, q2] = chainDown(base, [r.pull1, r.pull2]);
-      cd.push_1_stop_minutes = p1;
-      cd.push_2_stop_minutes = p2;
+      setMaybe(cd, 'push_1_stop_minutes', p1);
+      setMaybe(cd, 'push_2_stop_minutes', p2);
       setMaybe(cd, 'push_3_stop_minutes', p3);
       setMaybe(cd, 'pull_1_stop_minutes', q1);
       setMaybe(cd, 'pull_2_stop_minutes', q2);
       cd.source = 'Massive Dev Chart (digitaltruth.com)';
       cd.source_url = `https://www.digitaltruth.com/devchart.php?Film=${encodeURIComponent(film.name)}&Developer=&mdc=Search&TempUnits=C&TimeUnits=D`;
-      cd.verified_date = new Date().toISOString().slice(0, 10);
-      report.applied.push(`${film.name} / ${devKey}: base ${curBase} -> ${base} [p ${p1}/${p2}/${p3} q ${q1}/${q2}]`);
+      const changed = before !== snapshotCombo(cd);
+      if (changed || !cd.verified_date) cd.verified_date = today;
+      report.applied.push(`${film.name} / ${devKey}: base ${curBase} -> ${base} [p ${p1}/${p2}/${p3} q ${q1}/${q2}]${changed ? '' : ' (unchanged)'}`);
     } else {
       if (consistencyFix(cd)) report.consistency.push(`${film.name} / ${devKey}`);
       if (r && num(r.base) != null) {
@@ -111,18 +138,14 @@ if (hc && hc.dilutions && hc.dilutions.dilution_e) {
 }
 
 // Corrected developer introduction years.
-Object.assign(db.developers.ilford_id11 || {}, { year_introduced: 1950 });
-Object.assign(db.developers.ilford_ilfosol_3 || {}, { year_introduced: 2005 });
+setField(db.developers.ilford_id11, 'year_introduced', 1950, 'developer ilford_id11');
+setField(db.developers.ilford_ilfosol_3, 'year_introduced', 2005, 'developer ilford_ilfosol_3');
 
 // Corrected film release years and native-ISO notes for pushed films.
-Object.assign(db.films.kodak_portra_160 || {}, { year_released: 2011 });
-Object.assign(db.films.kodak_portra_400 || {}, { year_released: 2010 });
-Object.assign(db.films.kodak_tmax_p3200 || {}, {
-  iso_note: 'Native ISO ~800; P3200 is a push rating.',
-});
-Object.assign(db.films.ilford_delta_3200 || {}, {
-  iso_note: 'Native ISO ~1000; rated 3200 (push).',
-});
+setField(db.films.kodak_portra_160, 'year_released', 2011, 'film kodak_portra_160');
+setField(db.films.kodak_portra_400, 'year_released', 2010, 'film kodak_portra_400');
+setField(db.films.kodak_tmax_p3200, 'iso_note', 'Native ISO ~800; P3200 is a push rating.', 'film kodak_tmax_p3200');
+setField(db.films.ilford_delta_3200, 'iso_note', 'Native ISO ~1000; rated 3200 (push).', 'film ilford_delta_3200');
 
 // Colour (C-41/E-6) process data, push/pull, agitation and temperature tables
 // are applied by scripts/apply-color-research.js. This script only handles B&W.
@@ -174,7 +197,7 @@ for (const [filmKey, combos] of Object.entries(rodinalGaps)) {
       agitation_frequency_minutes: 1,
       source: 'Massive Dev Chart (digitaltruth.com)',
       source_url: `https://www.digitaltruth.com/devchart.php?Film=${encodeURIComponent(film.name)}&Developer=&mdc=Search&TempUnits=C&TimeUnits=D`,
-      verified_date: new Date().toISOString().slice(0, 10),
+      verified_date: today,
     };
     if (spec.push_1 != null) combo.push_1_stop_minutes = spec.push_1;
     if (spec.push_2 != null) combo.push_2_stop_minutes = spec.push_2;
@@ -272,23 +295,31 @@ for (const [filmKey, mFilm] of Object.entries(mfrFilms)) {
           : comboKey.includes('1_1') ? '1:1' : 'stock',
         temperature_c: 20,
         agitation_initial_seconds: comboKey.startsWith('ilford_') ? 10 : 30,
-        agitation_interval_seconds: comboKey.startsWith('ilford_') ? 10 : 10,
+        agitation_interval_seconds: 10,
         agitation_frequency_minutes: 1,
         source: mFilm.source,
         source_url: `https://www.digitaltruth.com/devchart.php?Film=${encodeURIComponent(film.name)}&Developer=&mdc=Search&TempUnits=C&TimeUnits=D`,
-        verified_date: new Date().toISOString().slice(0, 10),
+        verified_date: today,
       };
       film.developers[comboKey] = combo;
       mfrReport.added++;
     }
 
-    if (derived.base != null) { combo.time_minutes = derived.base; combo.source = mFilm.source; mfrReport.overridden++; }
+    const before = snapshotCombo(combo);
+    if (derived.base != null) {
+      combo.time_minutes = derived.base;
+      combo.source = mFilm.source;
+      mfrReport.overridden++;
+    }
     const setIf = (key, val) => { if (val != null) { combo[key] = val; mfrReport.fields++; } };
     setIf('push_1_stop_minutes', derived.p1);
     setIf('push_2_stop_minutes', derived.p2);
     setIf('push_3_stop_minutes', derived.p3);
     setIf('pull_1_stop_minutes', derived.q1);
     setIf('pull_2_stop_minutes', derived.q2);
+    if (before !== snapshotCombo(combo) || !combo.verified_date) {
+      combo.verified_date = today;
+    }
   }
 }
 
@@ -347,7 +378,6 @@ db.calculation_formulas = {
 console.log('B&W researched base+pull applied:', report.applied.length);
 console.log('B&W consistency-only fixes:', report.consistency.length);
 console.log('B&W base kept (MDC differs >20%):', report.baseKept.length);
-console.log('Color/slide combos reconciled:', report.color.length);
 console.log('Rodinal combos added:', rodinalAdded, '| total combinations:', db.metadata.total_combinations);
 console.log('\n-- base kept (review these) --');
 report.baseKept.forEach((l) => console.log('  ' + l));

@@ -1,25 +1,35 @@
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use rust_decimal::Decimal;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Film {
     pub name: String,
+    #[serde(default)]
     pub manufacturer: String,
+    #[serde(default)]
     pub iso: u32,
     #[serde(rename = "type")]
     pub film_type: FilmType,
+    #[serde(default)]
     pub process: String,
     pub year_released: Option<u32>,
+    #[serde(default)]
     pub current_production: bool,
     pub price_35mm_usd: Option<Decimal>,
+    #[serde(default)]
     pub alternative_names: Vec<String>,
+    #[serde(default)]
     pub description: String,
+    #[serde(default)]
     pub grain: String,
+    #[serde(default)]
     pub contrast: String,
     #[serde(default)]
     pub iso_note: Option<String>,
+    #[serde(default)]
     pub best_uses: Vec<String>,
+    #[serde(default)]
     pub developers: HashMap<String, DeveloperData>,
 }
 
@@ -83,17 +93,20 @@ pub struct DeveloperData {
     pub time: Option<Decimal>,
     #[serde(default)]
     pub temperature_c: Option<Decimal>,
+    #[serde(default)]
     pub agitation_initial_seconds: u32,
+    #[serde(default)]
     pub agitation_interval_seconds: u32,
+    #[serde(default)]
     pub agitation_frequency_minutes: f64,
-    
+
     // Push/Pull times for B&W
     pub push_1_stop_minutes: Option<Decimal>,
     pub push_2_stop_minutes: Option<Decimal>,
     pub push_3_stop_minutes: Option<Decimal>,
     pub pull_1_stop_minutes: Option<Decimal>,
     pub pull_2_stop_minutes: Option<Decimal>,
-    
+
     // Color negative specific
     pub developer_time_minutes: Option<Decimal>,
     pub push_1_stop_dev_time: Option<Decimal>,
@@ -103,7 +116,7 @@ pub struct DeveloperData {
     pub pull_1_stop_dev_time: Option<Decimal>,
     #[serde(default)]
     pub pull_2_stop_dev_time: Option<Decimal>,
-    
+
     // Slide film specific
     pub first_dev_time_minutes: Option<Decimal>,
     pub push_1_stop_first_dev_time: Option<Decimal>,
@@ -113,7 +126,7 @@ pub struct DeveloperData {
     pub pull_1_stop_first_dev_time: Option<Decimal>,
     #[serde(default)]
     pub pull_2_stop_first_dev_time: Option<Decimal>,
-    
+
     // Multi-bath process steps
     #[serde(default)]
     pub reversal_time_minutes: Option<Decimal>,
@@ -139,7 +152,7 @@ pub struct DeveloperData {
     pub stabilizer_time_minutes: Option<Decimal>,
     #[serde(default)]
     pub stabilizer_temp_c: Option<Decimal>,
-    
+
     // Kit process temperatures
     #[serde(default)]
     pub developer_temp_c: Option<Decimal>,
@@ -149,7 +162,7 @@ pub struct DeveloperData {
     pub temperature_tolerance_c: Option<Decimal>,
     #[serde(default)]
     pub special_notes: Option<String>,
-    
+
     // Data provenance
     #[serde(default)]
     pub source: Option<String>,
@@ -157,7 +170,7 @@ pub struct DeveloperData {
     pub source_url: Option<String>,
     #[serde(default)]
     pub verified_date: Option<String>,
-    
+
     // Additional fields
     pub dilution_ratio: Option<String>,
 }

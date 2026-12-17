@@ -19,7 +19,7 @@ following third-party components are used at runtime or bundled with the app.
 - Used for PDF export in the web build.
 
 ### Tauri
-- Tauri, `@tauri-apps/api`, `@tauri-apps/cli` and `tauri-plugin-shell`
+- Tauri, `@tauri-apps/api` and `@tauri-apps/cli`
 - License: Apache-2.0 OR MIT — <https://github.com/tauri-apps/tauri>
 - The desktop app uses Tauri as its application shell.
 

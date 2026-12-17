@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - platform: 'macos-latest'
-            args: '--target universal-apple-darwin'
+            args: '--target aarch64-apple-darwin'
           - platform: 'ubuntu-24.04'
             args: ''
           - platform: 'windows-latest'
@@ -36,7 +36,8 @@ jobs:
       - name: Rust setup
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || '' }}
+          components: clippy, rustfmt
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -52,18 +53,37 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high
+
+      - name: Verify version files are synchronized
+        shell: bash
+        run: node scripts/sync-version.mjs "$(node -p "require('./package.json').version")" --check
+
+      - name: Run JavaScript tests
+        run: npm test
+
+      - name: Rust format check
+        run: cargo fmt --check
+        working-directory: src-tauri
+
+      - name: Rust lint (clippy)
+        run: cargo clippy --all-targets -- -D warnings
+        working-directory: src-tauri
+
+      - name: Test Rust backend
+        run: cargo test
+        working-directory: src-tauri
+
       - name: Build frontend
         run: npm run build
 
       - name: Verify bundled font
         run: node -e "if (!require('fs').existsSync('dist/fonts/InterVariable.woff2')) { console.error('Inter font missing from build'); process.exit(1); } console.log('Inter font bundled');"
 
-      - name: Test process step builder
-        run: npm run test:steps
-
-      - name: Test Rust backend
-        run: cargo test
-        working-directory: src-tauri
+      - name: Verify build did not modify tracked files
+        shell: bash
+        run: git diff --exit-code
 
       - name: Build app (no bundle)
         run: npx tauri build --no-bundle ${{ matrix.args }}

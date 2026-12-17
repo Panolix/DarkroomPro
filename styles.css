@@ -593,24 +593,6 @@ select:focus, input:focus {
     }
 }
 
-/* Animation for results appearing */
-.result-card.updated {
-    animation: resultUpdate 0.5s ease-out;
-}
-
-@keyframes resultUpdate {
-    0% {
-        transform: scale(0.95);
-        opacity: 0.7;
-    }
-    50% {
-        transform: scale(1.02);
-    }
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
-}
 /* Professional Info Cards Styling - CityFrame Dark Theme */
 .info-card-content {
     background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
@@ -766,7 +748,7 @@ select:focus, input:focus {
 }
 
 .safety-text {
-    color: #c0392b;
+    color: #ff9e94;
     font-weight: 500;
 }
 
@@ -994,11 +976,6 @@ input {
 .darkroom-options {
     display: inline-flex;
     gap: 8px;
-}
-
-.timer-btn.ghost.small.active {
-    color: var(--film-amber);
-    border-color: var(--film-amber);
 }
 
 .timer-card.agitating #timer-next {
@@ -1359,7 +1336,8 @@ body.darkroom .mode-btn.active {
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
-a:focus-visible {
+a:focus-visible,
+.timer-step-chip[role="button"]:focus-visible {
     outline: 2px solid var(--film-amber);
     outline-offset: 2px;
 }
@@ -1704,4 +1682,19 @@ select:disabled {
 
 .rolls-note:empty {
     display: none;
+}
+
+/* Respect users who prefer reduced motion (no flashing/animated cues). */
+@media (prefers-reduced-motion: reduce) {
+    .result-card.updated,
+    .timer-card.agitating #timer-next::before {
+        animation: none !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

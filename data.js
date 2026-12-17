@@ -2,7 +2,6 @@
 window.filmDatabase = {};
 window.developerDatabase = {};
 window.temperatureCompensation = {};
-window.pushPullCompensation = {};
 window.agitationPatterns = {};
 window.processes = {};
 
@@ -10,18 +9,8 @@ window.processes = {};
 let filmDatabase = window.filmDatabase;
 let developerDatabase = window.developerDatabase;
 let temperatureCompensation = window.temperatureCompensation;
-let pushPullCompensation = window.pushPullCompensation;
 let agitationPatterns = window.agitationPatterns;
 let processes = window.processes;
-
-// Set up push/pull compensation (Massive Dev Chart guideline multipliers, used
-// only when the database has no published EI row for a combination).
-pushPullCompensation = window.pushPullCompensation = {
-    standard_developer: { '1': 1.5, '2': 2.25, '3': 4.5 },
-    compensating_developer: { '1': 1.4, '2': 1.85, '3': 2.5 },
-    tmax_film: { '1': 1.0, '2': 1.33, '3': 1.66 },
-    pull: { '1': 0.7, '2': 0.5 }
-};
 
 // Mirror of complete_database.json's global temperature_compensation table
 // (Ilford conversion chart), used only if the database fails to load.
@@ -30,6 +19,57 @@ const FALLBACK_TEMPERATURE_COMPENSATION = {
     20: 1.0, 21: 0.91, 22: 0.82, 23: 0.74, 24: 0.67,
     25: 0.61, 26: 0.55, 27: 0.5, 28: 0.45, 29: 0.41, 30: 0.37
 };
+
+// Minimal but functional last-resort data set so the calculator still works if
+// both the Rust backend and the web fetch fail.
+function fallbackDatabase() {
+    return {
+        films: {
+            'kodak_tri_x_400': {
+                name: 'Kodak Tri-X 400',
+                manufacturer: 'Kodak',
+                iso: 400,
+                type: 'black_white',
+                description: 'Classic high-speed black and white film',
+                grain: 'classic',
+                contrast: 'medium',
+                best_uses: ['street', 'documentary'],
+                alternative_names: [],
+                current_production: true,
+                developers: {
+                    'kodak_d76_stock': {
+                        dilution: 'stock',
+                        time_minutes: 8.0,
+                        temperature_c: 20,
+                        agitation_initial_seconds: 30,
+                        agitation_interval_seconds: 10,
+                        agitation_frequency_minutes: 1,
+                        source: 'Built-in fallback data',
+                        source_url: '',
+                        verified_date: ''
+                    }
+                }
+            }
+        },
+        developers: {
+            'kodak_d76': {
+                name: 'Kodak D-76',
+                manufacturer: 'Kodak',
+                type: 'black_white',
+                film_types: ['black_white'],
+                description: 'Classic fine-grain solvent developer.',
+                characteristics: 'fine grain, standard contrast',
+                dilutions: {
+                    stock: { ratio: '1:0', description: 'Stock (undiluted)' }
+                },
+                temperature_compensation: FALLBACK_TEMPERATURE_COMPENSATION
+            }
+        },
+        temperature_compensation: FALLBACK_TEMPERATURE_COMPENSATION,
+        agitation_patterns: {},
+        processes: {},
+    };
+}
 
 function applyDatabase(data) {
     filmDatabase = window.filmDatabase = data.films || {};
@@ -58,6 +98,9 @@ window.loadDatabase = async function loadDatabase() {
         if (!data) {
             console.log('🌐 Loading database from web fetch...');
             const response = await fetch('./complete_database.json');
+            if (!response.ok) {
+                throw new Error(`Database request failed with HTTP ${response.status}`);
+            }
             data = await response.json();
             console.log('✅ Database loaded from web fetch');
         }
@@ -69,45 +112,24 @@ window.loadDatabase = async function loadDatabase() {
             developers: Object.keys(developerDatabase).length
         });
 
-        // Trigger calculator initialization
-        if (window.calculator) {
-            window.calculator.onDatabaseLoaded();
-        }
-
         return true;
     } catch (error) {
         console.error('❌ Error loading database:', error);
 
-        // Fallback to minimal data
-        filmDatabase = window.filmDatabase = {
-            'kodak_tri_x_400': {
-                name: 'Kodak Tri-X 400',
-                iso: 400,
-                type: 'black_white',
-                description: 'Classic high-speed black and white film',
-                developers: {
-                    'kodak_d76_stock': {
-                        time_minutes: 8.0,
-                        dilution: 'stock',
-                        temperature_c: 20
-                    }
-                }
-            }
-        };
+        // Fallback to a minimal, self-consistent data set
+        applyDatabase(fallbackDatabase());
+        console.warn('⚠️ Using built-in fallback database');
 
         return false;
     }
-}
+};
 
-// Initialize database loading and wait for it
-let databaseLoaded = false;
-window.loadDatabase().then(() => {
-    databaseLoaded = true;
-    console.log('🎯 Database loading completed, triggering UI update');
-    if (window.calculator) {
+// Initialize database loading; calculator callbacks are triggered once here
+// (the calculator also polls for readiness if it is constructed later).
+window.loadDatabase().then((loaded) => {
+    if (loaded && window.calculator) {
         window.calculator.onDatabaseLoaded();
     }
 }).catch(error => {
     console.error('💥 Database loading failed:', error);
-    databaseLoaded = false;
 });

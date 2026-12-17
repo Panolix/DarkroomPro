@@ -1,30 +1,26 @@
+import {
+    escapeHtml,
+    resolveDeveloper as resolveDeveloperFromDb,
+    findDeveloperData,
+    getStandardTemperature,
+    computeDevelopmentTime,
+    getRollCompensation as getRollCompensationFor,
+    applyRollCompensation as applyRollCompensationFor,
+    getAgitationAdjustment as getAgitationAdjustmentFor,
+    applyAgitationAdjustment as applyAgitationAdjustmentFor,
+    formatMinutes as formatMinutesValue,
+    buildCalculationNotes,
+    collectExportNotes,
+} from './calculation.js';
+
 // Global function to clean up text display
 function cleanText(text) {
     if (!text) return text;
     return text.toString().replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 }
 
-function normalizeDeveloperKey(key) {
-    return (key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
 function resolveDeveloper(developerKey) {
-    if (!developerKey) return null;
-    if (developerDatabase[developerKey]) return developerDatabase[developerKey];
-
-    const normalized = normalizeDeveloperKey(developerKey);
-    let bestMatch = null;
-    let bestLength = 0;
-
-    Object.entries(developerDatabase).forEach(([key, developer]) => {
-        const normalizedMaster = normalizeDeveloperKey(key);
-        if (normalized.startsWith(normalizedMaster) && normalizedMaster.length > bestLength) {
-            bestMatch = developer;
-            bestLength = normalizedMaster.length;
-        }
-    });
-
-    return bestMatch;
+    return resolveDeveloperFromDb(developerDatabase, developerKey);
 }
 
 // DarkroomPro Calculator Engine - Enhanced with Complete Database
@@ -76,12 +72,6 @@ class DevelopmentCalculator {
                            Object.keys(filmDatabase).length > 0 ||
                            Object.keys(window.filmDatabase || {}).length > 0;
             
-            console.log(`🔍 Database check ${attempts}/${maxAttempts}:`, {
-                rustReady: window.rustBridge?.isDatabaseReady(),
-                filmDatabaseKeys: Object.keys(filmDatabase).length,
-                windowFilmDatabaseKeys: Object.keys(window.filmDatabase || {}).length,
-                dbReady
-            });
             
             if (dbReady) {
                 console.log('✅ Calculator: Database ready, populating UI');
@@ -164,9 +154,23 @@ class DevelopmentCalculator {
         this.exportBtn.addEventListener('click', () => this.exportResults());
         this.filmSelect.addEventListener('change', () => this.updateFilmInfo());
         this.developerSelect.addEventListener('change', () => this.updateDeveloperInfo());
+        let temperatureCalcTimer = null;
         this.temperatureInput.addEventListener('input', () => {
             this.updateTemperatureDisplay();
             this.updateRollsUI();
+            if (temperatureCalcTimer) clearTimeout(temperatureCalcTimer);
+            const value = parseFloat(this.temperatureInput.value);
+            const min = parseFloat(this.temperatureInput.min);
+            const max = parseFloat(this.temperatureInput.max);
+            const inRange = Number.isFinite(value) &&
+                !(Number.isFinite(min) && value < min) &&
+                !(Number.isFinite(max) && value > max);
+            if (inRange && this.filmSelect.value && this.developerSelect.value) {
+                temperatureCalcTimer = setTimeout(() => {
+                    temperatureCalcTimer = null;
+                    this.calculate();
+                }, 350);
+            }
         });
         this.agitationMethodSelect.addEventListener('change', () => this.setAgitationMethod(this.agitationMethodSelect.value));
         this.rotaryCompensationInput.addEventListener('change', () => this.setRotaryCompensation(this.rotaryCompensationInput.value));
@@ -190,11 +194,9 @@ class DevelopmentCalculator {
         const filmCount = Object.keys(filmDatabase || {}).length;
 
         if (this.filmsPopulated && this.populatedFilmCount === filmCount) {
-            console.log('🎬 Film options already populated, keeping current selection');
             return;
         }
 
-        console.log('🎬 Populating film options...');
 
         const previousSelection = this.filmSelect.value;
 
@@ -222,12 +224,6 @@ class DevelopmentCalculator {
         Object.entries(filmDatabase).forEach(([key, film]) => {
             const type = film.type || 'black_white';
             filmsByType[type].push({ key, film });
-        });
-        
-        console.log('📊 Films by type:', {
-            'black_white': filmsByType.black_white.length,
-            'color_negative': filmsByType.color_negative.length,
-            'slide': filmsByType.slide.length
         });
         
         // Add optgroups
@@ -261,7 +257,6 @@ class DevelopmentCalculator {
         this.filmsPopulated = true;
         this.populatedFilmCount = filmCount;
 
-        console.log('✅ Film options populated and dropdown enabled');
     }
 
     updateFilmInfo() {
@@ -269,90 +264,98 @@ class DevelopmentCalculator {
         if (filmKey && filmKey === this.lastFilmInfoKey) return;
         this.lastFilmInfoKey = filmKey || null;
         this.kitTempOverride = false;
-        console.log('🎬 updateFilmInfo called with filmKey:', filmKey);
-        console.log('🎬 Current filmDatabase state:', {
-            keys: Object.keys(filmDatabase).length,
-            hasFilmKey: !!filmDatabase[filmKey],
-            filmDatabase: filmDatabase
-        });
-        
+
         if (!filmKey) {
-            console.log('🎬 No film key, clearing info');
             this.filmDetailsElement.textContent = 'Select a film stock to see details';
+            this.devTimeElement.textContent = '--:--';
+            this.timeNoteElement.textContent = 'Select film and developer';
+            this.timerSection.style.display = 'none';
+            this.exportSection.style.display = 'none';
+            this.lastCalculationResult = null;
             this.updateDeveloperOptions([]);
+            this.updateDeveloperInfo();
+            this.updateRotaryCompensationUI();
             return;
         }
 
         const film = filmDatabase[filmKey];
-        console.log('🎬 Found film:', film ? film.name : 'NOT FOUND');
+        if (!film) {
+            this.filmDetailsElement.textContent = 'Film information not available';
+            this.updateDeveloperOptions([]);
+            this.updateDeveloperInfo();
+            this.updateRotaryCompensationUI();
+            return;
+        }
+
+        const bestUses = (film.best_uses || []).map(use => escapeHtml(cleanText(use))).join(', ');
+        const alternativeNames = (film.alternative_names || []).map(name => escapeHtml(name)).join(', ');
         this.filmDetailsElement.innerHTML = `
             <div class="info-card-content">
                 <div class="info-header">
-                    <h3>${film.name}</h3>
-                    <span class="iso-badge">ISO ${film.iso}</span>
+                    <h3>${escapeHtml(film.name)}</h3>
+                    <span class="iso-badge">ISO ${escapeHtml(film.iso)}</span>
                     <span class="prod-badge ${film.current_production ? 'current' : 'discontinued'}">${film.current_production ? 'In production' : 'Discontinued'}</span>
                 </div>
 
-                ${film.iso_note ? `<p class="iso-note">${film.iso_note}</p>` : ''}
+                ${film.iso_note ? `<p class="iso-note">${escapeHtml(film.iso_note)}</p>` : ''}
                 
                 <div class="info-grid">
                     <div class="info-item">
                         <span class="label">Manufacturer</span>
-                        <span class="value">${cleanText(film.manufacturer) || 'Unknown'}</span>
+                        <span class="value">${escapeHtml(cleanText(film.manufacturer)) || 'Unknown'}</span>
                     </div>
                     <div class="info-item">
                         <span class="label">Type</span>
-                        <span class="value">${cleanText(this.getTypeDisplayName(film.type))}</span>
+                        <span class="value">${escapeHtml(cleanText(this.getTypeDisplayName(film.type)))}</span>
                     </div>
                     <div class="info-item">
                         <span class="label">Year Released</span>
-                        <span class="value">${film.year_released || 'Unknown'}</span>
+                        <span class="value">${escapeHtml(film.year_released || 'Unknown')}</span>
                     </div>
                     <div class="info-item">
                         <span class="label">Price (35mm)</span>
-                        <span class="value">$${film.price_35mm_usd || 'N/A'}</span>
+                        <span class="value">$${escapeHtml(film.price_35mm_usd || 'N/A')}</span>
                     </div>
                 </div>
                 
                 <div class="description">
-                    <p>${film.description}</p>
+                    <p>${escapeHtml(film.description)}</p>
                 </div>
                 
                 <div class="characteristics">
                     <div class="char-item">
                         <span class="char-label">Grain:</span>
-                        <span class="char-value">${cleanText(film.grain) || 'Unknown'}</span>
+                        <span class="char-value">${escapeHtml(cleanText(film.grain)) || 'Unknown'}</span>
                     </div>
                     <div class="char-item">
                         <span class="char-label">Contrast:</span>
-                        <span class="char-value">${cleanText(film.contrast) || 'Unknown'}</span>
+                        <span class="char-value">${escapeHtml(cleanText(film.contrast)) || 'Unknown'}</span>
                     </div>
                     <div class="char-item">
                         <span class="char-label">Best Uses:</span>
-                        <span class="char-value">${(film.best_uses || []).map(use => cleanText(use)).join(', ')}</span>
+                        <span class="char-value">${bestUses}</span>
                     </div>
                 </div>
                 
                 ${film.alternative_names && film.alternative_names.length > 0 ? `
                     <div class="alternative-names">
                         <span class="label">Also known as:</span>
-                        <span class="value">${film.alternative_names.join(', ')}</span>
+                        <span class="value">${alternativeNames}</span>
                     </div>
                 ` : ''}
             </div>
         `;
-        
+
         // Update available developers
         const availableDevelopers = Object.keys(film.developers || {});
-        console.log('🎬 Available developers for', film.name, ':', availableDevelopers);
         this.updateDeveloperOptions(availableDevelopers);
         this.applyStandardTemperature();
         this.updateDeveloperInfo();
         this.updatePushPullOptions();
         this.updateRotaryCompensationUI();
     }
-    
-    getTypeDisplayName(type) {
+
+        getTypeDisplayName(type) {
         const typeMap = {
             'black_white': 'Black & White',
             'color_negative': 'Color Negative (C-41)',
@@ -362,8 +365,6 @@ class DevelopmentCalculator {
     }
     
     updateDeveloperOptions(availableDevelopers) {
-        console.log('🧪 Updating developer options:', availableDevelopers);
-
         const previousSelection = this.developerSelect.value;
 
         // Enable the dropdown
@@ -407,7 +408,6 @@ class DevelopmentCalculator {
             this.developerSelect.value = previousSelection;
         }
 
-        console.log('📊 Total developer options added:', this.developerSelect.options.length - 1);
     }
 
     updateDeveloperInfo() {
@@ -423,10 +423,7 @@ class DevelopmentCalculator {
             return;
         }
 
-        // Enhanced lookup logic for developer info
         const developer = resolveDeveloper(developerKey);
-        console.log('🔍 Looking for developer:', developerKey, 'Found:', developer ? developer.name : 'NOT FOUND');
-
         if (!developer) {
             this.developerDetailsElement.textContent = 'Developer information not available';
             return;
@@ -454,84 +451,85 @@ class DevelopmentCalculator {
         const capacityValue = kit
             ? `${kit.capacity_rolls} rolls per ${kit.volume_ml / 1000} L kit`
             : `${developer.capacity_rolls_per_liter || 'N/A'} rolls/L`;
+        const alternativeNames = (developer.alternative_names || []).map(name => escapeHtml(name)).join(', ');
         this.developerDetailsElement.innerHTML = `
             <div class="info-card-content">
                 <div class="info-header">
-                    <h3>${developer.name}</h3>
-                    <span class="type-badge">${cleanText(developer.type)}</span>
+                    <h3>${escapeHtml(developer.name)}</h3>
+                    <span class="type-badge">${escapeHtml(cleanText(developer.type))}</span>
                 </div>
                 
                 <div class="info-grid">
                     <div class="info-item">
                         <span class="label">Manufacturer</span>
-                        <span class="value">${cleanText(developer.manufacturer) || 'Unknown'}</span>
+                        <span class="value">${escapeHtml(cleanText(developer.manufacturer)) || 'Unknown'}</span>
                     </div>
                     <div class="info-item">
                         <span class="label">Year Introduced</span>
-                        <span class="value">${developer.year_introduced || 'Unknown'}</span>
+                        <span class="value">${escapeHtml(developer.year_introduced || 'Unknown')}</span>
                     </div>
                     <div class="info-item">
                         <span class="label">Price per Liter</span>
-                        <span class="value">$${developer.price_per_liter_usd || 'N/A'}</span>
+                        <span class="value">$${escapeHtml(developer.price_per_liter_usd || 'N/A')}</span>
                     </div>
                     <div class="info-item">
                         <span class="label">Capacity</span>
-                        <span class="value">${capacityValue}</span>
+                        <span class="value">${escapeHtml(capacityValue)}</span>
                     </div>
                 </div>
                 
                 <div class="description">
-                    <p>${developer.description}</p>
+                    <p>${escapeHtml(developer.description)}</p>
                 </div>
                 
                 <div class="characteristics">
                     <div class="char-item">
                         <span class="char-label">Characteristics:</span>
-                        <span class="char-value">${cleanText(developer.characteristics) || 'N/A'}</span>
+                        <span class="char-value">${escapeHtml(cleanText(developer.characteristics)) || 'N/A'}</span>
                     </div>
                     ${kit ? `
                         <div class="char-item">
                             <span class="char-label">Kit mixing:</span>
-                            <span class="char-value">${kit.instructions}</span>
+                            <span class="char-value">${escapeHtml(kit.instructions)}</span>
                         </div>
-                        ${kit.note ? `<div class="char-item"><span class="char-label">Kit note:</span><span class="char-value">${kit.note}</span></div>` : ''}
+                        ${kit.note ? `<div class="char-item"><span class="char-label">Kit note:</span><span class="char-value">${escapeHtml(kit.note)}</span></div>` : ''}
                     ` : ''}
                     ${dilutionList.length > 0 ? `
                         <div class="char-item">
                             <span class="char-label">Dilutions:</span>
-                            <span class="char-value">${dilutionList.join(', ')}</span>
+                            <span class="char-value">${escapeHtml(dilutionList.join(', '))}</span>
                         </div>
                     ` : ''}
                     ${developer.temperature_compensation_source ? `
                         <div class="char-item">
                             <span class="char-label">Temp compensation:</span>
-                            <span class="char-value">${developer.temperature_compensation_source}</span>
+                            <span class="char-value">${escapeHtml(developer.temperature_compensation_source)}</span>
                         </div>
                     ` : ''}
                     <div class="char-item">
                         <span class="char-label">Shelf Life:</span>
-                        <span class="char-value">Stock: ${developer.stock_life_months || 'N/A'} months, Working: ${developer.working_life_hours || 'N/A'} hours</span>
+                        <span class="char-value">Stock: ${escapeHtml(developer.stock_life_months || 'N/A')} months, Working: ${escapeHtml(developer.working_life_hours || 'N/A')} hours</span>
                     </div>
                 </div>
                 
                 ${developer.safety_notes ? `
                     <div class="safety-warning">
                         <span class="safety-icon">⚠️</span>
-                        <span class="safety-text">${developer.safety_notes}</span>
+                        <span class="safety-text">${escapeHtml(developer.safety_notes)}</span>
                     </div>
                 ` : ''}
                 
                 ${developer.alternative_names && developer.alternative_names.length > 0 ? `
                     <div class="alternative-names">
                         <span class="label">Also known as:</span>
-                        <span class="value">${developer.alternative_names.join(', ')}</span>
+                        <span class="value">${alternativeNames}</span>
                     </div>
                 ` : ''}
             </div>
         `;
     }
 
-    updateTemperatureDisplay() {
+        updateTemperatureDisplay() {
         const temp = parseFloat(this.temperatureInput.value);
         this.tempDisplayElement.textContent = `${temp}°C`;
 
@@ -570,17 +568,7 @@ class DevelopmentCalculator {
     }
 
     getStandardTemperature() {
-        const film = filmDatabase[this.filmSelect.value];
-        if (!film || film.type === 'black_white') return null;
-
-        const developerKey = this.developerSelect.value;
-        const combo = developerKey && film.developers ? film.developers[developerKey] : null;
-        if (combo) {
-            const kitTemp = combo.developer_temp_c || combo.first_dev_temp_c;
-            if (kitTemp) return kitTemp;
-        }
-
-        return 37.8;
+        return getStandardTemperature(filmDatabase[this.filmSelect.value], this.developerSelect.value);
     }
 
     setAgitationMethod(value) {
@@ -660,24 +648,11 @@ class DevelopmentCalculator {
     }
 
     getAgitationAdjustment(film, developer) {
-        if (!film || film.type !== 'slide' || !developer || !developer.agitation_adjustment) return null;
-        const adjustment = developer.agitation_adjustment;
-        const seconds = this.rotary ? adjustment.rotary_seconds : adjustment.inversion_seconds;
-        if (seconds == null || seconds === 0) return null;
-        const label = seconds > 0 ? `+${seconds}s` : `−${Math.abs(seconds)}s`;
-        return {
-            seconds,
-            label: `${this.rotary ? 'rotary' : 'manual'} ${label}`
-        };
+        return getAgitationAdjustmentFor(film, developer, this.rotary);
     }
 
     applyAgitationAdjustment(minutes, film, developer) {
-        const adjustment = this.getAgitationAdjustment(film, developer);
-        if (!adjustment) return { time: minutes, comp: null };
-        return {
-            time: Math.max(0.1, minutes + adjustment.seconds / 60),
-            comp: adjustment
-        };
+        return applyAgitationAdjustmentFor(minutes, film, developer, this.rotary);
     }
 
     updateProcessNote() {
@@ -741,39 +716,11 @@ class DevelopmentCalculator {
     }
 
     getRollCompensation(developer, temperature) {
-        const rule = developer && developer.roll_compensation;
-        if (!rule || this.rollsDeveloped <= 0) return null;
-
-        if (rule.type === 'percent_per_roll') {
-            const percent = rule.value * this.rollsDeveloped;
-            return { percent, label: `+${percent}% for ${this.rollsDeveloped} rolls` };
-        }
-
-        if (rule.type === 'seconds_per_block') {
-            const key = String(Math.round(temperature * 10) / 10);
-            const byTemp = rule.seconds_by_temperature || {};
-            const seconds = byTemp[key] !== undefined
-                ? byTemp[key]
-                : byTemp[String(Math.round(temperature))];
-            if (seconds == null) return null;
-            const blocks = Math.floor(this.rollsDeveloped / (rule.block || 1));
-            if (blocks < 1) return null;
-            return {
-                seconds: blocks * seconds,
-                label: `+${blocks * seconds}s for ${this.rollsDeveloped} rolls`
-            };
-        }
-
-        return null;
+        return getRollCompensationFor(developer, this.rollsDeveloped, temperature);
     }
 
     applyRollCompensation(minutes, developer, temperature) {
-        const comp = this.getRollCompensation(developer, temperature);
-        if (!comp) return { time: minutes, comp: null };
-        if (comp.percent != null) {
-            return { time: minutes * (1 + comp.percent / 100), comp };
-        }
-        return { time: minutes + comp.seconds / 60, comp };
+        return applyRollCompensationFor(minutes, developer, this.rollsDeveloped, temperature);
     }
 
     updateRollsUI() {
@@ -789,7 +736,7 @@ class DevelopmentCalculator {
 
         this.rollsInput.disabled = !supported;
         this.rollsInput.max = String(rule ? Math.max(0, (rule.max_rolls || 30) - 1) : 0);
-        this.rollsInput.value = String(this.rollsDeveloped);
+        this.rollsInput.value = supported ? String(this.rollsDeveloped) : '0';
         this.rollsReset.style.display = supported && this.rollsDeveloped > 0 ? 'inline-block' : 'none';
         const kit = developer && developer.kit_mixing;
         if (rule && rule.rated_rolls && rule.max_rolls && rule.rated_rolls !== rule.max_rolls) {
@@ -880,18 +827,7 @@ class DevelopmentCalculator {
         const pushPull = parseFloat(this.pushPullSelect.value);
         const filmForType = filmDatabase[filmKey];
 
-        console.log('🧮 Calculate called with:', {
-            filmKey, developerKey, temperature, pushPull
-        });
-        console.log('🧮 Database state during calculate:', {
-            filmDatabaseKeys: Object.keys(filmDatabase).length,
-            developerDatabaseKeys: Object.keys(developerDatabase).length,
-            hasFilm: !!filmDatabase[filmKey],
-            hasDeveloper: !!developerDatabase[developerKey]
-        });
-
         if (!filmKey || !developerKey) {
-            console.log('❌ Missing film or developer selection');
             this.showError('Please select both film stock and developer');
             return;
         }
@@ -907,9 +843,8 @@ class DevelopmentCalculator {
                 const rustResult = await window.rustBridge.calculateDevelopmentEnhanced(
                     filmKey, developerKey, temperature, pushPull
                 );
-                
+
                 if (rustResult) {
-                    console.log('🦀 Using Rust calculation result');
                     const developerForAdjust = resolveDeveloper(developerKey);
                     const roll = this.applyRollCompensation(rustResult.time, developerForAdjust, temperature);
                     let adjustedRustTime = roll.time;
@@ -941,135 +876,55 @@ class DevelopmentCalculator {
         }
 
         // Fallback to JavaScript calculation
-        console.log('📜 Using JavaScript calculation engine');
-
         const film = filmDatabase[filmKey];
-        console.log('🧮 Film found:', film ? film.name : 'NOT FOUND');
-        
         if (!film) {
-            console.log('❌ Film not found in database');
             this.showError('Selected film not found in database');
             return;
         }
-        
-        // Fix developer lookup - try the same logic as in updateDeveloperOptions
+
         const developer = resolveDeveloper(developerKey);
-        console.log('🧮 Developer found:', developer ? developer.name : 'NOT FOUND');
-        
-        // Check if this film/developer combination exists
-        if (!film.developers || !film.developers[developerKey]) {
-            console.log('❌ Film/developer combination not found:', {
-                filmDevelopers: Object.keys(film.developers || {}),
-                requestedDeveloper: developerKey
-            });
+        const baseData = findDeveloperData(film, developerKey);
+        if (!baseData) {
             this.showError('This film/developer combination is not in our database');
             return;
         }
-        console.log('✅ Film/developer combination found');
 
-        const baseData = film.developers[developerKey];
-        
-        // Get base time based on film type - FIXED LOGIC
-        let baseTime;
-        console.log('🔍 Film type detection:', { 
-            filmName: film.name,
-            filmType: film.type, 
-            availableFields: Object.keys(baseData) 
+        const computed = computeDevelopmentTime({
+            film,
+            developer,
+            baseData,
+            temperature,
+            pushPull,
+            rotary: this.rotary,
+            rotaryCompensation: this.rotaryCompensation,
+            rollsDeveloped: this.rollsDeveloped,
+            globalTemperatureTable: temperatureCompensation,
         });
-        
-        if (film.type === 'black_white') {
-            baseTime = baseData.time_minutes || baseData.time || 8.0;
-            console.log('⏱️ B&W base time:', baseTime, 'from field:', baseData.time_minutes ? 'time_minutes' : 'time');
-        } else if (film.type === 'color_negative') {
-            baseTime = baseData.developer_time_minutes || 3.25;
-            console.log('⏱️ C-41 base time:', baseTime, 'from field: developer_time_minutes');
-        } else if (film.type === 'slide') {
-            baseTime = baseData.first_dev_time_minutes || 6.0;
-            console.log('⏱️ E-6 base time:', baseTime, 'from field: first_dev_time_minutes');
-        } else {
-            baseTime = 8.0; // fallback
-            console.log('⚠️ Unknown film type, using fallback:', baseTime);
+        if (computed.error) {
+            this.showError(computed.error);
+            return;
         }
-        
-        // Apply push/pull adjustments
-        if (pushPull !== 0) {
-            if (film.type === 'black_white') {
-                // Where the database has no published EI row, fall back to the
-                // Massive Dev Chart push guideline for the film/developer class.
-                const f = this.getPushFactors(film, developer);
-                if (pushPull === 1) baseTime = baseData.push_1_stop_minutes || baseTime * f.push1;
-                else if (pushPull === 2) baseTime = baseData.push_2_stop_minutes || baseTime * f.push2;
-                else if (pushPull === 3) baseTime = baseData.push_3_stop_minutes || baseTime * f.push3;
-                else if (pushPull === -1) baseTime = baseData.pull_1_stop_minutes || baseTime * f.pull1;
-                else if (pushPull === -2) baseTime = baseData.pull_2_stop_minutes || baseTime * f.pull2;
-            } else if (film.type === 'color_negative') {
-                const field = {
-                    '1': 'push_1_stop_dev_time',
-                    '2': 'push_2_stop_dev_time',
-                    '3': 'push_3_stop_dev_time',
-                    '-1': 'pull_1_stop_dev_time',
-                    '-2': 'pull_2_stop_dev_time'
-                }[String(pushPull)];
-                const published = field ? baseData[field] : null;
-                if (published == null) {
-                    const label = pushPull > 0 ? `+${pushPull}-stop` : `${pushPull}-stop`;
-                    this.showError(`No published ${label} time for ${film.name} in ${developer.name}. Use Normal or check the kit instructions.`);
-                    return;
-                }
-                baseTime = published;
-            } else if (film.type === 'slide') {
-                const field = {
-                    '1': 'push_1_stop_first_dev_time',
-                    '2': 'push_2_stop_first_dev_time',
-                    '3': 'push_3_stop_first_dev_time',
-                    '-1': 'pull_1_stop_first_dev_time',
-                    '-2': 'pull_2_stop_first_dev_time'
-                }[String(pushPull)];
-                const published = field ? baseData[field] : null;
-                if (published == null) {
-                    const label = pushPull > 0 ? `+${pushPull}-stop` : `${pushPull}-stop`;
-                    this.showError(`No published ${label} time for ${film.name} in ${developer.name}. Use Normal or check the kit instructions.`);
-                    return;
-                }
-                baseTime = published;
-            }
-        }
-        
-        // Temperature compensation: B&W always; colour kits only when the kit
-        // publishes a time/temperature table.
-        const hasDevTable = !!(developer && developer.temperature_compensation &&
-            Object.keys(developer.temperature_compensation).length > 0);
-        const tempCompensation = (film.type === 'black_white' || hasDevTable)
-            ? this.getTemperatureCompensation(temperature, developer)
-            : 1.0;
-        const adjustedTime = baseTime * tempCompensation;
-        const roll = this.applyRollCompensation(adjustedTime, developer, temperature);
-        const agitation = this.applyAgitationAdjustment(roll.time, film, developer);
-        const rotaryAdjusted = this.rotary && film.type === 'black_white';
-        const finalTime = rotaryAdjusted
-            ? agitation.time * (1 - this.rotaryCompensation / 100)
-            : agitation.time;
 
-        // Update results
         this.updateResults({
-            time: finalTime,
+            time: computed.time,
             temperature: temperature,
             pushPull: pushPull,
             filmType: film.type,
             filmName: film.name,
             developerName: developer.name,
+            notes: buildCalculationNotes(film, developer, temperature, pushPull),
             kitTemperature: this.getStandardTemperature(),
             rotary: this.rotary,
-            rotaryAdjusted: rotaryAdjusted,
+            rotaryAdjusted: computed.rotaryAdjusted,
             rotaryPercent: this.rotaryCompensation,
-            rollCompensation: roll.comp ? roll.comp.label : null,
-            agitationAdjustment: agitation.comp ? agitation.comp.label : null
+            rollCompensation: computed.roll.comp ? computed.roll.comp.label : null,
+            agitationAdjustment: computed.agitation.comp ? computed.agitation.comp.label : null
         });
-        
+
         // Show timer section
         this.timerSection.style.display = 'block';
 
-        this.updateProcessTimer(filmKey, developerKey, finalTime, temperature);
+        this.updateProcessTimer(filmKey, developerKey, computed.time, temperature);
     }
 
     updateProcessTimer(filmKey, developerKey, developerMinutes, temperature) {
@@ -1097,67 +952,8 @@ class DevelopmentCalculator {
         });
     }
 
-    getTemperatureCompensation(temperature, developer) {
-        const table = (developer && developer.temperature_compensation && Object.keys(developer.temperature_compensation).length > 0)
-            ? developer.temperature_compensation
-            : temperatureCompensation;
-
-        if (!table) return 1.0;
-
-        // Round to nearest 0.5 degree
-        const roundedTemp = Math.round(temperature * 2) / 2;
-
-        const keys = Object.keys(table).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
-        if (keys.length === 0) return 1.0;
-
-        // Exact match (works for integer and half-degree keys)
-        if (keys.includes(roundedTemp)) {
-            return table[roundedTemp];
-        }
-
-        // Interpolate between the surrounding keys; clamp at the table edges
-        let lower = null;
-        let upper = null;
-        for (const key of keys) {
-            if (key < roundedTemp) lower = key;
-            else if (key > roundedTemp && upper === null) upper = key;
-        }
-
-        if (lower !== null && upper !== null) {
-            const factor = (roundedTemp - lower) / (upper - lower);
-            const lo = table[lower];
-            const hi = table[upper];
-            if (lo > 0 && hi > 0) {
-                // Development time responds exponentially to temperature, so
-                // interpolate the factor in log space; linear interpolation
-                // over sparse colour-kit tables overestimates mid-range times.
-                const value = Math.exp(Math.log(lo) + (Math.log(hi) - Math.log(lo)) * factor);
-                return Math.round(value * 10000) / 10000;
-            }
-            return lo + (hi - lo) * factor;
-        }
-
-        const nearest = lower !== null ? lower : upper;
-        return nearest !== null ? table[nearest] : 1.0;
-    }
-
-    // Massive Dev Chart push guideline, used when no EI row is published for a
-    // combination. Compensating developers = Microphen / T-Max developer.
-    getPushFactors(film, developer) {
-        const devName = (developer && developer.name ? developer.name : '').toLowerCase();
-        const filmName = (film && film.name ? film.name : '').toLowerCase();
-        const isTMaxFilm = filmName.includes('t-max') || filmName.includes('tmax');
-        const isCompensating = devName.includes('microphen') || devName.includes('t-max');
-        if (isTMaxFilm) return { push1: 1.0, push2: 1.33, push3: 1.66, pull1: 0.7, pull2: 0.5 };
-        if (isCompensating) return { push1: 1.4, push2: 1.85, push3: 2.5, pull1: 0.7, pull2: 0.5 };
-        return { push1: 1.5, push2: 2.25, push3: 4.5, pull1: 0.7, pull2: 0.5 };
-    }
-
     formatMinutes(minutes) {
-        const totalSeconds = Math.max(0, Math.round(minutes * 60));
-        const mins = Math.floor(totalSeconds / 60);
-        const secs = totalSeconds % 60;
-        return `${mins}:${secs.toString().padStart(2, '0')}`;
+        return formatMinutesValue(minutes);
     }
 
     updateResults(results) {
@@ -1204,6 +1000,8 @@ class DevelopmentCalculator {
             setTimeout(() => card.classList.remove('updated'), 500);
         });
         
+        results.notes = collectExportNotes(results);
+
         // Show export section and store results for export
         this.exportSection.style.display = 'block';
         this.lastCalculationResult = results;
@@ -1228,8 +1026,9 @@ class DevelopmentCalculator {
             );
             
             console.log('✅ Export successful:', result);
-            
-            // Show success message
+
+            // Show success message and expose the destination/result via tooltip
+            if (typeof result === 'string') this.exportBtn.title = result;
             const originalText = this.exportBtn.textContent;
             this.exportBtn.textContent = 'Exported!';
             this.exportBtn.style.backgroundColor = 'var(--success)';
@@ -1254,9 +1053,11 @@ class DevelopmentCalculator {
     showError(message) {
         this.devTimeElement.textContent = 'Error';
         this.timeNoteElement.textContent = message;
-        
-        // Hide timer section
+
+        // Hide timer and export sections; do not leave a stale result exportable.
         this.timerSection.style.display = 'none';
+        this.exportSection.style.display = 'none';
+        this.lastCalculationResult = null;
     }
 }
 

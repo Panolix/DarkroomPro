@@ -27,7 +27,11 @@ fn published_push_pull_time(
     })
 }
 
-fn push_pull_factors(film: &Film, developer: &Developer) -> (Decimal, Decimal, Decimal, Decimal, Decimal) {    let film_name = film.name.to_lowercase();
+fn push_pull_factors(
+    film: &Film,
+    developer: &Developer,
+) -> (Decimal, Decimal, Decimal, Decimal, Decimal) {
+    let film_name = film.name.to_lowercase();
     let dev_name = developer.name.to_lowercase();
     let is_tmax_film = film_name.contains("t-max") || film_name.contains("tmax");
     let is_compensating = dev_name.contains("microphen") || dev_name.contains("t-max");
@@ -35,9 +39,17 @@ fn push_pull_factors(film: &Film, developer: &Developer) -> (Decimal, Decimal, D
     let (p1, p2, p3) = if is_tmax_film {
         (Decimal::from(1), Decimal::new(133, 2), Decimal::new(166, 2))
     } else if is_compensating {
-        (Decimal::new(14, 1), Decimal::new(185, 2), Decimal::new(25, 1))
+        (
+            Decimal::new(14, 1),
+            Decimal::new(185, 2),
+            Decimal::new(25, 1),
+        )
     } else {
-        (Decimal::new(15, 1), Decimal::new(225, 2), Decimal::new(45, 1))
+        (
+            Decimal::new(15, 1),
+            Decimal::new(225, 2),
+            Decimal::new(45, 1),
+        )
     };
     (p1, p2, p3, Decimal::new(7, 1), Decimal::new(5, 1))
 }
@@ -55,7 +67,11 @@ pub enum CalculationError {
     #[error("Invalid push/pull value: {0} (must be between -2 and +3)")]
     InvalidPushPull(i32),
     #[error("No published push/pull time for {film} in {developer} at {push_pull} stops")]
-    PushPullNotPublished { film: String, developer: String, push_pull: i32 },
+    PushPullNotPublished {
+        film: String,
+        developer: String,
+        push_pull: i32,
+    },
     #[error("Database not loaded")]
     DatabaseNotLoaded,
 }
@@ -74,27 +90,34 @@ impl CalculationEngine {
     }
 
     pub fn get_database(&self) -> Result<&Database, CalculationError> {
-        self.database.as_ref().ok_or(CalculationError::DatabaseNotLoaded)
+        self.database
+            .as_ref()
+            .ok_or(CalculationError::DatabaseNotLoaded)
     }
 
-    pub fn calculate_development(&self, request: CalculationRequest) -> Result<CalculationResult, CalculationError> {
+    pub fn calculate_development(
+        &self,
+        request: CalculationRequest,
+    ) -> Result<CalculationResult, CalculationError> {
         let database = self.get_database()?;
 
         // Get film and developer
-        let film = database.films.get(&request.film_key)
+        let film = database
+            .films
+            .get(&request.film_key)
             .ok_or_else(|| CalculationError::FilmNotFound(request.film_key.clone()))?;
 
         // Validate inputs (temperature range depends on the film type)
         self.validate_inputs(&request, film)?;
-        
+
         let developer = self.find_developer(&database.developers, &request.developer_key)?;
-        
+
         // Get developer data for this film
         let dev_data = self.find_developer_data(film, &request.developer_key)?;
-        
+
         // Calculate base time
         let base_time = self.get_base_time(film, developer, dev_data, request.push_pull)?;
-        
+
         // Temperature compensation: B&W always; colour kits only when the kit
         // publishes a time/temperature table (stored on the developer).
         let temp_compensation = {
@@ -111,13 +134,13 @@ impl CalculationEngine {
             }
         };
         let adjusted_time = base_time * temp_compensation;
-        
+
         // Format time
         let time_formatted = self.format_time(adjusted_time);
-        
+
         // Generate notes
         let notes = self.generate_notes(film, developer, request.temperature, request.push_pull);
-        
+
         Ok(CalculationResult {
             time_minutes: adjusted_time,
             time_formatted,
@@ -131,7 +154,11 @@ impl CalculationEngine {
         })
     }
 
-    fn validate_inputs(&self, request: &CalculationRequest, film: &Film) -> Result<(), CalculationError> {
+    fn validate_inputs(
+        &self,
+        request: &CalculationRequest,
+        film: &Film,
+    ) -> Result<(), CalculationError> {
         // B&W development is temperature-compensated within 15-30°C.
         // Color processes (C-41/E-6) run at their kit temperature (approx. 38°C).
         if matches!(film.film_type, FilmType::BlackWhite)
@@ -139,15 +166,19 @@ impl CalculationEngine {
         {
             return Err(CalculationError::InvalidTemperature(request.temperature));
         }
-        
+
         if request.push_pull < -2 || request.push_pull > 3 {
             return Err(CalculationError::InvalidPushPull(request.push_pull));
         }
-        
+
         Ok(())
     }
 
-    fn find_developer<'a>(&self, developers: &'a HashMap<String, Developer>, developer_key: &str) -> Result<&'a Developer, CalculationError> {
+    fn find_developer<'a>(
+        &self,
+        developers: &'a HashMap<String, Developer>,
+        developer_key: &str,
+    ) -> Result<&'a Developer, CalculationError> {
         // Try exact match first
         if let Some(developer) = developers.get(developer_key) {
             return Ok(developer);
@@ -169,7 +200,11 @@ impl CalculationEngine {
         best_match.ok_or_else(|| CalculationError::DeveloperNotFound(developer_key.to_string()))
     }
 
-    fn find_developer_data<'a>(&self, film: &'a Film, developer_key: &str) -> Result<&'a DeveloperData, CalculationError> {
+    fn find_developer_data<'a>(
+        &self,
+        film: &'a Film,
+        developer_key: &str,
+    ) -> Result<&'a DeveloperData, CalculationError> {
         // Try exact match first
         if let Some(data) = film.developers.get(developer_key) {
             return Ok(data);
@@ -182,7 +217,8 @@ impl CalculationEngine {
 
         for (key, data) in &film.developers {
             let normalized_key = normalize_key(key);
-            let matches = normalized.starts_with(&normalized_key) || normalized_key.starts_with(&normalized);
+            let matches =
+                normalized.starts_with(&normalized_key) || normalized_key.starts_with(&normalized);
             if matches && normalized_key.len() > best_length {
                 best_match = Some(data);
                 best_length = normalized_key.len();
@@ -195,21 +231,24 @@ impl CalculationEngine {
         })
     }
 
-    fn get_base_time(&self, film: &Film, developer: &Developer, dev_data: &DeveloperData, push_pull: i32) -> Result<Decimal, CalculationError> {
+    fn get_base_time(
+        &self,
+        film: &Film,
+        developer: &Developer,
+        dev_data: &DeveloperData,
+        push_pull: i32,
+    ) -> Result<Decimal, CalculationError> {
         let mut base_time = match film.film_type {
-            FilmType::BlackWhite => {
-                dev_data.time_minutes
-                    .or(dev_data.time)
-                    .unwrap_or(Decimal::from(8))
-            },
+            FilmType::BlackWhite => dev_data
+                .time_minutes
+                .or(dev_data.time)
+                .unwrap_or(Decimal::from(8)),
             FilmType::ColorNegative => {
-                dev_data.developer_time_minutes
+                dev_data
+                    .developer_time_minutes
                     .unwrap_or(Decimal::new(325, 2)) // 3.25
-            },
-            FilmType::Slide => {
-                dev_data.first_dev_time_minutes
-                    .unwrap_or(Decimal::from(6))
-            },
+            }
+            FilmType::Slide => dev_data.first_dev_time_minutes.unwrap_or(Decimal::from(6)),
         };
 
         // Apply push/pull adjustments
@@ -225,26 +264,72 @@ impl CalculationEngine {
                         -2 => dev_data.pull_2_stop_minutes.unwrap_or(base_time * q2),
                         _ => base_time,
                     }
+                }
+                FilmType::ColorNegative => match push_pull {
+                    1 => published_push_pull_time(
+                        dev_data.push_1_stop_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    2 => published_push_pull_time(
+                        dev_data.push_2_stop_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    3 => published_push_pull_time(
+                        dev_data.push_3_stop_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    -1 => published_push_pull_time(
+                        dev_data.pull_1_stop_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    -2 => published_push_pull_time(
+                        dev_data.pull_2_stop_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    _ => base_time,
                 },
-                FilmType::ColorNegative => {
-                    match push_pull {
-                        1 => published_push_pull_time(dev_data.push_1_stop_dev_time, film, developer, push_pull)?,
-                        2 => published_push_pull_time(dev_data.push_2_stop_dev_time, film, developer, push_pull)?,
-                        3 => published_push_pull_time(dev_data.push_3_stop_dev_time, film, developer, push_pull)?,
-                        -1 => published_push_pull_time(dev_data.pull_1_stop_dev_time, film, developer, push_pull)?,
-                        -2 => published_push_pull_time(dev_data.pull_2_stop_dev_time, film, developer, push_pull)?,
-                        _ => base_time,
-                    }
-                },
-                FilmType::Slide => {
-                    match push_pull {
-                        1 => published_push_pull_time(dev_data.push_1_stop_first_dev_time, film, developer, push_pull)?,
-                        2 => published_push_pull_time(dev_data.push_2_stop_first_dev_time, film, developer, push_pull)?,
-                        3 => published_push_pull_time(dev_data.push_3_stop_first_dev_time, film, developer, push_pull)?,
-                        -1 => published_push_pull_time(dev_data.pull_1_stop_first_dev_time, film, developer, push_pull)?,
-                        -2 => published_push_pull_time(dev_data.pull_2_stop_first_dev_time, film, developer, push_pull)?,
-                        _ => base_time,
-                    }
+                FilmType::Slide => match push_pull {
+                    1 => published_push_pull_time(
+                        dev_data.push_1_stop_first_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    2 => published_push_pull_time(
+                        dev_data.push_2_stop_first_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    3 => published_push_pull_time(
+                        dev_data.push_3_stop_first_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    -1 => published_push_pull_time(
+                        dev_data.pull_1_stop_first_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    -2 => published_push_pull_time(
+                        dev_data.pull_2_stop_first_dev_time,
+                        film,
+                        developer,
+                        push_pull,
+                    )?,
+                    _ => base_time,
                 },
             };
         }
@@ -252,7 +337,11 @@ impl CalculationEngine {
         Ok(base_time)
     }
 
-    fn get_temperature_compensation(&self, temp_comp: &HashMap<String, Decimal>, temperature: Decimal) -> Decimal {
+    fn get_temperature_compensation(
+        &self,
+        temp_comp: &HashMap<String, Decimal>,
+        temperature: Decimal,
+    ) -> Decimal {
         if temp_comp.is_empty() {
             return Decimal::from(1);
         }
@@ -283,8 +372,14 @@ impl CalculationEngine {
 
         match (lower, upper) {
             (Some(lo), Some(hi)) => {
-                let lo_value = temp_comp.get(&lo.to_string()).copied().unwrap_or_else(|| Decimal::from(1));
-                let hi_value = temp_comp.get(&hi.to_string()).copied().unwrap_or_else(|| Decimal::from(1));
+                let lo_value = temp_comp
+                    .get(&lo.to_string())
+                    .copied()
+                    .unwrap_or_else(|| Decimal::from(1));
+                let hi_value = temp_comp
+                    .get(&hi.to_string())
+                    .copied()
+                    .unwrap_or_else(|| Decimal::from(1));
                 // Development time responds exponentially to temperature, so
                 // interpolate the factor in log space; linear interpolation
                 // over sparse colour-kit tables overestimates mid-range times.
@@ -299,8 +394,14 @@ impl CalculationEngine {
                 let factor = (rounded_temp - lo) / (hi - lo);
                 lo_value + (hi_value - lo_value) * factor
             }
-            (Some(lo), None) => temp_comp.get(&lo.to_string()).copied().unwrap_or_else(|| Decimal::from(1)),
-            (None, Some(hi)) => temp_comp.get(&hi.to_string()).copied().unwrap_or_else(|| Decimal::from(1)),
+            (Some(lo), None) => temp_comp
+                .get(&lo.to_string())
+                .copied()
+                .unwrap_or_else(|| Decimal::from(1)),
+            (None, Some(hi)) => temp_comp
+                .get(&hi.to_string())
+                .copied()
+                .unwrap_or_else(|| Decimal::from(1)),
             (None, None) => Decimal::from(1),
         }
     }
@@ -309,28 +410,35 @@ impl CalculationEngine {
         let total_seconds = (time_minutes * Decimal::from(60)).round();
         let minutes = total_seconds / Decimal::from(60);
         let seconds = total_seconds % Decimal::from(60);
-        
+
         format!("{}:{:02}", minutes.floor(), seconds)
     }
 
-    fn generate_notes(&self, film: &Film, developer: &Developer, temperature: Decimal, push_pull: i32) -> Vec<String> {
+    fn generate_notes(
+        &self,
+        film: &Film,
+        developer: &Developer,
+        temperature: Decimal,
+        push_pull: i32,
+    ) -> Vec<String> {
         let mut notes = Vec::new();
-        
+
         // Film type note
         match film.film_type {
             FilmType::ColorNegative => {
                 notes.push("C-41 Developer".to_string());
                 notes.push(format!("Kit temperature: {}°C", temperature));
-            },
+            }
             FilmType::Slide => {
                 notes.push("E-6 First Developer".to_string());
                 notes.push(format!("Kit temperature: {}°C", temperature));
-            },
-            _ => {},
+            }
+            _ => {}
         }
 
         // Temperature compensation note (B&W always; colour when the kit has a table)
-        let bw_adjusted = matches!(film.film_type, FilmType::BlackWhite) && temperature != Decimal::from(20);
+        let bw_adjusted =
+            matches!(film.film_type, FilmType::BlackWhite) && temperature != Decimal::from(20);
         if bw_adjusted {
             notes.push(format!("Temperature adjusted for {}°C", temperature));
         }
@@ -339,38 +447,24 @@ impl CalculationEngine {
                 notes.push(format!("Temperature compensation: {}", source));
             }
         }
-        
+
         // Push/pull note
         if push_pull != 0 {
             let direction = if push_pull > 0 { "Push" } else { "Pull" };
-            notes.push(format!("{} {} stop{}", direction, push_pull.abs(), if push_pull.abs() == 1 { "" } else { "s" }));
+            notes.push(format!(
+                "{} {} stop{}",
+                direction,
+                push_pull.abs(),
+                if push_pull.abs() == 1 { "" } else { "s" }
+            ));
         }
-        
+
         // Safety notes
         if let Some(safety) = &developer.safety_notes {
             notes.push(format!("Safety: {}", safety));
         }
-        
+
         notes
-    }
-
-    pub fn get_available_developers_for_film(&self, film_key: &str) -> Result<Vec<String>, CalculationError> {
-        let database = self.get_database()?;
-        let film = database.films.get(film_key)
-            .ok_or_else(|| CalculationError::FilmNotFound(film_key.to_string()))?;
-        
-        Ok(film.developers.keys().cloned().collect())
-    }
-
-    pub fn get_film_info(&self, film_key: &str) -> Result<&Film, CalculationError> {
-        let database = self.get_database()?;
-        database.films.get(film_key)
-            .ok_or_else(|| CalculationError::FilmNotFound(film_key.to_string()))
-    }
-
-    pub fn get_developer_info(&self, developer_key: &str) -> Result<&Developer, CalculationError> {
-        let database = self.get_database()?;
-        self.find_developer(&database.developers, developer_key)
     }
 }
 
@@ -412,21 +506,23 @@ mod tests {
     }
 
     fn color_combo() -> DeveloperData {
-        let mut data = DeveloperData::default();
-        data.developer_time_minutes = Some(Decimal::new(325, 2)); // 3.25
-        data.push_1_stop_dev_time = Some(Decimal::new(45, 1)); // 4.5
-        data.push_2_stop_dev_time = Some(Decimal::new(65, 1)); // 6.5
-        data.pull_1_stop_dev_time = Some(Decimal::new(25, 1)); // 2.5
-        data
+        DeveloperData {
+            developer_time_minutes: Some(Decimal::new(325, 2)), // 3.25
+            push_1_stop_dev_time: Some(Decimal::new(45, 1)),    // 4.5
+            push_2_stop_dev_time: Some(Decimal::new(65, 1)),    // 6.5
+            pull_1_stop_dev_time: Some(Decimal::new(25, 1)),    // 2.5
+            ..Default::default()
+        }
     }
 
     fn slide_combo() -> DeveloperData {
-        let mut data = DeveloperData::default();
-        data.first_dev_time_minutes = Some(Decimal::from(6));
-        data.push_1_stop_first_dev_time = Some(Decimal::from(8));
-        data.push_2_stop_first_dev_time = Some(Decimal::from(10));
-        data.pull_1_stop_first_dev_time = Some(Decimal::new(45, 1)); // 4.5
-        data
+        DeveloperData {
+            first_dev_time_minutes: Some(Decimal::from(6)),
+            push_1_stop_first_dev_time: Some(Decimal::from(8)),
+            push_2_stop_first_dev_time: Some(Decimal::from(10)),
+            pull_1_stop_first_dev_time: Some(Decimal::new(45, 1)), // 4.5
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -438,9 +534,24 @@ mod tests {
         };
         let data = color_combo();
 
-        assert_eq!(engine.get_base_time(&film, &Developer::default(), &data, 0).unwrap(), Decimal::new(325, 2));
-        assert_eq!(engine.get_base_time(&film, &Developer::default(), &data, 1).unwrap(), Decimal::new(45, 1));
-        assert_eq!(engine.get_base_time(&film, &Developer::default(), &data, 2).unwrap(), Decimal::new(65, 1));
+        assert_eq!(
+            engine
+                .get_base_time(&film, &Developer::default(), &data, 0)
+                .unwrap(),
+            Decimal::new(325, 2)
+        );
+        assert_eq!(
+            engine
+                .get_base_time(&film, &Developer::default(), &data, 1)
+                .unwrap(),
+            Decimal::new(45, 1)
+        );
+        assert_eq!(
+            engine
+                .get_base_time(&film, &Developer::default(), &data, 2)
+                .unwrap(),
+            Decimal::new(65, 1)
+        );
         // Push 3 / Pull 2 are not published for this combo: no guessed value
         assert!(matches!(
             engine.get_base_time(&film, &Developer::default(), &data, 3),
@@ -461,9 +572,24 @@ mod tests {
         };
         let data = slide_combo();
 
-        assert_eq!(engine.get_base_time(&film, &Developer::default(), &data, 0).unwrap(), Decimal::from(6));
-        assert_eq!(engine.get_base_time(&film, &Developer::default(), &data, 1).unwrap(), Decimal::from(8));
-        assert_eq!(engine.get_base_time(&film, &Developer::default(), &data, 2).unwrap(), Decimal::from(10));
+        assert_eq!(
+            engine
+                .get_base_time(&film, &Developer::default(), &data, 0)
+                .unwrap(),
+            Decimal::from(6)
+        );
+        assert_eq!(
+            engine
+                .get_base_time(&film, &Developer::default(), &data, 1)
+                .unwrap(),
+            Decimal::from(8)
+        );
+        assert_eq!(
+            engine
+                .get_base_time(&film, &Developer::default(), &data, 2)
+                .unwrap(),
+            Decimal::from(10)
+        );
         assert!(matches!(
             engine.get_base_time(&film, &Developer::default(), &data, 3),
             Err(CalculationError::PushPullNotPublished { .. })

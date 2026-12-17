@@ -21,6 +21,12 @@ jobs:
         with:
           node-version: 'lts/*'
 
+      - name: Verify tag matches project version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          node scripts/sync-version.mjs "$VERSION" --check
+
       - name: Load release notes
         shell: bash
         run: |
@@ -57,14 +63,13 @@ jobs:
       matrix:
         include:
           - platform: 'macos-latest'
-            args: '--target universal-apple-darwin'
+            args: '--target aarch64-apple-darwin'
           - platform: 'ubuntu-24.04'
             args: ''
           - platform: 'windows-latest'
             args: '--bundles nsis'
 
     runs-on: ${{ matrix.platform }}
-    continue-on-error: ${{ matrix.platform != 'windows-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -78,9 +83,9 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Add Apple universal targets
+      - name: Add Apple Silicon target
         if: matrix.platform == 'macos-latest'
-        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+        run: rustup target add aarch64-apple-darwin
 
       - name: Install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-24.04'
