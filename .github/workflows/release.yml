@@ -124,7 +124,14 @@ jobs:
         if: matrix.platform == 'macos-latest'
         shell: bash
         run: |
-          APP="src-tauri/target/aarch64-apple-darwin/release/bundle/macos/DarkroomPro.app"
+          set -euo pipefail
+          DMG="$(find src-tauri/target -path '*/release/bundle/dmg/*.dmg' -type f | head -n 1)"
+          if [ -z "$DMG" ]; then echo "No DMG found"; exit 1; fi
+          MOUNT_DIR="$(mktemp -d)"
+          hdiutil attach "$DMG" -nobrowse -noautoopen -mountpoint "$MOUNT_DIR" >/dev/null
+          trap 'hdiutil detach "$MOUNT_DIR" >/dev/null 2>&1 || true' EXIT
+          APP="$(find "$MOUNT_DIR" -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          if [ -z "$APP" ]; then echo "No .app bundle found inside $DMG"; exit 1; fi
           file "$APP/Contents/MacOS/darkroom-pro"
           codesign --verify --deep --strict --verbose=2 "$APP"
           codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Identifier=|Sealed Resources|Signature="
