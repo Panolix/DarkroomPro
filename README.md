@@ -4,7 +4,7 @@
   <img src="src-tauri/icons/icon.png" width="120" alt="DarkroomPro icon">
 </p>
 
-DarkroomPro calculates development times for black-and-white, C-41 and E-6 film and runs a step-by-step darkroom timer while you develop. It includes 47 films, 18 developers and 433 film/developer combinations, with sources recorded for each entry.
+DarkroomPro is a film development calculator and darkroom timer for black-and-white, C-41 and E-6 film. It covers 47 films, 18 developers and 433 sourced film/developer combinations, and includes a step-by-step timer you can build around your kit instructions.
 
 Everything runs locally: no account, connection or telemetry.
 
@@ -26,37 +26,33 @@ Everything runs locally: no account, connection or telemetry.
 
 ## Features
 
-- **Sourced film/developer database** — 47 films (19 black-and-white, 22 colour negative, 6 slide) and 18 developers, with `source`, `source_url` and `verified_date` for every combination.
-- **Temperature compensation** — per-developer curves for B&W developers from Kodak and Ilford charts, with a standard conversion fallback where no chart exists. Colour kits stay at their standard temperature unless their published table is enabled.
-- **Push/pull** — +3 to -2 stops. B&W falls back to the Massive Dev Chart guideline when a combination has no exposure-index row; colour push/pull is offered only where the kit publishes a time.
-- **Agitation and batch reuse** — intermittent or rotary processing (0–35% rotary time reduction, 15% default) and documented roll-count compensation for CineStill, Tetenal and Bellini kits.
-- **Darkroom timer** — build the process from your kit instructions (stop, reversal, colour developer, bleach, blix, fixer, rinse, stabilizer or custom steps), reorder or retime steps, auto-advance with an optional 1–60 s buffer, and follow per-combination agitation cues with audible ticks.
-- **Darkroom mode** — red safelight theme, wake lock, fullscreen and a focus display toggled with <kbd>F</kbd>.
-- **Export** — JSON, CSV or PDF calculation summaries.
+- **Film/developer database.** 47 films (19 black-and-white, 22 colour negative, 6 slide) and 18 developers, with `source`, `source_url` and `verified_date` recorded for every combination.
+- **Temperature compensation.** Per-developer curves for black-and-white developers from Kodak and Ilford charts, with a standard conversion fallback where no chart exists. Colour kits stay at their standard temperature unless their published table is enabled.
+- **Push/pull.** +3 to -2 stops. Black-and-white uses the Massive Dev Chart guideline when a combination has no exposure-index row; colour push/pull is offered only where the kit publishes a time.
+- **Agitation and batch reuse.** Intermittent or rotary processing (0–35% rotary time reduction, 15% default) and roll-count compensation for CineStill, Tetenal and Bellini kits.
+- **Darkroom timer.** Build the process from your kit instructions (stop, reversal, colour developer, bleach, blix, fixer, rinse, stabilizer or custom steps), reorder or retime steps, auto-advance with an optional 1–60 s buffer, and follow per-combination agitation cues with audible ticks.
+- **Darkroom mode.** Red safelight theme, wake lock, fullscreen and a focus display toggled with <kbd>F</kbd>.
+- **Export.** JSON, CSV or PDF calculation summaries.
 
 ## Installation
 
-Installers for Windows, macOS and Linux are on the [Releases](https://github.com/Panolix/DarkroomPro/releases/latest) page:
+Installers are available on the [Releases](https://github.com/Panolix/DarkroomPro/releases/latest) page:
 
-| Platform | Asset |
+| Platform | Installer |
 | --- | --- |
-| Windows x64 | `DarkroomPro-<version>-windows-x64-setup.exe` (per-user NSIS installer, bundles the WebView2 offline runtime) |
+| Windows x64 | `DarkroomPro-<version>-windows-x64-setup.exe` — per-user NSIS installer; includes the WebView2 offline runtime |
 | macOS (Apple Silicon) | `DarkroomPro_<version>_aarch64.dmg` |
-| Linux x64 | `DarkroomPro_<version>_amd64.deb`, `DarkroomPro-<version>-1.x86_64.rpm`, `DarkroomPro_<version>_amd64.AppImage` |
+| Linux x64 (Debian/Ubuntu) | `DarkroomPro_<version>_amd64.deb` |
 
-Windows releases also include `SHA256SUMS.txt`.
-
-macOS builds target Apple Silicon (arm64) only; Intel Macs are no longer supported. The app has no external runtime to install: the Rust backend, frontend assets, database and font are bundled in the app, and the Windows installer embeds the WebView2 runtime for offline installs. On Linux the `.deb`/`.rpm` packages declare the WebKitGTK/GTK system libraries they need.
+On Linux, install the package with:
 
 ```bash
-# Debian / Ubuntu
 sudo apt install ./DarkroomPro_<version>_amd64.deb
-
-# Fedora / RHEL
-sudo dnf install ./DarkroomPro-<version>-1.x86_64.rpm
 ```
 
-> **Unsigned builds.** Windows SmartScreen may warn about an unknown publisher; verify the installer against `SHA256SUMS.txt`. macOS builds are ad-hoc signed at the app-bundle level (not notarized): if macOS blocks the first launch, right-click `DarkroomPro.app` and choose **Open**, or allow it under **System Settings → Privacy & Security → Open Anyway**. If an older build reports the app as damaged, copy it to `/Applications`, run `xattr -cr /Applications/DarkroomPro.app`, and open it normally.
+macOS builds target Apple Silicon (arm64) only; Intel Macs are not supported. The app has no external runtime to install: the Rust backend, frontend assets, database and font are bundled. On Linux the package declares the WebKitGTK/GTK libraries it needs.
+
+> **Unsigned builds.** Windows SmartScreen may warn about an unknown publisher; choose **More info → Run anyway** if you downloaded the installer from this repository. macOS builds are ad-hoc signed, not notarized, so Gatekeeper will ask for confirmation on first launch: right-click `DarkroomPro.app` and choose **Open**, or allow it under **System Settings → Privacy & Security → Open Anyway**. If macOS reports the app as damaged, move it to `/Applications` and run `xattr -cr /Applications/DarkroomPro.app` once.
 
 ## Quick start
 
@@ -68,7 +64,7 @@ sudo dnf install ./DarkroomPro-<version>-1.x86_64.rpm
 
 ## Data and provenance
 
-Development data comes from the [Massive Dev Chart](https://www.digitaltruth.com/devchart.php), manufacturer datasheets (Kodak, Ilford, Fujifilm) and community darkroom testing. B&W base and push/pull times are researched from the chart; colour push/pull and batch-reuse rules are included only where the kit publishes them. Where a manufacturer datasheet was checked against the chart, the `source` field names both. Database tests check key resolution, source coverage and time monotonicity.
+Development data comes from the [Massive Dev Chart](https://www.digitaltruth.com/devchart.php), manufacturer datasheets (Kodak, Ilford, Fujifilm) and community darkroom testing. Black-and-white base and push/pull times are researched from the chart; colour push/pull and batch-reuse rules are included only where the kit publishes them. Where a manufacturer datasheet was checked against the chart, the `source` field names both. Database tests check key resolution, source coverage and time monotonicity.
 
 ## Build from source
 
@@ -94,7 +90,7 @@ For data corrections, edit `complete_database.json` and include the manufacturer
 
 ## Documentation
 
-- [Release notes for v1.3.6](release-notes/RELEASE_NOTES_v1.3.6.md) · [all releases](https://github.com/Panolix/DarkroomPro/releases)
+- [Release notes for v1.0.0](release-notes/RELEASE_NOTES_v1.0.0.md) · [all releases](https://github.com/Panolix/DarkroomPro/releases)
 - [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
 ## License

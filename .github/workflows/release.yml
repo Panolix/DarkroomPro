@@ -63,9 +63,9 @@ jobs:
       matrix:
         include:
           - platform: 'macos-latest'
-            args: '--target aarch64-apple-darwin'
+            args: '--target aarch64-apple-darwin --bundles dmg'
           - platform: 'ubuntu-24.04'
-            args: ''
+            args: '--bundles deb'
           - platform: 'windows-latest'
             args: '--bundles nsis'
 
@@ -134,7 +134,7 @@ jobs:
         shell: bash
         run: node scripts/release-assets.mjs
 
-      - name: Publish standardized Windows asset and checksum
+      - name: Publish standardized Windows installer
         if: matrix.platform == 'windows-latest'
         shell: bash
         env:
@@ -156,3 +156,43 @@ jobs:
           name: darkroompro-${{ matrix.platform }}-${{ github.ref_name }}
           path: src-tauri/target/release/bundle/
           if-no-files-found: ignore
+
+  publish-release:
+    permissions:
+      contents: write
+    needs: publish-tauri
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Keep only installers and publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          expected=(
+            "DarkroomPro-${VERSION}-windows-x64-setup.exe"
+            "DarkroomPro_${VERSION}_aarch64.dmg"
+            "DarkroomPro_${VERSION}_amd64.deb"
+          )
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            keep=0
+            for want in "${expected[@]}"; do
+              if [ "$name" = "$want" ]; then keep=1; fi
+            done
+            if [ "$keep" -eq 0 ]; then
+              echo "Removing non-installer asset: $name"
+              gh release delete-asset "$TAG" "$name" --repo "$GITHUB_REPOSITORY" --yes || true
+            fi
+          done < <(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          remaining="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | LC_ALL=C sort)"
+          wanted="$(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)"
+          if [ "$remaining" != "$wanted" ]; then
+            echo "::error::Release assets do not match the expected installer set."
+            echo "Expected:"; printf '%s\n' "$wanted"
+            echo "Found:"; printf '%s\n' "$remaining"
+            exit 1
+          fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
