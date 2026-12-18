@@ -83,7 +83,9 @@ jobs:
 
       - name: Verify build did not modify tracked files
         shell: bash
-        run: git diff --exit-code
+        # src-tauri/gen/schemas is regenerated per platform by tauri-build, so
+        # its platform-specific files are excluded from the drift check.
+        run: git diff --exit-code -- . ':!src-tauri/gen/schemas'
 
       - name: Build app (no bundle)
         run: npx tauri build --no-bundle ${{ matrix.args }}

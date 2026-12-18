@@ -120,6 +120,15 @@ jobs:
           retryAttempts: 2
           args: ${{ matrix.args }}
 
+      - name: Verify macOS bundle signature and architecture
+        if: matrix.platform == 'macos-latest'
+        shell: bash
+        run: |
+          APP="src-tauri/target/aarch64-apple-darwin/release/bundle/macos/DarkroomPro.app"
+          file "$APP/Contents/MacOS/darkroom-pro"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Identifier=|Sealed Resources|Signature="
+
       - name: Prepare standardized Windows release assets
         if: matrix.platform == 'windows-latest'
         shell: bash

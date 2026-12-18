@@ -40,9 +40,10 @@ Function DarkroomProMigrateLegacyRegistry
 FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
-  ; Close the app before copying files. DarkroomPro has no separate background
-  ; helper process; keepawake runs inside the main process.
-  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ; Nothing extra here: the Tauri 2.13.x template already calls
+  ; CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ; immediately after this hook (DarkroomPro has no separate helper process;
+  ; keepawake runs inside the main process).
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL

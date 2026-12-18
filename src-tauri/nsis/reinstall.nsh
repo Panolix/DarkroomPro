@@ -1,18 +1,46 @@
-; DarkroomPro reinstall/uninstall page, adapted from the Tauri CLI 2.11.4
-; NSIS template. Re-diff against the upstream template whenever
-; @tauri-apps/cli is upgraded.
+; DarkroomPro reinstall/uninstall page, synced to the Tauri CLI 2.13.1 upstream
+; includes/pages/reinstall.nsh template.
 ;
 ; Differences from upstream:
 ;   - detects legacy MSI installs published by "panolix" (v1.0.2 - v1.3.3)
-;     or the unreleased "darkroompro" identifier, so an old per-machine MSI
-;     is uninstalled before the new per-user NSIS install is applied.
-;     The 64-bit registry view is read explicitly because the 32-bit NSIS
-;     installer would otherwise only see WOW6432Node.
-;   - cleans up an in-place NSIS uninstaller directory after a successful
-;     uninstall-before-install
+;     or the unreleased "darkroompro" identifier in FindWixInstall
+;   - reads HKLM WiX uninstall keys in the 64-bit registry view (32-bit NSIS on
+;     x64 Windows would otherwise only see WOW6432Node)
+; Re-diff against the upstream file whenever @tauri-apps/cli is upgraded.
+; Custom page asking the user whether to reinstall or uninstall,
+; only shown if a previous installation was detected.
+;
+; The page itself is declared in `installer.nsi` with
+; `Page custom PageReinstall PageLeaveReinstall`.
+;
+; `installer.nsi` also calls `FindWixInstall` from `.onInit`, to compare
+; against the same installation this page would when it is skipped.
 
-Var PreviousInstallDir
+; Which radio button was selected the last time the page was shown,
+; 1 for the first option and 2 for the second one
+Var ReinstallPageCheck
 
+; Text of the page controls
+Var ReinstallMessage
+Var ReinstallFirstOptionText
+Var ReinstallSecondOptionText
+
+; Header subtext shown when upgrading or downgrading
+Var ChooseHowToInstallText
+
+; Window handles of the page controls
+Var ReinstallDialog
+Var ReinstallLabel
+Var ReinstallFirstOption
+Var ReinstallSecondOption
+
+; State of the first radio button, `${BST_CHECKED}` when the user
+; selected the first option and 0 when they selected the second one
+Var ReinstallSelection
+
+; DarkroomPro: the NSIS installer is a 32-bit process on x64 Windows, so HKLM
+; reads are redirected to WOW6432Node unless the 64-bit view is selected.
+; Legacy per-machine x64 MSI uninstall keys live in the 64-bit view.
 !macro DarkroomProUse64BitRegistryView
   ${If} ${RunningX64}
     SetRegView 64
@@ -25,134 +53,178 @@ Var PreviousInstallDir
   ${EndIf}
 !macroend
 
+; Values read while looking for a previous WiX installation
+Var WixSearchIndex
+Var WixSearchKey
+Var WixDisplayName
+Var WixPublisher
+Var WixUninstallString
+Var WixMsiexecOffset
+
+; Uninstall registry key of the previous WiX installation `FindWixInstall` found,
+; empty if there is none
+Var WixSearchResult
+
+; Values of our own uninstall registry key, used to detect a previous
+; installation and to compare its version with the one we are installing
+Var ExistingUninstallKeyValue
+Var ExistingUninstallString
+
+; Whether the previous installation is an `$(older)` or an `$(unknown)` version,
+; interpolated into the `olderOrUnknownVersionInstalled` language string
+Var ExistingVersionKind
+
+; Command used to uninstall the previous installation and its exit code
+Var UninstallCommand
+Var UninstallExitCode
+
+; Looks for a previous WiX installation and sets `$WixSearchResult` to its
+; uninstall registry key, or to an empty string if there is none.
+;
+; A WiX installer stores the installation info in registry
+; using a UUID and so we have to loop through all keys under
+; `HKLM\${WINDOWSUNINSTKEY}`
+; and check if `DisplayName` and `Publisher` keys match ${PRODUCTNAME} and ${MANUFACTURER}
+;
+; This has a potential issue that there maybe another installation that matches
+; our ${PRODUCTNAME} and ${MANUFACTURER} but wasn't installed by our WiX installer,
+; however, this should be fine since the user will have to confirm the uninstallation
+; and they can chose to abort it if doesn't make sense.
 Function FindWixInstall
-  StrCpy $WixMode 0
-  StrCpy $R6 ""
-  StrCpy $0 0
+  StrCpy $WixSearchResult ""
+  StrCpy $WixSearchIndex 0
   !insertmacro DarkroomProUse64BitRegistryView
   wix_loop:
-    EnumRegKey $1 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall" $0
-    StrCmp $1 "" wix_loop_done ; Exit loop if there is no more keys to loop on
-    IntOp $0 $0 + 1
-    ReadRegStr $R0 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1" "DisplayName"
-    ReadRegStr $R1 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1" "Publisher"
-    StrCmp "$R0$R1" "${PRODUCTNAME}${MANUFACTURER}" wix_match
-    ; DarkroomPro compatibility: detect MSI installs published by the legacy
+    EnumRegKey $WixSearchKey HKLM "${WINDOWSUNINSTKEY}" $WixSearchIndex
+    StrCmp $WixSearchKey "" wix_loop_done ; Exit loop if there is no more keys to loop on
+    IntOp $WixSearchIndex $WixSearchIndex + 1
+    ReadRegStr $WixDisplayName HKLM "${WINDOWSUNINSTKEY}\$WixSearchKey" "DisplayName"
+    ReadRegStr $WixPublisher HKLM "${WINDOWSUNINSTKEY}\$WixSearchKey" "Publisher"
+    ; DarkroomPro compatibility: also detect MSI installs published by the legacy
     ; default publisher ("panolix") and the unreleased old bundle identifier.
-    StrCmp "$R0$R1" "${PRODUCTNAME}panolix" wix_match
-    StrCmp "$R0$R1" "${PRODUCTNAME}darkroompro" wix_match
+    StrCmp "$WixDisplayName$WixPublisher" "${PRODUCTNAME}${MANUFACTURER}" wix_check_uninstall
+    StrCmp "$WixDisplayName$WixPublisher" "${PRODUCTNAME}panolix" wix_check_uninstall
+    StrCmp "$WixDisplayName$WixPublisher" "${PRODUCTNAME}darkroompro" wix_check_uninstall
     Goto wix_loop
-  wix_match:
-    ; Only installations that are uninstalled through msiexec were installed by WiX.
-    ReadRegStr $R0 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1" "UninstallString"
-    ${If} $R0 == ""
-      Goto wix_loop
-    ${EndIf}
-    ${StrCase} $R1 $R0 "L"
-    ; Prefix with a sentinel so a match at index 0 can be distinguished from
-    ; the empty string StrLoc returns when "msiexec" is not present.
-    StrCpy $R1 "x$R1"
-    ${StrLoc} $R0 $R1 "msiexec" ">"
-    StrCmp $R0 "" wix_loop
-    StrCpy $WixMode 1
-    StrCpy $R6 "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1"
-    Goto wix_loop_done
+  wix_check_uninstall:
+    ; Only installations that are uninstalled through `msiexec` were installed by WiX
+    ReadRegStr $WixUninstallString HKLM "${WINDOWSUNINSTKEY}\$WixSearchKey" "UninstallString"
+    ${StrCase} $WixUninstallString $WixUninstallString "L"
+    ${StrLoc} $WixMsiexecOffset $WixUninstallString "msiexec" ">"
+    StrCmp $WixMsiexecOffset 0 0 wix_loop_done
+    StrCpy $WixSearchResult "${WINDOWSUNINSTKEY}\$WixSearchKey"
   wix_loop_done:
   !insertmacro DarkroomProRestoreRegistryView
 FunctionEnd
 
 Function PageReinstall
-  ; Uninstall previous WiX installation if it exists.
+  ; Uninstall previous WiX installation if exists
   Call FindWixInstall
-  ${If} $WixMode = 1
+  ${If} $WixSearchResult != ""
+    StrCpy $WixUninstallKey "$WixSearchResult"
     Goto compare_version
   ${EndIf}
 
   ; Check if there is an existing installation, if not, abort the reinstall page
-  ReadRegStr $R0 SHCTX "${UNINSTKEY}" ""
-  ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
-  ${IfThen} "$R0$R1" == "" ${|} Abort ${|}
+  ReadRegStr $ExistingUninstallKeyValue SHCTX "${UNINSTKEY}" ""
+  ReadRegStr $ExistingUninstallString SHCTX "${UNINSTKEY}" "UninstallString"
+  ${IfThen} "$ExistingUninstallKeyValue$ExistingUninstallString" == "" ${|} Abort ${|}
 
-  ; Compare this installer version with the existing installation
+  ; Compare this installar version with the existing installation
   ; and modify the messages presented to the user accordingly
   compare_version:
-  StrCpy $R4 "$(older)"
-  ${If} $WixMode = 1
+  StrCpy $ExistingVersionKind "$(older)"
+  ${If} $WixUninstallKey != ""
     !insertmacro DarkroomProUse64BitRegistryView
-    ReadRegStr $R0 HKLM "$R6" "DisplayVersion"
+    ReadRegStr $ExistingVersion HKLM "$WixUninstallKey" "DisplayVersion"
     !insertmacro DarkroomProRestoreRegistryView
   ${Else}
-    ReadRegStr $R0 SHCTX "${UNINSTKEY}" "DisplayVersion"
+    ReadRegStr $ExistingVersion SHCTX "${UNINSTKEY}" "DisplayVersion"
   ${EndIf}
-  ${IfThen} $R0 == "" ${|} StrCpy $R4 "$(unknown)" ${|}
+  ${IfThen} $ExistingVersion == "" ${|} StrCpy $ExistingVersionKind "$(unknown)" ${|}
+  ; TODO(v3): only kept for custom language files that interpolate `$R4`
+  StrCpy $R4 "$ExistingVersionKind"
 
-  nsis_tauri_utils::SemverCompare "${VERSION}" $R0
-  Pop $R0
+  nsis_tauri_utils::SemverCompare "${VERSION}" $ExistingVersion
+  Pop $VersionCompareResult
+
+  ; Read the install choice header through `$ChooseHowToInstallText` so a custom language
+  ; file that only defines the misspelled `choowHowToInstall` still shows its own text
+  ; TODO(v3): remove the `choowHowToInstall` fallback
+  StrCpy $ChooseHowToInstallText "$(chooseHowToInstall)"
+  ${IfThen} $ChooseHowToInstallText == "" ${|} StrCpy $ChooseHowToInstallText "$(choowHowToInstall)" ${|}
+
   ; Reinstalling the same version
-  ${If} $R0 = 0
-    StrCpy $R1 "$(alreadyInstalledLong)"
-    StrCpy $R2 "$(addOrReinstall)"
-    StrCpy $R3 "$(uninstallApp)"
+  ${If} $VersionCompareResult = 0
+    StrCpy $ReinstallMessage "$(alreadyInstalledLong)"
+    StrCpy $ReinstallFirstOptionText "$(addOrReinstall)"
+    StrCpy $ReinstallSecondOptionText "$(uninstallApp)"
     !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(chooseMaintenanceOption)"
   ; Upgrading
-  ${ElseIf} $R0 = 1
-    StrCpy $R1 "$(olderOrUnknownVersionInstalled)"
-    StrCpy $R2 "$(uninstallBeforeInstalling)"
-    StrCpy $R3 "$(dontUninstall)"
-    !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(choowHowToInstall)"
+  ${ElseIf} $VersionCompareResult = 1
+    StrCpy $ReinstallMessage "$(olderOrUnknownVersionInstalled)"
+    StrCpy $ReinstallFirstOptionText "$(uninstallBeforeInstalling)"
+    StrCpy $ReinstallSecondOptionText "$(dontUninstall)"
+    !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$ChooseHowToInstallText"
   ; Downgrading
-  ${ElseIf} $R0 = -1
-    StrCpy $R1 "$(newerVersionInstalled)"
-    StrCpy $R2 "$(uninstallBeforeInstalling)"
+  ${ElseIf} $VersionCompareResult = -1
+    StrCpy $ReinstallMessage "$(newerVersionInstalled)"
+    StrCpy $ReinstallFirstOptionText "$(uninstallBeforeInstalling)"
     !if "${ALLOWDOWNGRADES}" == "true"
-      StrCpy $R3 "$(dontUninstall)"
+      StrCpy $ReinstallSecondOptionText "$(dontUninstall)"
     !else
-      StrCpy $R3 "$(dontUninstallDowngrade)"
+      StrCpy $ReinstallSecondOptionText "$(dontUninstallDowngrade)"
     !endif
-    !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(choowHowToInstall)"
+    !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$ChooseHowToInstallText"
   ${Else}
     Abort
   ${EndIf}
 
   ; Skip showing the page if passive
+  ;
+  ; Note that we don't call this earlier at the beginning
+  ; of this function because we need to populate some variables
+  ; related to current installed version if detected and whether
+  ; we are downgrading or not.
   ${If} $PassiveMode = 1
     Call PageLeaveReinstall
   ${Else}
     nsDialogs::Create 1018
-    Pop $R4
+    Pop $ReinstallDialog
     ${IfThen} $(^RTL) = 1 ${|} nsDialogs::SetRTL $(^RTL) ${|}
 
-    ${NSD_CreateLabel} 0 0 100% 24u $R1
-    Pop $R1
+    ${NSD_CreateLabel} 0 0 100% 24u $ReinstallMessage
+    Pop $ReinstallLabel
 
-    ${NSD_CreateRadioButton} 30u 50u -30u 8u $R2
-    Pop $R2
-    ${NSD_OnClick} $R2 PageReinstallUpdateSelection
+    ${NSD_CreateRadioButton} 30u 50u -30u 8u $ReinstallFirstOptionText
+    Pop $ReinstallFirstOption
+    ${NSD_OnClick} $ReinstallFirstOption PageReinstallUpdateSelection
 
-    ${NSD_CreateRadioButton} 30u 70u -30u 8u $R3
-    Pop $R3
+    ${NSD_CreateRadioButton} 30u 70u -30u 8u $ReinstallSecondOptionText
+    Pop $ReinstallSecondOption
     ; Disable this radio button if downgrading and downgrades are disabled
     !if "${ALLOWDOWNGRADES}" == "false"
-      ${IfThen} $R0 = -1 ${|} EnableWindow $R3 0 ${|}
+      ${IfThen} $VersionCompareResult = -1 ${|} EnableWindow $ReinstallSecondOption 0 ${|}
     !endif
-    ${NSD_OnClick} $R3 PageReinstallUpdateSelection
+    ${NSD_OnClick} $ReinstallSecondOption PageReinstallUpdateSelection
 
-    ; Check the first radio button if this is the first time we enter this
-    ; page or if the second button wasn't selected the last time we were here
+    ; Check the first radio button if this the first time
+    ; we enter this page or if the second button wasn't
+    ; selected the last time we were on this page
     ${If} $ReinstallPageCheck <> 2
-      SendMessage $R2 ${BM_SETCHECK} ${BST_CHECKED} 0
+      SendMessage $ReinstallFirstOption ${BM_SETCHECK} ${BST_CHECKED} 0
     ${Else}
-      SendMessage $R3 ${BM_SETCHECK} ${BST_CHECKED} 0
+      SendMessage $ReinstallSecondOption ${BM_SETCHECK} ${BST_CHECKED} 0
     ${EndIf}
 
-    ${NSD_SetFocus} $R2
+    ${NSD_SetFocus} $ReinstallFirstOption
     nsDialogs::Show
   ${EndIf}
 FunctionEnd
 
 Function PageReinstallUpdateSelection
-  ${NSD_GetState} $R2 $R1
-  ${If} $R1 == ${BST_CHECKED}
+  ${NSD_GetState} $ReinstallFirstOption $ReinstallSelection
+  ${If} $ReinstallSelection == ${BST_CHECKED}
     StrCpy $ReinstallPageCheck 1
   ${Else}
     StrCpy $ReinstallPageCheck 2
@@ -160,10 +232,10 @@ Function PageReinstallUpdateSelection
 FunctionEnd
 
 Function PageLeaveReinstall
-  ${NSD_GetState} $R2 $R1
+  ${NSD_GetState} $ReinstallFirstOption $ReinstallSelection
 
-  ; If migrating from WiX, always uninstall
-  ${If} $WixMode = 1
+  ; If migrating from Wix, always uninstall
+  ${If} $WixUninstallKey != ""
     Goto reinst_uninstall
   ${EndIf}
 
@@ -172,68 +244,58 @@ Function PageLeaveReinstall
     Goto reinst_done
   ${EndIf}
 
-  ; $R0 holds whether same(0)/upgrading(1)/downgrading(-1) version
-  ; $R1 holds the radio buttons state:
-  ;   1 => first choice was selected
-  ;   0 => second choice was selected
-  ${If} $R0 = 0 ; Same version, proceed
-    ${If} $R1 = 1
+  ${If} $VersionCompareResult = 0  ; Same version, proceed
+    ${If} $ReinstallSelection = 1  ; User chose to add/reinstall
       Goto reinst_done
-    ${Else}
+    ${Else}                        ; User chose to uninstall
       Goto reinst_uninstall
     ${EndIf}
-  ${ElseIf} $R0 = 1 ; Upgrading
-    ${If} $R1 = 1
+  ${ElseIf} $VersionCompareResult = 1 ; Upgrading
+    ${If} $ReinstallSelection = 1  ; User chose to uninstall
       Goto reinst_uninstall
     ${Else}
-      Goto reinst_done
+      Goto reinst_done             ; User chose NOT to uninstall
     ${EndIf}
-  ${ElseIf} $R0 = -1 ; Downgrading
-    ${If} $R1 = 1
+  ${ElseIf} $VersionCompareResult = -1 ; Downgrading
+    ${If} $ReinstallSelection = 1  ; User chose to uninstall
       Goto reinst_uninstall
     ${Else}
-      Goto reinst_done
+      Goto reinst_done             ; User chose NOT to uninstall
     ${EndIf}
   ${EndIf}
 
   reinst_uninstall:
     HideWindow
     ClearErrors
-    StrCpy $PreviousInstallDir ""
 
-    ${If} $WixMode = 1
-      ; Legacy MSI is per-machine; Windows Installer may prompt for elevation.
+    ${If} $WixUninstallKey != ""
       !insertmacro DarkroomProUse64BitRegistryView
-      ReadRegStr $R1 HKLM "$R6" "UninstallString"
+      ReadRegStr $UninstallCommand HKLM "$WixUninstallKey" "UninstallString"
       !insertmacro DarkroomProRestoreRegistryView
-      ExecWait '$R1' $0
+      ExecWait '$UninstallCommand' $UninstallExitCode
     ${Else}
-      ReadRegStr $PreviousInstallDir SHCTX "${MANUPRODUCTKEY}" ""
-      ; Compatibility fallback for legacy publisher NSIS installs.
-      ${If} $PreviousInstallDir == ""
-        ReadRegStr $PreviousInstallDir HKCU "Software\panolix\DarkroomPro" ""
-      ${EndIf}
-      ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
-      ${IfThen} $UpdateMode = 1 ${|} StrCpy $R1 "$R1 /UPDATE" ${|}
-      ${IfThen} $PassiveMode = 1 ${|} StrCpy $R1 "$R1 /P" ${|}
-      StrCpy $R1 "$R1 _?=$PreviousInstallDir"
-      ExecWait '$R1' $0
+      Call GetPreviousInstallLocation
+      ReadRegStr $UninstallCommand SHCTX "${UNINSTKEY}" "UninstallString"
+      ${IfThen} $UpdateMode = 1 ${|} StrCpy $UninstallCommand "$UninstallCommand /UPDATE" ${|} ; append /UPDATE
+      ${IfThen} $PassiveMode = 1 ${|} StrCpy $UninstallCommand "$UninstallCommand /P" ${|} ; append /P
+      StrCpy $UninstallCommand "$UninstallCommand _?=$PreviousInstallDir" ; append uninstall directory
+      ExecWait '$UninstallCommand' $UninstallExitCode
     ${EndIf}
 
     BringToFront
 
-    ${IfThen} ${Errors} ${|} StrCpy $0 2 ${|}
+    ${IfThen} ${Errors} ${|} StrCpy $UninstallExitCode 2 ${|} ; ExecWait failed, set fake exit code
 
-    ${If} $0 <> 0
-      ; User cancelled MSI uninstaller? return to select un/reinstall page
-      ${If} $WixMode = 1
-      ${AndIf} $0 = 1602
+    ${If} $UninstallExitCode <> 0
+    ${OrIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+      ; User cancelled wix uninstaller? return to select un/reinstall page
+      ${If} $WixUninstallKey != ""
+      ${AndIf} $UninstallExitCode = 1602
         Abort
       ${EndIf}
 
       ; User cancelled NSIS uninstaller? return to select un/reinstall page
-      ${If} $WixMode = 0
-      ${AndIf} $0 = 1
+      ${If} $UninstallExitCode = 1
         Abort
       ${EndIf}
 
@@ -242,20 +304,10 @@ Function PageLeaveReinstall
       Abort
     ${EndIf}
 
-    ; For an in-place NSIS uninstall, make sure the old binary is gone before
-    ; proceeding. A legacy MSI migration does not require this check: an old
-    ; per-user NSIS install may still exist alongside the MSI and will be
-    ; overwritten by the new installer.
-    ${If} $WixMode = 0
-      ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
-        MessageBox MB_ICONEXCLAMATION "$(unableToUninstall)"
-        Abort
-      ${EndIf}
-    ${EndIf}
-
     ; The NSIS uninstaller was run in place (`_?=`), so it cannot delete itself
-    ; and the install directory, clean them up here once the uninstall succeeded.
-    ${If} $WixMode = 0
+    ; and the install directory, clean them up here once the uninstall succeeded
+    ; https://nsis.sourceforge.io/Docs/Chapter3.html#:~:text=path%20contains%20spaces.-,3.2.3%20Examples,-installer.exe%20/NCRC
+    ${If} $WixUninstallKey == ""
     ${AndIf} $PreviousInstallDir != ""
       Delete "$PreviousInstallDir\uninstall.exe"
       RMDir "$PreviousInstallDir"

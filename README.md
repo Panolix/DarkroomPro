@@ -56,7 +56,7 @@ sudo apt install ./DarkroomPro_<version>_amd64.deb
 sudo dnf install ./DarkroomPro-<version>-1.x86_64.rpm
 ```
 
-> **Unsigned builds.** Windows SmartScreen may warn about an unknown publisher; verify the installer against `SHA256SUMS.txt`. On macOS, if Gatekeeper reports the app as damaged, move `DarkroomPro.app` to `/Applications` and run `xattr -cr /Applications/DarkroomPro.app`, then open it normally.
+> **Unsigned builds.** Windows SmartScreen may warn about an unknown publisher; verify the installer against `SHA256SUMS.txt`. macOS builds are ad-hoc signed at the app-bundle level (not notarized): if macOS blocks the first launch, right-click `DarkroomPro.app` and choose **Open**, or allow it under **System Settings → Privacy & Security → Open Anyway**. If an older build reports the app as damaged, copy it to `/Applications`, run `xattr -cr /Applications/DarkroomPro.app`, and open it normally.
 
 ## Quick start
 

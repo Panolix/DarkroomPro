@@ -82,7 +82,8 @@
     "macOS": {
       "frameworks": [],
       "minimumSystemVersion": "11.0",
-      "exceptionDomain": ""
+      "exceptionDomain": "",
+      "signingIdentity": "-"
     },
     "windows": {
       "certificateThumbprint": null,

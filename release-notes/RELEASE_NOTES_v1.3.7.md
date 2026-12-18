@@ -34,6 +34,10 @@ and moves macOS builds to Apple Silicon (arm64) only.
   failed calculations no longer leave a previous result exportable.
 - **Database:** removed 165 empty (`null`) push/pull fields and made the
   research scripts idempotent (dates only change when data changes).
+- **macOS app signing:** macOS builds are now ad-hoc signed at the app-bundle
+  level (Info.plist and bundled resources are sealed), fixing the
+  "DarkroomPro is damaged and should be moved to the Trash" error on Apple
+  Silicon after downloading the DMG.
 - **Windows installer:** legacy `panolix` MSI detection now reads the 64-bit
   registry view, so upgrades from older MSI releases are detected reliably.
 - **Release pipeline:** macOS/Linux build failures now fail the release
@@ -80,7 +84,7 @@ and moves macOS builds to Apple Silicon (arm64) only.
 - **Linux**: `DarkroomPro_1.3.7_amd64.deb`, `DarkroomPro-1.3.7-1.x86_64.rpm`,
   `DarkroomPro_1.3.7_amd64.AppImage`.
 
-> Release builds are unsigned. On macOS, right-click the app and choose **Open**
-> the first time you launch it (or run the Gatekeeper instructions in the
-> README); on Windows, SmartScreen may ask you to confirm. Verify the Windows
-> installer hash against `SHA256SUMS.txt`.
+> Release builds are not notarized. On macOS, right-click the app and choose
+> **Open** (or allow it under System Settings → Privacy & Security) the first
+> time you launch it; on Windows, SmartScreen may ask you to confirm. Verify the
+> Windows installer hash against `SHA256SUMS.txt`.
