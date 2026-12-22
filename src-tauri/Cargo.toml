@@ -1,6 +1,6 @@
 [package]
 name = "darkroom-pro"
-version = "1.0.0"
+version = "1.0.1"
 description = "Local-first film development calculator and darkroom timer for B&W, C-41, and E-6"
 authors = ["Panagiotis Smponias <info@cityframe-photography.com>"]
 license = "CC-BY-NC-SA-4.0"

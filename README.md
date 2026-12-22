@@ -90,7 +90,7 @@ For data corrections, edit `complete_database.json` and include the manufacturer
 
 ## Documentation
 
-- [Release notes for v1.0.0](release-notes/RELEASE_NOTES_v1.0.0.md) · [all releases](https://github.com/Panolix/DarkroomPro/releases)
+- [Release notes for v1.0.1](release-notes/RELEASE_NOTES_v1.0.1.md) · [all releases](https://github.com/Panolix/DarkroomPro/releases)
 - [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
 ## License
