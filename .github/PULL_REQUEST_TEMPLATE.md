@@ -14,7 +14,7 @@
 - [ ] This is my own work, and I have permission from my employer if it owns my
       work output.
 - [ ] I have not added code under a license that conflicts with CC BY-NC-SA 4.0.
-- [ ] `cargo test --manifest-path src-tauri/Cargo.toml`, `npm run test:steps`
+- [ ] `cargo test --locked --manifest-path src-tauri/Cargo.toml`, `npm test`
       and `npm run build` pass.
 
 ## Notes for the reviewer

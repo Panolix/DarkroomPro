@@ -81,8 +81,8 @@ npm run tauri:build   # platform bundles in src-tauri/target/release/bundle/
 Before opening a pull request, run:
 
 ```bash
-cargo test --manifest-path src-tauri/Cargo.toml
-npm run test:steps
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+npm test
 npm run build
 ```
 

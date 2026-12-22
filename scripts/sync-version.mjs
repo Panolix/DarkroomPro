@@ -38,7 +38,7 @@ if (!version) {
 }
 
 if (!VERSION_PATTERN.test(version)) {
-  fail(`Invalid version "${version}". Expected SemVer like 1.3.4 or 1.4.0-beta.1`);
+  fail(`Invalid version "${version}". Expected SemVer like 1.0.0 or 1.1.0-beta.1`);
 }
 
 const packageJsonPath = resolve(root, "package.json");
