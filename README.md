@@ -40,14 +40,14 @@ Installers are available on the [Releases](https://github.com/Panolix/DarkroomPr
 
 | Platform | Installer |
 | --- | --- |
-| Windows x64 | `DarkroomPro-<version>-windows-x64-setup.exe` — per-user NSIS installer; includes the WebView2 offline runtime |
-| macOS (Apple Silicon) | `DarkroomPro_<version>_aarch64.dmg` |
-| Linux x64 (Debian/Ubuntu) | `DarkroomPro_<version>_amd64.deb` |
+| Windows x64 | `DarkroomPro-<version>-windows-x64-setup.exe` — per-user Inno Setup wizard; includes the WebView2 offline runtime |
+| macOS (Apple Silicon) | `DarkroomPro-<version>-macos-arm64.dmg` |
+| Linux x64 (Debian/Ubuntu) | `DarkroomPro-<version>-linux-amd64.deb` |
 
 On Linux, install the package with:
 
 ```bash
-sudo apt install ./DarkroomPro_<version>_amd64.deb
+sudo apt install ./DarkroomPro-<version>-linux-amd64.deb
 ```
 
 macOS builds target Apple Silicon (arm64) only; Intel Macs are not supported. The app has no external runtime to install: the Rust backend, frontend assets, database and font are bundled. On Linux the package declares the WebKitGTK/GTK libraries it needs.
