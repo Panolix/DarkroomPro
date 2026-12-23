@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-    <title>DarkroomPro v1.1.0 - Professional Film Development Calculator</title>
+    <title>DarkroomPro v1.2.0 - Professional Film Development Calculator</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -68,6 +68,30 @@
                         <input type="number" id="rotary-compensation" min="0" max="35" step="1" value="0" aria-label="Rotary compensation percentage">
                     </div>
 
+                    <div class="input-group" id="working-volume-group" style="display: none;">
+                        <label for="working-volume">Working Solution Volume</label>
+                        <select id="working-volume" aria-label="Working solution volume"></select>
+                    </div>
+
+                    <div class="input-row" id="bw-mixing-row" style="display: none;">
+                        <div class="input-group">
+                            <label for="tank-volume">Tank size (mL)</label>
+                            <input type="number" id="tank-volume" min="100" max="2000" step="25" value="300" aria-label="Developing tank volume in milliliters">
+                        </div>
+
+                        <div class="input-group">
+                            <label for="rolls-in-tank">Rolls in tank</label>
+                            <select id="rolls-in-tank" aria-label="Number of rolls in tank">
+                                <option value="1" selected>1 roll</option>
+                                <option value="2">2 rolls</option>
+                                <option value="3">3 rolls</option>
+                                <option value="4">4 rolls</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mixing-note" id="mixing-note"></div>
+
                     <div class="input-row">
                         <div class="input-group">
                             <label for="rolls-developed">Rolls already developed</label>
@@ -81,6 +105,23 @@
                         </div>
                     </div>
 
+                    <div class="input-row" id="shelf-life-row">
+                        <div class="input-group">
+                            <label for="mixed-date">Date mixed / opened</label>
+                            <input type="date" id="mixed-date" aria-label="Date developer was mixed or opened">
+                            <button id="mixed-date-clear" class="link-btn" type="button" style="display: none;">Clear date</button>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="bottle-state">Storage bottle</label>
+                            <select id="bottle-state" aria-label="Developer bottle fill state">
+                                <option value="full" selected>Full / airtight</option>
+                                <option value="half">Half-full / air space</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="shelf-life-note" id="shelf-life-note"></div>
                     <div class="rolls-note" id="rolls-note"></div>
                     <div class="process-note" id="process-note"></div>
                 </div>
@@ -99,7 +140,10 @@
 
             <div class="results-section">
                 <div class="result-card" id="time-result">
-                    <h3>⏱️ Development Time</h3>
+                    <div class="result-card-header">
+                        <h3>⏱️ Development Time</h3>
+                        <span class="provenance-badge" id="provenance-badge" style="display: none;"></span>
+                    </div>
                     <div class="result-value" id="dev-time">--:--</div>
                     <div class="result-note" id="time-note">Select film and developer</div>
                 </div>
@@ -109,6 +153,8 @@
                     <div class="result-value" id="temp-display">--°C</div>
                     <div class="result-note" id="temp-note">Standard: 20°C</div>
                 </div>
+
+                <div class="safety-callout" id="safety-callout" style="display: none;"></div>
             </div>
 
             <div class="timer-section" id="timer-section" style="display: none;">
@@ -140,6 +186,7 @@
                     </div>
                     <div class="timer-custom-row">
                         <button id="toggle-custom" class="timer-btn ghost" type="button">Customize Steps</button>
+                        <button id="toggle-full-kit" class="timer-btn ghost" type="button" style="display: none;" title="Switch between developer-only and the full verified multi-bath kit sequence">Full kit baths</button>
                         <span id="custom-badge" class="custom-badge" style="display: none;">customized</span>
                     </div>
                     <div class="timer-agitation-row">

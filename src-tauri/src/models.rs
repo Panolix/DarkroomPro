@@ -87,6 +87,8 @@ pub struct Developer {
     #[serde(default)]
     pub one_shot_temperatures_c: Vec<Decimal>,
     #[serde(default)]
+    pub temperature_shift_stops: Option<serde_json::Value>,
+    #[serde(default)]
     pub agitation_adjustment: Option<serde_json::Value>,
     #[serde(default)]
     pub kit_mixing: Option<serde_json::Value>,
@@ -170,6 +172,10 @@ pub struct DeveloperData {
     #[serde(default)]
     pub special_notes: Option<String>,
 
+    // Recipe-level exact schedule (e.g. Kodak F-4017/F-4016/F-4043/F-4001)
+    #[serde(default)]
+    pub exact_schedule: Option<serde_json::Value>,
+
     // Data provenance
     #[serde(default)]
     pub source: Option<String>,
@@ -220,6 +226,8 @@ pub struct CalculationRequest {
     pub developer_key: String,
     pub temperature: Decimal,
     pub push_pull: i32,
+    #[serde(default)]
+    pub rotary: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -247,6 +255,14 @@ pub struct CalculationResult {
     pub notes: Vec<String>,
     #[serde(default)]
     pub steps: Vec<ProcessStep>,
+    #[serde(default)]
+    pub basis: Option<String>,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub warning: Option<String>,
+    #[serde(default)]
+    pub has_method_schedule: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1684,6 +1684,100 @@ select:disabled {
     display: none;
 }
 
+.result-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.provenance-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.provenance-badge.primary {
+    color: #16a34a;
+    border-color: rgba(22, 163, 74, 0.35);
+    background: rgba(22, 163, 74, 0.1);
+}
+
+.provenance-badge.community {
+    color: #d97706;
+    border-color: rgba(217, 119, 6, 0.35);
+    background: rgba(217, 119, 6, 0.1);
+}
+
+.provenance-badge.estimated {
+    color: #dc2626;
+    border-color: rgba(220, 38, 38, 0.35);
+    background: rgba(220, 38, 38, 0.1);
+}
+
+.safety-callout {
+    grid-column: 1 / -1;
+    padding: 10px 14px;
+    border-radius: var(--radius-control);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    background: rgba(217, 119, 6, 0.08);
+    color: var(--text-color, inherit);
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.safety-callout-item + .safety-callout-item {
+    margin-top: 4px;
+}
+
+.mixing-note {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-color, inherit);
+}
+
+.mixing-note:empty {
+    display: none;
+}
+
+.mixing-note.warn {
+    border-color: rgba(217, 119, 6, 0.45);
+    background: rgba(217, 119, 6, 0.08);
+}
+
+.shelf-life-note {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.shelf-life-note:empty {
+    display: none;
+}
+
+.shelf-life-note.fresh {
+    color: #16a34a;
+}
+
+.shelf-life-note.soon {
+    color: #d97706;
+}
+
+.shelf-life-note.expired {
+    color: #dc2626;
+}
+
 /* Respect users who prefer reduced motion (no flashing/animated cues). */
 @media (prefers-reduced-motion: reduce) {
     .result-card.updated,

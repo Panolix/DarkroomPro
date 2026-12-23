@@ -146,41 +146,49 @@ export function resolveBaseTime(film, baseData, developer, pushPull, { allowEsti
     return { time: baseTime, estimated: false };
 }
 
+// Recipe-level exact_schedule (e.g. Kodak F-4017/F-4016/F-4043/F-4001 or Fuji
+// Acros II) takes precedence over kit-level exact_schedule (e.g. CS41/Unicolor).
+export function resolveExactSchedule(developer, baseData = null) {
+    return (baseData && baseData.exact_schedule) || (developer && developer.exact_schedule) || null;
+}
+
 // Select the exact schedule block for the chosen method (manual/inversion or rotary).
-export function getScheduleForMethod(developer, rotary = false) {
-    const root = developer && developer.exact_schedule;
+export function getScheduleForMethod(developer, rotary = false, baseData = null) {
+    const root = resolveExactSchedule(developer, baseData);
     if (!root) return null;
     if (root.methods) return root.methods[rotary ? 'rotary' : 'manual'] || null;
     return root;
 }
 
-export function getScheduleTemperatures(developer, rotary = false) {
-    const schedule = getScheduleForMethod(developer, rotary);
+export function getScheduleTemperatures(developer, rotary = false, baseData = null) {
+    const schedule = getScheduleForMethod(developer, rotary, baseData);
     if (!schedule || !Array.isArray(schedule.temperatures_c)) return [];
     return schedule.temperatures_c.map(Number).filter(value => Number.isFinite(value));
 }
 
-export function getScheduleDefaultTemperature(developer, rotary = false) {
-    const schedule = getScheduleForMethod(developer, rotary);
+export function getScheduleDefaultTemperature(developer, rotary = false, baseData = null) {
+    const schedule = getScheduleForMethod(developer, rotary, baseData);
     const value = schedule && schedule.default_temperature_c != null
         ? Number(schedule.default_temperature_c)
         : null;
     return Number.isFinite(value) ? value : null;
 }
 
-export function getScheduleDrainSeconds(developer, rotary = false) {
-    const schedule = getScheduleForMethod(developer, rotary);
+export function getScheduleDrainSeconds(developer, rotary = false, baseData = null) {
+    const root = resolveExactSchedule(developer, baseData);
+    const schedule = getScheduleForMethod(developer, rotary, baseData);
     const value = schedule && schedule.drain_seconds != null
         ? Number(schedule.drain_seconds)
-        : Number(developer?.exact_schedule?.drain_seconds);
+        : Number(root?.drain_seconds);
     return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
 // Exact manufacturer temperature/stop matrix. A null cell is an explicit X
 // exclusion; a missing row or temperature is unavailable, not scalable.
-export function getExactScheduleTime(developer, temperature, pushPull, rotary = false) {
-    const schedule = getScheduleForMethod(developer, rotary);
-    if (!developer?.exact_schedule) return null;
+export function getExactScheduleTime(developer, temperature, pushPull, rotary = false, baseData = null) {
+    const root = resolveExactSchedule(developer, baseData);
+    if (!root) return null;
+    const schedule = getScheduleForMethod(developer, rotary, baseData);
     if (!schedule) {
         return { error: `No published ${rotary ? 'rotary' : 'manual'} schedule for ${developer.name}.` };
     }
@@ -201,19 +209,29 @@ export function getExactScheduleTime(developer, temperature, pushPull, rotary = 
     const cell = Array.isArray(row) ? row[index] : undefined;
     if (cell === null) {
         return {
-            error: `${developer.name} marks ${stopLabel(pushPull)} at ${temperature}°C as X (excluded). No time was calculated.`,
+            error: `${developer.name} marks ${stopLabel(pushPull)} at ${temperature}°C as X/NR (excluded). No time was calculated.`,
         };
     }
     if (typeof cell !== 'number' || !Number.isFinite(cell) || cell <= 0) {
         return { error: `No published time for ${developer.name} at ${temperature}°C, ${stopLabel(pushPull)}.` };
     }
-    return { time: cell, source: schedule.source || developer.exact_schedule.source || null };
+    const warning = schedule.temperature_warnings && schedule.temperature_warnings[String(temperature)]
+        ? schedule.temperature_warnings[String(temperature)]
+        : null;
+    return {
+        time: cell,
+        source: schedule.source || root.source || null,
+        sourceUrl: schedule.source_url || root.source_url || null,
+        hasMethodSchedule: !!root.methods,
+        warning,
+    };
 }
 
 // Select the agitation protocol attached to an exact schedule band.
-export function getScheduleAgitation(developer, temperature, rotary = false) {
-    const schedule = getScheduleForMethod(developer, rotary);
-    const bands = schedule && schedule.agitation;
+export function getScheduleAgitation(developer, temperature, rotary = false, baseData = null) {
+    const root = resolveExactSchedule(developer, baseData);
+    const schedule = getScheduleForMethod(developer, rotary, baseData);
+    const bands = (schedule && schedule.agitation) || (root && !root.methods && root.agitation);
     if (!Array.isArray(bands) || typeof temperature !== 'number' || !Number.isFinite(temperature)) return null;
     const band = bands.find(entry => temperature >= Number(entry.min_temp_c) - 1e-9 &&
         temperature <= Number(entry.max_temp_c) + 1e-9);
@@ -264,13 +282,51 @@ export function getTemperatureCompensation(table, temperature) {
     return lo + (hi - lo) * factor;
 }
 
-export function getRollCompensation(developer, rollsDeveloped, temperature) {
-    const rule = developer && developer.roll_compensation;
+export function getEffectiveRollRule(developer, volumeMl = null, baseData = null) {
+    const base = (baseData && baseData.roll_compensation) || (developer && developer.roll_compensation);
+    if (!base) return null;
+    if (baseData && baseData.roll_compensation) return base;
+    const volumes = developer && developer.volume_rules;
+    if (!volumes || typeof volumes !== 'object') return base;
+    const key = volumeMl != null ? String(volumeMl) : String(developer.default_volume_ml || '1000');
+    const override = volumes[key] || volumes[String(developer.default_volume_ml || '1000')];
+    return override ? { ...base, ...override, volume_ml: Number(key) } : base;
+}
+
+export function getRollCompensation(developer, rollsDeveloped, temperature, volumeMl = null, baseData = null) {
+    const rule = getEffectiveRollRule(developer, volumeMl, baseData);
     if (!rule || !(rollsDeveloped > 0)) return null;
+
+    if (rule.type === 'seconds_by_roll_index') {
+        if (rule.temperature_c != null && Math.abs(Number(rule.temperature_c) - temperature) > 1e-9) {
+            return null;
+        }
+        const deltas = Array.isArray(rule.seconds_delta) ? rule.seconds_delta : [];
+        const idx = Math.min(rollsDeveloped, Math.max(0, deltas.length - 1));
+        const seconds = Number(deltas[idx]) || 0;
+        if (seconds <= 0) return null;
+        return {
+            seconds,
+            label: `+${seconds}s for roll #${rollsDeveloped + 1} (1 L D-76 reuse table)`,
+        };
+    }
 
     if (rule.type === 'percent_per_roll') {
         const percent = rule.value * rollsDeveloped;
-        return { percent, label: `+${percent}% for ${rollsDeveloped} rolls` };
+        const volLabel = rule.volume_ml ? ` (${rule.volume_ml} mL)` : '';
+        return { percent, label: `+${percent}% for ${rollsDeveloped} rolls${volLabel}` };
+    }
+
+    if (rule.type === 'compound_percent_per_block') {
+        const block = rule.block || 1;
+        const blocks = Math.floor(rollsDeveloped / block);
+        if (blocks < 1) return null;
+        const factor = Math.pow(1 + (rule.value / 100), blocks);
+        const percent = Math.round((factor - 1) * 1000) / 10;
+        return {
+            factor,
+            label: `+${percent}% (×${factor.toFixed(3)}) for ${rollsDeveloped} rolls (${blocks} × ${block}-roll batch${blocks === 1 ? '' : 'es'})`,
+        };
     }
 
     if (rule.type === 'seconds_per_block') {
@@ -280,24 +336,199 @@ export function getRollCompensation(developer, rollsDeveloped, temperature) {
             ? byTemp[key]
             : byTemp[String(Math.round(temperature))];
         if (seconds == null) return null;
-        const blocks = Math.floor(rollsDeveloped / (rule.block || 1));
+        const block = rule.block || 1;
+        const blocks = Math.floor(rollsDeveloped / block);
         if (blocks < 1) return null;
+        const volLabel = rule.volume_ml ? ` (${rule.volume_ml} mL)` : '';
         return {
             seconds: blocks * seconds,
-            label: `+${blocks * seconds}s for ${rollsDeveloped} rolls`
+            label: `+${blocks * seconds}s for ${rollsDeveloped} rolls${volLabel}`,
         };
     }
 
     return null;
 }
 
-export function applyRollCompensation(minutes, developer, rollsDeveloped, temperature) {
-    const comp = getRollCompensation(developer, rollsDeveloped, temperature);
+export function applyRollCompensation(minutes, developer, rollsDeveloped, temperature, volumeMl = null, baseData = null) {
+    const comp = getRollCompensation(developer, rollsDeveloped, temperature, volumeMl, baseData);
     if (!comp) return { time: minutes, comp: null };
+    if (comp.factor != null) {
+        return { time: minutes * comp.factor, comp };
+    }
     if (comp.percent != null) {
         return { time: minutes * (1 + comp.percent / 100), comp };
     }
     return { time: minutes + comp.seconds / 60, comp };
+}
+
+export function getMinimumConcentrateNote(developer, developerKey) {
+    const mc = developer && developer.minimum_concentrate;
+    if (!mc || !mc.by_suffix || !developerKey) return null;
+    for (const [suffix, note] of Object.entries(mc.by_suffix)) {
+        if (developerKey === suffix || developerKey.endsWith(`_${suffix}`)) {
+            return note;
+        }
+    }
+    return null;
+}
+
+export function getHighIsoReuseWarning(film, developer, rollsDeveloped, volumeMl = null) {
+    if (!film || !developer || !(rollsDeveloped > 0)) return null;
+    const rule = getEffectiveRollRule(developer, volumeMl);
+    if (!rule || rule.high_iso_max_rolls == null) return null;
+    const threshold = Number(rule.high_iso_threshold) || 400;
+    const iso = Number(film.iso) || 0;
+    if (iso >= threshold && rollsDeveloped >= Number(rule.high_iso_max_rolls)) {
+        const volText = rule.volume_ml ? (rule.volume_ml >= 1000 ? `${rule.volume_ml / 1000} L` : `${rule.volume_ml} mL`) : 'L';
+        return `${developer.name} recommends a max of ${rule.high_iso_max_rolls} rolls per ${volText} for ISO ${threshold}+ films (${film.name} is ISO ${iso}).`;
+    }
+    return null;
+}
+
+export function getShortTimeTip(film, developerKey, finalTimeMinutes) {
+    if (!film || film.type !== 'black_white' || !Number.isFinite(finalTimeMinutes) || finalTimeMinutes >= 5) {
+        return null;
+    }
+    if (developerKey === 'kodak_hc110_a') {
+        return 'Very short time — consider HC-110 Dilution B (1+31) or E (1+47) for more even agitation.';
+    }
+    if (developerKey && (developerKey.endsWith('_stock') || developerKey.endsWith('_1_25') || developerKey.endsWith('_1_9') || developerKey === 'kodak_hc110_b')) {
+        return 'Short time (< 5:00) — consider a higher dilution (e.g. 1+1, 1+50, 1+14, or HC-110 E) for easier even development.';
+    }
+    return null;
+}
+
+export function getProvenanceBadge(basis) {
+    if (basis === 'exact_schedule') {
+        return { tier: 'primary', label: 'Manufacturer PDF' };
+    }
+    if (basis === 'estimated') {
+        return { tier: 'estimated', label: 'Estimated' };
+    }
+    return { tier: 'community', label: 'Community Starting Point' };
+}
+
+export function parseDilutionRatio(ratioStr) {
+    if (!ratioStr || typeof ratioStr !== 'string') return { concParts: 1, waterParts: 0, totalParts: 1, isStock: true, ratioLabel: 'Stock' };
+    const cleaned = ratioStr.trim().toLowerCase();
+    if (cleaned === 'stock') return { concParts: 1, waterParts: 0, totalParts: 1, isStock: true, ratioLabel: 'Stock' };
+    const m = cleaned.match(/^(\d+(?:\.\d+)?)\s*[:+]\s*(\d+(?:\.\d+)?)$/);
+    if (!m) return { concParts: 1, waterParts: 0, totalParts: 1, isStock: true, ratioLabel: ratioStr.trim() };
+    const concParts = Number(m[1]);
+    const waterParts = Number(m[2]);
+    if (concParts <= 0 || waterParts < 0) return { concParts: 1, waterParts: 0, totalParts: 1, isStock: true, ratioLabel: ratioStr.trim() };
+    if (waterParts === 0) return { concParts: 1, waterParts: 0, totalParts: 1, isStock: true, ratioLabel: 'Stock (1:0)' };
+    return {
+        concParts,
+        waterParts,
+        totalParts: concParts + waterParts,
+        isStock: false,
+        ratioLabel: `${concParts}+${waterParts}`,
+    };
+}
+
+export function computeDilutionMix({ developer, developerKey, combo = null, tankVolumeMl = 300, rollsInTank = 1 }) {
+    if (!developer) return null;
+    const totalMl = Math.max(50, Math.round(Number(tankVolumeMl) || 300));
+    const rolls = Math.max(1, Math.min(10, Math.round(Number(rollsInTank) || 1)));
+    const ratioStr = (combo && combo.dilution) || 'stock';
+    const parsed = parseDilutionRatio(ratioStr);
+    const warnings = [];
+
+    let concentrateMl = parsed.isStock ? totalMl : (totalMl * parsed.concParts) / parsed.totalParts;
+    let waterMl = totalMl - concentrateMl;
+    let roundedUp = false;
+
+    const mc = developer.minimum_concentrate;
+    const minPerRoll = mc && Number(mc.concentrate_ml_per_roll) > 0 ? Number(mc.concentrate_ml_per_roll) : 0;
+    const minConcentrateMl = minPerRoll > 0 ? minPerRoll * rolls : 0;
+
+    if (minConcentrateMl > 0 && concentrateMl + 1e-9 < minConcentrateMl) {
+        const deficit = minConcentrateMl - concentrateMl;
+        // Small deficit (< 15%): round concentrate safely up inside the same tank volume (classic Rodinal 250 mL -> 5 mL + 245 mL).
+        if (deficit <= Math.max(1, minConcentrateMl * 0.15) && totalMl >= minConcentrateMl) {
+            concentrateMl = minConcentrateMl;
+            waterMl = totalMl - concentrateMl;
+            roundedUp = true;
+            warnings.push(`Rounded concentrate up to ${minConcentrateMl} mL minimum (${minPerRoll} mL/roll × ${rolls}).`);
+        } else {
+            const neededTotalMl = Math.ceil((minConcentrateMl * parsed.totalParts) / parsed.concParts);
+            warnings.push(
+                `Under minimum strength for ${rolls} roll${rolls === 1 ? '' : 's'}: need ≥ ${minConcentrateMl} mL conc (${minPerRoll} mL/roll). Use ≥ ${neededTotalMl} mL tank or stronger dilution.`
+            );
+        }
+    }
+
+    // Kodak J-78 p.2: 2 × 135-36 rolls in ~473 mL (16 oz) of D-76 1:1 requires +10% time.
+    const isD76OneToOne = developerKey === 'kodak_d76_1_1';
+    const d76TwoRollBoost = isD76OneToOne && rolls >= 2 && totalMl >= 450 && totalMl <= 550;
+    if (isD76OneToOne && totalMl < rolls * 237) {
+        warnings.push(`Kodak J-78 requires ≥ ${rolls * 237} mL diluted D-76 1:1 for ${rolls} roll${rolls === 1 ? '' : 's'}.`);
+    } else if (d76TwoRollBoost) {
+        warnings.push('Kodak J-78 p.2: developing 2 rolls together in ~473 mL (16 oz) of D-76 1+1 — +10% time applied.');
+    }
+
+    const round1 = n => Math.round(n * 10) / 10;
+    return {
+        isStock: parsed.isStock,
+        ratioLabel: parsed.ratioLabel,
+        totalMl,
+        rollsInTank: rolls,
+        concentrateMl: round1(concentrateMl),
+        waterMl: round1(waterMl),
+        minConcentrateMl,
+        roundedUp,
+        d76TwoRollBoost,
+        warnings,
+    };
+}
+
+export function getShelfLifeStatus(developer, mixedDateIso, bottleState = 'full', nowDate = new Date()) {
+    if (!developer || !developer.shelf_life || !mixedDateIso) return null;
+    const mixed = new Date(`${mixedDateIso}T00:00:00`);
+    if (Number.isNaN(mixed.getTime())) return null;
+    const now = nowDate instanceof Date ? nowDate : new Date(nowDate);
+    const nowDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const mixedDay = new Date(mixed.getFullYear(), mixed.getMonth(), mixed.getDate());
+    const ageDays = Math.floor((nowDay.getTime() - mixedDay.getTime()) / 86400000);
+    if (ageDays < 0) return { status: 'fresh', ageDays: 0, limitDays: null, label: 'Future date entered', message: null, source: developer.shelf_life.source || null };
+
+    const sl = developer.shelf_life;
+    const limitWeeks = bottleState === 'half' ? Number(sl.half_weeks) : Number(sl.full_weeks);
+    if (!Number.isFinite(limitWeeks) || limitWeeks <= 0) return null;
+    const limitDays = Math.round(limitWeeks * 7);
+    const ageLabel = ageDays < 14 ? `${ageDays} d` : `${Math.round((ageDays / 7) * 10) / 10} wk`;
+    const limitLabel = limitWeeks >= 52 ? `${Math.round((limitWeeks / 52) * 10) / 10} yr` : `${limitWeeks} wk`;
+    const stateLabel = bottleState === 'half' ? 'half-full' : 'full bottle';
+
+    if (ageDays > limitDays) {
+        return {
+            status: 'expired',
+            ageDays,
+            limitDays,
+            label: `Expired (${ageLabel} old / ${limitLabel} ${stateLabel})`,
+            message: `${developer.name} is past its typical ${limitLabel} keeping life (${stateLabel}, ${ageLabel} old). Clip-test or mix fresh before shooting important rolls.`,
+            source: sl.source || null,
+        };
+    }
+    if (ageDays >= Math.ceil(limitDays * 0.75)) {
+        return {
+            status: 'soon',
+            ageDays,
+            limitDays,
+            label: `Use soon (${ageLabel} old / ${limitLabel} ${stateLabel})`,
+            message: `${developer.name} is nearing its ${limitLabel} keeping limit (${stateLabel}, ${ageLabel} old). ${sl.note || ''}`.trim(),
+            source: sl.source || null,
+        };
+    }
+    return {
+        status: 'fresh',
+        ageDays,
+        limitDays,
+        label: `Fresh (${ageLabel} old / ${limitLabel} ${stateLabel})`,
+        message: null,
+        source: sl.source || null,
+    };
 }
 
 export function getAgitationAdjustment(film, developer, rotary) {
@@ -391,6 +622,7 @@ export function computeDevelopmentTime({
     rotary = false,
     rotaryCompensation = 0,
     rollsDeveloped = 0,
+    volumeMl = null,
     globalTemperatureTable = null,
     allowEstimated = false,
 }) {
@@ -403,9 +635,17 @@ export function computeDevelopmentTime({
     if (!Number.isInteger(pushPull) || pushPull < -2 || pushPull > 3) {
         return { error: 'Push/pull must be a whole number between -2 and +3 stops.' };
     }
-    if (film.type === 'black_white' && Math.abs(temperature - 20) > 1e-9) {
+    const exactSchedule = resolveExactSchedule(developer, baseData);
+    if (film.type === 'black_white' && !exactSchedule && Math.abs(temperature - 20) > 1e-9) {
         return {
-            error: 'Black & white automatic timing currently supports 20°C only. Source-specific temperature tables are not loaded yet; choose 20°C or verify the manufacturer table first.',
+            error: 'No source-verified temperature table for this black & white combination. Choose 20°C or verify the manufacturer datasheet.',
+        };
+    }
+
+    const shiftStop = developer?.temperature_shift_stops?.[String(pushPull)];
+    if (shiftStop && Math.abs(temperature - Number(shiftStop.temperature_c)) > 1e-9) {
+        return {
+            error: `${developer.name} ${stopLabel(pushPull)} keeps the First Developer time unchanged (${formatMinutes(shiftStop.time_minutes)}) and requires lowering the First Developer temperature to ${shiftStop.temperature_c}°C.`,
         };
     }
 
@@ -426,10 +666,12 @@ export function computeDevelopmentTime({
         }
     }
 
-    const exact = getExactScheduleTime(developer, temperature, pushPull, rotary);
+    const exact = getExactScheduleTime(developer, temperature, pushPull, rotary, baseData);
     let base;
     let tempCompensation = 1.0;
-    if (developer.exact_schedule) {
+    if (shiftStop) {
+        base = { time: Number(shiftStop.time_minutes), estimated: false };
+    } else if (exactSchedule) {
         if (!exact || exact.error) return { error: exact?.error || `No published schedule for ${developer.name}.` };
         base = { time: exact.time, estimated: false };
     } else {
@@ -457,7 +699,7 @@ export function computeDevelopmentTime({
             const standard = baseData.developer_temp_c != null ? baseData.developer_temp_c
                 : baseData.first_dev_temp_c;
             const tolerance = baseData.temperature_tolerance_c != null ? Number(baseData.temperature_tolerance_c) : 0;
-            if (standard == null || Math.abs(Number(standard) - temperature) > tolerance + 1e-9) {
+            if (!shiftStop && (standard == null || Math.abs(Number(standard) - temperature) > tolerance + 1e-9)) {
                 return {
                     error: `Temperature ${temperature}°C is outside the published range for ${developer.name} (${standard != null ? standard : 'unknown'}°C ± ${tolerance}°C).`,
                 };
@@ -472,9 +714,11 @@ export function computeDevelopmentTime({
     }
 
     const adjustedTime = base.time * tempCompensation;
-    const roll = applyRollCompensation(adjustedTime, developer, rollsDeveloped, temperature);
+    const roll = applyRollCompensation(adjustedTime, developer, rollsDeveloped, temperature, volumeMl, baseData);
     const agitation = applyAgitationAdjustment(roll.time, film, developer, rotary);
-    const rotaryAdjusted = rotary && film.type === 'black_white';
+    // Do NOT stack a custom rotary % on top of a published rotary exact schedule.
+    const usesPublishedRotary = rotary && !!exact?.hasMethodSchedule;
+    const rotaryAdjusted = rotary && film.type === 'black_white' && !usesPublishedRotary;
     const finalTime = rotaryAdjusted
         ? agitation.time * (1 - rotaryCompensation / 100)
         : agitation.time;
@@ -485,6 +729,14 @@ export function computeDevelopmentTime({
         };
     }
 
+    const warnings = [];
+    if (film.type === 'black_white' && finalTime < 5) {
+        warnings.push('Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.');
+    }
+    if (exact?.warning) warnings.push(exact.warning);
+    const highIsoWarn = getHighIsoReuseWarning(film, developer, rollsDeveloped, volumeMl);
+    if (highIsoWarn) warnings.push(highIsoWarn);
+
     return {
         time: finalTime,
         baseTime: base.time,
@@ -492,12 +744,13 @@ export function computeDevelopmentTime({
         roll,
         agitation,
         rotaryAdjusted,
+        hasMethodSchedule: !!exact?.hasMethodSchedule,
         basis: base.estimated ? 'estimated' : exact ? 'exact_schedule' : 'stored_time',
         estimated: !!base.estimated,
         estimateNote: base.estimateNote || null,
         source: exact?.source || baseData.source || null,
-        warning: film.type === 'black_white' && finalTime < 5
-            ? 'Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.'
-            : null,
+        sourceUrl: exact?.sourceUrl || baseData.source_url || null,
+        eiCaveat: baseData.ei_caveat || null,
+        warning: warnings.length > 0 ? warnings.join(' ') : null,
     };
 }

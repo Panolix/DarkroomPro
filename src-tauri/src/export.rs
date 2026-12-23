@@ -321,6 +321,10 @@ mod tests {
             film_name: "Kodak Tri-X 400".to_string(),
             developer_name: "Kodak D-76".to_string(),
             notes: vec!["Test note".to_string()],
+            basis: None,
+            source: None,
+            warning: None,
+            has_method_schedule: false,
             steps: vec![
                 ProcessStep {
                     name: "Developer".to_string(),

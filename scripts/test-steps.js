@@ -1,4 +1,10 @@
-import { STEP_LIBRARY, buildPresetSteps, createStep, summarizeSteps, buildAgitationCues, describeAgitation } from '../steps.js';
+import { STEP_LIBRARY, buildPresetSteps, buildKitProcessSteps, createStep, summarizeSteps, buildAgitationCues, describeAgitation } from '../steps.js';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const db = JSON.parse(readFileSync(join(root, 'complete_database.json'), 'utf8'));
 
 let failures = 0;
 
@@ -84,6 +90,41 @@ const summary = summarizeSteps(userSteps);
 check('count', summary.count === 4);
 check('timed seconds', summary.timedSeconds === Math.round((3.25 + 6.5) * 60));
 check('has untimed', summary.hasUntimed === true);
+
+console.log('Verified multi-bath kit sequences');
+{
+    const belliniSteps = buildKitProcessSteps(db.films.kodak_portra_400, db.developers.bellini_c41_kit, db.films.kodak_portra_400.developers.bellini_c41_kit, 3.5, { temperature: 38, rollsDeveloped: 4 });
+    check('Bellini 4-bath includes Pre-heat, Dev, Bleach RA, Fixer RA, Stabilizer', belliniSteps.map(s => s.name).join(',') === 'Pre-heat,Developer,Bleach RA,Fixer RA,Stabilizer', JSON.stringify(belliniSteps.map(s => s.name)));
+    check('Bellini uses calculated developer time', belliniSteps[1].time_minutes === 3.5);
+    const t38b2 = buildKitProcessSteps(db.films.kodak_portra_400, db.developers.tetenal_c41_kit, db.films.kodak_portra_400.developers.tetenal_c41_kit, 3.5, { temperature: 38, rollsDeveloped: 4 });
+    check('Tetenal C-41 38C band 2 updates Bleach-Fix to 6:00', t38b2[2].time_minutes === 6.0, JSON.stringify(t38b2[2]));
+    const t38_500 = buildKitProcessSteps(db.films.kodak_portra_400, db.developers.tetenal_c41_kit, db.films.kodak_portra_400.developers.tetenal_c41_kit, 3.5, { temperature: 38, rollsDeveloped: 2, volumeMl: 500 });
+    check('Tetenal C-41 500mL band 2 updates Bleach-Fix to 6:00', t38_500[2].time_minutes === 6.0, JSON.stringify(t38_500[2]));
+    const te6_500 = buildKitProcessSteps(db.films.fuji_provia_100f, db.developers.tetenal_e6_kit, db.films.fuji_provia_100f.developers.tetenal_e6_kit, 6.5, { temperature: 38, rollsDeveloped: 2, volumeMl: 500 });
+    check('Tetenal E-6 500mL use 2 updates CD and BX to 7:00', te6_500[3].time_minutes === 7.0 && te6_500[5].time_minutes === 7.0, JSON.stringify(te6_500.map(s => [s.name, s.time_minutes])));
+    const t45 = buildKitProcessSteps(db.films.kodak_portra_400, db.developers.tetenal_c41_kit, db.films.kodak_portra_400.developers.tetenal_c41_kit, 2.0, { temperature: 45 });
+    check('Tetenal C-41 45C picks rapid one-shot steps', t45[2].time_minutes === 3.5 && t45[4].time_minutes === 0.5, JSON.stringify(t45));
+    const ke6Manual = buildKitProcessSteps(db.films.kodak_ektachrome_e100, db.developers.kodak_e6_kit, db.films.kodak_ektachrome_e100.developers.kodak_e6_kit, 6.0, { temperature: 37.8, rotary: false });
+    const ke6Rotary = buildKitProcessSteps(db.films.kodak_ektachrome_e100, db.developers.kodak_e6_kit, db.films.kodak_ektachrome_e100.developers.kodak_e6_kit, 6.0, { temperature: 37.8, rotary: true });
+    check('Kodak E-6 TI2443 manual Color Dev is 6:00', ke6Manual.find(s => s.name === 'Color Developer')?.time_minutes === 6.0);
+    check('Kodak E-6 TI2443 rotary Color Dev is 4:00', ke6Rotary.find(s => s.name === 'Color Developer')?.time_minutes === 4.0);
+    const be6Steps = buildKitProcessSteps(db.films.kodak_ektachrome_e100, db.developers.bellini_e6_kit, db.films.kodak_ektachrome_e100.developers.bellini_e6_kit, 6.5, { temperature: 38, rollsDeveloped: 6 });
+    check('Bellini E-6 6-Bath has 12 steps and updates Color Dev to 6:30 on rolls 7-12', be6Steps.length === 12 && be6Steps.find(s => s.name === 'Color Developer')?.time_minutes === 6.5, JSON.stringify(be6Steps.map(s => [s.name, s.time_minutes])));
+    const bwFallback = buildKitProcessSteps(db.films.kodak_tri_x_400, db.developers.kodak_d76, db.films.kodak_tri_x_400.developers.kodak_d76_stock, 6.75, { temperature: 20 });
+    check('B&W still returns single developer step by default', bwFallback.length === 1 && bwFallback[0].kind === 'developer');
+    const ilfordFull = buildKitProcessSteps(db.films.ilford_hp5_plus, db.developers.ilford_id11, db.films.ilford_hp5_plus.developers.ilford_id11_stock, 7.5, { temperature: 20, includeBwBaths: true });
+    check('Ilford B&W full sequence has 5 steps + pre-rinse warning + 5/10/20 wash', ilfordFull.length === 5 && /pre-rinse/i.test(ilfordFull[0].note || '') && /5 inv/.test(ilfordFull[3].note || ''), JSON.stringify(ilfordFull));
+    const kodakFull = buildKitProcessSteps(db.films.kodak_tri_x_400, db.developers.kodak_d76, db.films.kodak_tri_x_400.developers.kodak_d76_stock, 6.75, { temperature: 20, includeBwBaths: true });
+    check('Kodak B&W full sequence uses Photo-Flo and 10 min wash', kodakFull.length === 5 && kodakFull[3].time_minutes === 10 && /Photo-Flo/.test(kodakFull[4].name), JSON.stringify(kodakFull));
+    const fujiFull = buildKitProcessSteps(db.films.fuji_acros_ii_100, db.developers.kodak_d76, db.films.fuji_acros_ii_100.developers.kodak_d76_stock, 7.25, { temperature: 20, includeBwBaths: true });
+    check('Fuji B&W full sequence uses 20 min wash and Driwel', fujiFull.length === 5 && fujiFull[3].time_minutes === 20 && /Driwel/.test(fujiFull[4].name), JSON.stringify(fujiFull));
+    const fomaFull = buildKitProcessSteps(db.films.fomapan_100, db.developers.kodak_d76, db.films.fomapan_100.developers.kodak_d76_stock, 6.5, { temperature: 20, includeBwBaths: true });
+    check('Foma B&W full sequence uses 10s stop and 3 min rapid fix', fomaFull.length === 5 && approx(fomaFull[1].time_minutes, 0.17) && fomaFull[2].time_minutes === 3.0, JSON.stringify(fomaFull));
+}
+
+function approx(a, b, eps = 0.01) {
+    return Math.abs(a - b) <= eps;
+}
 
 if (failures > 0) {
     console.error(`\n${failures} step test(s) failed`);

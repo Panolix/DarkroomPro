@@ -22,10 +22,13 @@ pub enum CalculationError {
     DeveloperNotFound(String),
     #[error("Film/developer combination not supported: {film} with {developer}")]
     CombinationNotSupported { film: String, developer: String },
-    #[error("Black & white automatic timing currently requires 20°C (got {0}°C; source-specific temperature tables are not loaded yet)")]
+    #[error("No source-verified temperature table for this black & white combination (got {0}°C; choose 20°C or verify the manufacturer datasheet)")]
     BwTemperatureUnsupported(Decimal),
     #[error("Push/pull processing is not published at {temperature}°C for {developer}")]
-    PushPullTemperatureNotSupported { developer: String, temperature: Decimal },
+    PushPullTemperatureNotSupported {
+        developer: String,
+        temperature: Decimal,
+    },
     #[error("Calculated B&W development time is under 1 minute; this is an unsafe extrapolation")]
     BwTimeTooShort,
     #[error("Invalid push/pull value: {0} (must be between -2 and +3)")]
@@ -39,13 +42,27 @@ pub enum CalculationError {
     #[error("No development time published for {film} in {developer}")]
     MissingDevelopmentTime { film: String, developer: String },
     #[error("Temperature {temperature}°C is not in the published schedule for {developer}")]
-    TemperatureNotPublished { developer: String, temperature: Decimal },
+    TemperatureNotPublished {
+        developer: String,
+        temperature: Decimal,
+    },
     #[error("Temperature {temperature}°C is outside the published range for {developer}")]
-    TemperatureOutOfRange { developer: String, temperature: Decimal },
+    TemperatureOutOfRange {
+        developer: String,
+        temperature: Decimal,
+    },
     #[error("No published {push_pull}-stop schedule for {developer} at {temperature}°C")]
-    ScheduleStopNotPublished { developer: String, temperature: Decimal, push_pull: i32 },
+    ScheduleStopNotPublished {
+        developer: String,
+        temperature: Decimal,
+        push_pull: i32,
+    },
     #[error("{developer} marks {push_pull} stops at {temperature}°C as X (excluded). No time was calculated.")]
-    ScheduleExcluded { developer: String, temperature: Decimal, push_pull: i32 },
+    ScheduleExcluded {
+        developer: String,
+        temperature: Decimal,
+        push_pull: i32,
+    },
     #[error("Database not loaded")]
     DatabaseNotLoaded,
 }
@@ -81,16 +98,19 @@ impl CalculationEngine {
             .get(&request.film_key)
             .ok_or_else(|| CalculationError::FilmNotFound(request.film_key.clone()))?;
 
-        // Validate inputs (temperature range depends on the film type)
-        self.validate_inputs(&request, film)?;
-
+        // Get developer data for this film first so combo-level exact schedules
+        // can authorize non-20°C B&W temperatures.
         let developer = self.find_developer(&database.developers, &request.developer_key)?;
+        let dev_data = self.find_developer_data(film, &request.developer_key)?;
+
+        // Validate inputs (temperature range depends on film type and schedule)
+        self.validate_inputs(&request, film, developer, dev_data)?;
+
         if request.push_pull != 0
             && !developer.allowed_push_temperatures_c.is_empty()
             && !developer
                 .allowed_push_temperatures_c
-                .iter()
-                .any(|temp| *temp == request.temperature)
+                .contains(&request.temperature)
         {
             return Err(CalculationError::PushPullTemperatureNotSupported {
                 developer: developer.name.clone(),
@@ -98,22 +118,64 @@ impl CalculationEngine {
             });
         }
 
-        // Get developer data for this film
-        let dev_data = self.find_developer_data(film, &request.developer_key)?;
+        // Some processes (e.g. Tetenal E-6 Pull 2) hold time unchanged and
+        // shift First Developer temperature instead (e.g. 6:15 at 31°C).
+        let shift_stop = developer
+            .temperature_shift_stops
+            .as_ref()
+            .and_then(|v| v.get(request.push_pull.to_string()));
+        let shift_temp_ok = shift_stop
+            .and_then(|s| s.get("temperature_c"))
+            .and_then(Self::parse_decimal);
+        if let Some(expected_temp) = shift_temp_ok {
+            if request.temperature != expected_temp {
+                return Err(CalculationError::TemperatureOutOfRange {
+                    developer: developer.name.clone(),
+                    temperature: request.temperature,
+                });
+            }
+        }
 
-        // An exact schedule (for example CS41 powder) supplies absolute
-        // temperatures and times, including explicit X cells.
-        let has_exact_schedule = developer.exact_schedule.is_some();
-        let base_time = if has_exact_schedule {
-            self.get_exact_schedule_time(developer, request.temperature, request.push_pull)?
-        } else {
-            self.get_base_time(film, developer, dev_data, request.push_pull)?
-        };
+        // A recipe-level exact schedule (e.g. Kodak F-4017/F-4016/F-4043/F-4001)
+        // takes precedence over a kit-level exact schedule (e.g. CS41/Unicolor).
+        let exact_root = dev_data
+            .exact_schedule
+            .as_ref()
+            .or(developer.exact_schedule.as_ref());
+        let has_exact_schedule = exact_root.is_some();
+        let (base_time, schedule_source, schedule_warning, has_method_schedule) =
+            if let Some(shift) = shift_stop {
+                let minutes = shift
+                    .get("time_minutes")
+                    .and_then(Self::parse_decimal)
+                    .ok_or_else(|| CalculationError::PushPullNotPublished {
+                        film: film.name.clone(),
+                        developer: developer.name.clone(),
+                        push_pull: request.push_pull,
+                    })?;
+                let note = shift
+                    .get("note")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string());
+                (minutes, note, None, false)
+            } else if let Some(root) = exact_root {
+                let (minutes, source, warning, has_methods) = self.get_exact_schedule_time(
+                    developer,
+                    root,
+                    request.temperature,
+                    request.push_pull,
+                    request.rotary,
+                )?;
+                (minutes, source, warning, has_methods)
+            } else {
+                let minutes = self.get_base_time(film, developer, dev_data, request.push_pull)?;
+                (minutes, dev_data.source.clone(), None, false)
+            };
 
-        // Temperature compensation: B&W uses the published global table;
+        // Temperature compensation: B&W uses exact schedules when present;
         // a colour kit with a table accepts only exact listed anchors; other
         // colour kits accept only their published standard temperature.
-        let temp_compensation = if has_exact_schedule {
+        let temp_compensation = if shift_stop.is_some() || has_exact_schedule {
             Decimal::from(1)
         } else if !developer.temperature_compensation.is_empty() {
             match self.get_exact_temperature_factor(
@@ -156,6 +218,14 @@ impl CalculationEngine {
         // Generate notes
         let notes = self.generate_notes(film, developer, request.temperature, request.push_pull);
 
+        let mut warnings: Vec<String> = Vec::new();
+        if matches!(film.film_type, FilmType::BlackWhite) && adjusted_time < Decimal::from(5) {
+            warnings.push("Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.".to_string());
+        }
+        if let Some(w) = schedule_warning {
+            warnings.push(w);
+        }
+
         Ok(CalculationResult {
             time_minutes: adjusted_time,
             time_formatted,
@@ -166,6 +236,18 @@ impl CalculationEngine {
             developer_name: developer.name.clone(),
             notes,
             steps: Vec::new(),
+            basis: Some(if has_exact_schedule {
+                "exact_schedule".to_string()
+            } else {
+                "stored_time".to_string()
+            }),
+            source: schedule_source,
+            warning: if warnings.is_empty() {
+                None
+            } else {
+                Some(warnings.join(" "))
+            },
+            has_method_schedule,
         })
     }
 
@@ -173,13 +255,17 @@ impl CalculationEngine {
         &self,
         request: &CalculationRequest,
         film: &Film,
+        developer: &Developer,
+        dev_data: &DeveloperData,
     ) -> Result<(), CalculationError> {
-        // B&W development is temperature-compensated within 15-30°C.
-        // Color processes (C-41/E-6) run at their kit temperature (approx. 38°C).
+        let has_exact = dev_data.exact_schedule.is_some() || developer.exact_schedule.is_some();
         if matches!(film.film_type, FilmType::BlackWhite)
+            && !has_exact
             && request.temperature != Decimal::from(20)
         {
-            return Err(CalculationError::BwTemperatureUnsupported(request.temperature));
+            return Err(CalculationError::BwTemperatureUnsupported(
+                request.temperature,
+            ));
         }
 
         if request.push_pull < -2 || request.push_pull > 3 {
@@ -212,7 +298,9 @@ impl CalculationEngine {
                 return Ok(developer);
             }
         }
-        Err(CalculationError::DeveloperNotFound(developer_key.to_string()))
+        Err(CalculationError::DeveloperNotFound(
+            developer_key.to_string(),
+        ))
     }
 
     fn find_developer_data<'a>(
@@ -220,12 +308,12 @@ impl CalculationEngine {
         film: &'a Film,
         developer_key: &str,
     ) -> Result<&'a DeveloperData, CalculationError> {
-        film.developers
-            .get(developer_key)
-            .ok_or_else(|| CalculationError::CombinationNotSupported {
+        film.developers.get(developer_key).ok_or_else(|| {
+            CalculationError::CombinationNotSupported {
                 film: film.name.clone(),
                 developer: developer_key.to_string(),
-            })
+            }
+        })
     }
 
     fn get_base_time(
@@ -298,22 +386,23 @@ impl CalculationEngine {
     fn get_exact_schedule_time(
         &self,
         developer: &Developer,
+        root: &serde_json::Value,
         temperature: Decimal,
         push_pull: i32,
-    ) -> Result<Decimal, CalculationError> {
-        let root = developer.exact_schedule.as_ref().ok_or_else(|| {
-            CalculationError::TemperatureNotPublished {
-                developer: developer.name.clone(),
-                temperature,
-            }
-        })?;
-        // Rust's reference request has no method field; where schedules are
-        // method-specific, its parity path uses the manual schedule. The UI
-        // routes method-specific recipes through the method-aware JS engine.
-        let schedule = root
-            .get("methods")
-            .and_then(|methods| methods.get("manual"))
-            .unwrap_or(root);
+        rotary: bool,
+    ) -> Result<(Decimal, Option<String>, Option<String>, bool), CalculationError> {
+        let method_key = if rotary { "rotary" } else { "manual" };
+        let has_methods = root.get("methods").is_some();
+        let schedule = if has_methods {
+            root.get("methods")
+                .and_then(|methods| methods.get(method_key))
+                .ok_or_else(|| CalculationError::TemperatureNotPublished {
+                    developer: developer.name.clone(),
+                    temperature,
+                })?
+        } else {
+            root
+        };
         let temps = schedule
             .get("temperatures_c")
             .and_then(|v| v.as_array())
@@ -369,7 +458,23 @@ impl CalculationEngine {
                 push_pull,
             });
         }
-        Ok(minutes)
+        let source = schedule
+            .get("source")
+            .or_else(|| root.get("source"))
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
+        let warning = schedule
+            .get("temperature_warnings")
+            .and_then(|w| w.as_object())
+            .and_then(|map| {
+                map.iter().find_map(|(k, v)| {
+                    k.parse::<Decimal>()
+                        .ok()
+                        .filter(|t| *t == temperature)
+                        .and_then(|_| v.as_str().map(|s| s.to_string()))
+                })
+            });
+        Ok((minutes, source, warning, has_methods))
     }
 
     fn get_exact_temperature_factor(
@@ -657,6 +762,7 @@ mod tests {
                 developer_key: dev.to_string(),
                 temperature: Decimal::from(temp),
                 push_pull,
+                rotary: false,
             })
         };
 
@@ -664,9 +770,108 @@ mod tests {
         let r = calc("kodak_tri_x_400", "kodak_d76_stock", 20, 0).unwrap();
         assert_eq!(r.time_minutes, Decimal::new(675, 2));
 
-        // B&W temperature compensation is disabled until source-specific
-        // tables are represented in the database; 24C is rejected.
-        assert!(calc("kodak_tri_x_400", "kodak_d76_stock", 24, 0).is_err());
+        // Tri-X 400 / D-76 stock now uses Kodak F-4017 exact schedule (18-24°C)
+        let r24 = calc("kodak_tri_x_400", "kodak_d76_stock", 24, 0).unwrap();
+        assert_eq!(r24.time_minutes, Decimal::new(475, 2));
+        assert!(calc("kodak_tri_x_400", "kodak_d76_stock", 25, 0).is_err());
+        // Unverified B&W combo remains locked to 20°C; HP5+ and Kentmere use primary schedules
+        assert!(calc("kentmere_400", "kodak_hc110_b", 24, 0).is_err());
+        let k400_24 = calc("kentmere_400", "kodak_d76_stock", 24, 0).unwrap();
+        assert_eq!(k400_24.time_minutes, Decimal::new(65, 1));
+        assert!(calc("kentmere_400", "kodak_d76_stock", 25, 0).is_err());
+        let acros_hc = calc("fuji_acros_100", "kodak_hc110_b", 20, 0).unwrap();
+        assert_eq!(acros_hc.time_minutes, Decimal::new(45, 1));
+        assert!(calc("fuji_neopan_400", "ilford_microphen_stock", 26, 0).is_err());
+        assert_eq!(
+            calc("fuji_neopan_400", "ilford_id11_stock", 20, 2)
+                .unwrap()
+                .time_minutes,
+            Decimal::new(125, 1)
+        );
+        assert_eq!(
+            calc("ilford_delta_400", "kodak_xtol_stock", 20, 0)
+                .unwrap()
+                .time_minutes,
+            Decimal::new(75, 1)
+        );
+        assert_eq!(
+            calc("cinestill_bwxx", "kodak_d76_1_3", 22, 0)
+                .unwrap()
+                .time_minutes,
+            Decimal::from(20)
+        );
+        assert!(calc("cinestill_bwxx", "kodak_d76_1_3", 20, 0).is_err());
+        assert_eq!(
+            calc("cinestill_bwxx", "ilford_id11_1_3", 22, 0)
+                .unwrap()
+                .time_minutes,
+            Decimal::from(16)
+        );
+        let rod_r = engine
+            .calculate_development(CalculationRequest {
+                film_key: "kodak_tri_x_400".to_string(),
+                developer_key: "adox_rodinal_1_25".to_string(),
+                temperature: Decimal::from(20),
+                push_pull: 0,
+                rotary: true,
+            })
+            .unwrap();
+        assert_eq!(rod_r.time_minutes, Decimal::from(5));
+        assert!(rod_r.has_method_schedule);
+        let f100_r09 = calc("fomapan_100", "adox_rodinal_1_25", 20, 0).unwrap();
+        assert_eq!(f100_r09.time_minutes, Decimal::from(4));
+        assert!(f100_r09.warning.is_some());
+        assert_eq!(
+            calc("fomapan_400", "adox_rodinal_1_25", 20, 0)
+                .unwrap()
+                .time_minutes,
+            Decimal::new(55, 1)
+        );
+        let hp5_24 = calc("ilford_hp5_plus", "ilford_id11_stock", 24, 0).unwrap();
+        assert_eq!(hp5_24.time_minutes, Decimal::new(525, 2));
+        // Pan F Plus 50 has no push above EI 64; Delta 3200 uses p.4 24°C cell
+        assert!(calc("ilford_panf_plus_50", "ilford_id11_stock", 20, 1).is_err());
+        let d3200_24 = calc("ilford_delta_3200", "ilford_ddx_1_4", 24, 0).unwrap();
+        assert_eq!(d3200_24.time_minutes, Decimal::from(7));
+        // T-Max 100 F-4016 rotary differs from small-tank (6:15 vs 6:30 at 20C)
+        let tm100_r = engine
+            .calculate_development(CalculationRequest {
+                film_key: "kodak_tmax_100".to_string(),
+                developer_key: "kodak_d76_stock".to_string(),
+                temperature: Decimal::from(20),
+                push_pull: 0,
+                rotary: true,
+            })
+            .unwrap();
+        assert_eq!(tm100_r.time_minutes, Decimal::new(625, 2));
+        assert!(engine
+            .calculate_development(CalculationRequest {
+                film_key: "kodak_tmax_100".to_string(),
+                developer_key: "kodak_d76_1_1".to_string(),
+                temperature: Decimal::from(20),
+                push_pull: 0,
+                rotary: true,
+            })
+            .is_err());
+        // T-Max P3200 F-4001 at 27C and D-76 EI 6400 ceiling
+        let p3200 = calc("kodak_tmax_p3200", "kodak_tmax_developer", 27, 0).unwrap();
+        assert_eq!(p3200.time_minutes, Decimal::from(8));
+        assert!(calc("kodak_tmax_p3200", "kodak_d76_stock", 20, 2).is_err());
+        // Acros II 26C small tank
+        let acros2 = calc("fuji_acros_ii_100", "kodak_d76_stock", 26, 0).unwrap();
+        assert_eq!(acros2.time_minutes, Decimal::new(45, 1));
+        assert!(acros2.warning.is_some());
+        // Unicolor Rapid E-6 manual & rotary
+        let ue6_r = engine
+            .calculate_development(CalculationRequest {
+                film_key: "fuji_provia_100f".to_string(),
+                developer_key: "unicolor_e6_kit".to_string(),
+                temperature: Decimal::new(267, 1),
+                push_pull: 0,
+                rotary: true,
+            })
+            .unwrap();
+        assert_eq!(ue6_r.time_minutes, Decimal::new(205, 1));
 
         // HP5 Plus / ID-11 stock, +1 stop => stored researched 10.5 min
         let rp = calc("ilford_hp5_plus", "ilford_id11_stock", 20, 1).unwrap();
@@ -674,26 +879,37 @@ mod tests {
 
         // Flexicolor push is scoped to Portra 800 only
         assert!(calc("kodak_portra_400", "kodak_flexicolor_c41", 38, 2).is_err());
-        let p800 = engine.calculate_development(CalculationRequest {
-            film_key: "kodak_portra_800".to_string(),
-            developer_key: "kodak_flexicolor_c41".to_string(),
-            temperature: Decimal::new(378, 1),
-            push_pull: 2,
-        }).unwrap();
+        let p800 = engine
+            .calculate_development(CalculationRequest {
+                film_key: "kodak_portra_800".to_string(),
+                developer_key: "kodak_flexicolor_c41".to_string(),
+                temperature: Decimal::new(378, 1),
+                push_pull: 2,
+                rotary: false,
+            })
+            .unwrap();
         assert_eq!(p800.time_minutes, Decimal::new(425, 2));
 
         // Kodak E-6 E100 push 1 is documented; other slide stocks are not.
-        let e100 = engine.calculate_development(CalculationRequest {
-            film_key: "kodak_ektachrome_e100".to_string(),
-            developer_key: "kodak_e6_kit".to_string(),
-            temperature: Decimal::new(378, 1),
-            push_pull: 1,
-        }).unwrap();
+        let e100 = engine
+            .calculate_development(CalculationRequest {
+                film_key: "kodak_ektachrome_e100".to_string(),
+                developer_key: "kodak_e6_kit".to_string(),
+                temperature: Decimal::new(378, 1),
+                push_pull: 1,
+                rotary: false,
+            })
+            .unwrap();
         assert_eq!(e100.time_minutes, Decimal::from(8));
-        assert!(engine.calculate_development(CalculationRequest {
-            film_key: "fuji_velvia_50".to_string(), developer_key: "kodak_e6_kit".to_string(),
-            temperature: Decimal::new(378, 1), push_pull: 1,
-        }).is_err());
+        assert!(engine
+            .calculate_development(CalculationRequest {
+                film_key: "fuji_velvia_50".to_string(),
+                developer_key: "kodak_e6_kit".to_string(),
+                temperature: Decimal::new(378, 1),
+                push_pull: 1,
+                rotary: false,
+            })
+            .is_err());
         assert!(calc("fuji_velvia_50", "kodak_e6_kit", 38, -1).is_err());
         assert!(calc("fuji_velvia_50", "kodak_e6_kit", 38, -2).is_err());
         assert!(calc("kodak_portra_400", "bellini_c41_kit", 38, 1).is_err());
@@ -724,20 +940,46 @@ mod tests {
         // Unicolor K-2 C-41 method-specific exact schedules (Rust parity path = manual).
         let u = calc("kodak_portra_400", "unicolor_c41_kit", 26, 0);
         assert!(u.is_err());
-        let u_manual = engine.calculate_development(CalculationRequest {
-            film_key: "kodak_portra_400".to_string(),
-            developer_key: "unicolor_c41_kit".to_string(),
-            temperature: Decimal::new(389, 1),
-            push_pull: 0,
-        }).unwrap();
+        let u_manual = engine
+            .calculate_development(CalculationRequest {
+                film_key: "kodak_portra_400".to_string(),
+                developer_key: "unicolor_c41_kit".to_string(),
+                temperature: Decimal::new(389, 1),
+                push_pull: 0,
+                rotary: false,
+            })
+            .unwrap();
         assert_eq!(u_manual.time_minutes, Decimal::new(35, 1));
-        let u_push = engine.calculate_development(CalculationRequest {
-            film_key: "kodak_portra_400".to_string(),
-            developer_key: "unicolor_c41_kit".to_string(),
-            temperature: Decimal::new(389, 1),
-            push_pull: 1,
-        }).unwrap();
+        let u_push = engine
+            .calculate_development(CalculationRequest {
+                film_key: "kodak_portra_400".to_string(),
+                developer_key: "unicolor_c41_kit".to_string(),
+                temperature: Decimal::new(389, 1),
+                push_pull: 1,
+                rotary: false,
+            })
+            .unwrap();
         assert_eq!(u_push.time_minutes, Decimal::new(44, 1));
+        let u_rotary = engine
+            .calculate_development(CalculationRequest {
+                film_key: "kodak_portra_400".to_string(),
+                developer_key: "unicolor_c41_kit".to_string(),
+                temperature: Decimal::new(267, 1),
+                push_pull: 0,
+                rotary: true,
+            })
+            .unwrap();
+        assert_eq!(u_rotary.time_minutes, Decimal::new(1425, 2));
+
+        // Bellini E-6 6-Bath & Tetenal E-6 Pull 2 @ 31°C & Foma 20/30°C
+        let be6 = calc("kodak_ektachrome_e100", "bellini_e6_kit", 38, 0).unwrap();
+        assert_eq!(be6.time_minutes, Decimal::from(6));
+        let tp2 = calc("fuji_velvia_50", "tetenal_e6_kit", 31, -2).unwrap();
+        assert_eq!(tp2.time_minutes, Decimal::new(625, 2));
+        assert!(calc("fuji_velvia_50", "tetenal_e6_kit", 38, -2).is_err());
+        let foma30 = calc("fomapan_100", "kodak_d76_stock", 30, 0).unwrap();
+        assert_eq!(foma30.time_minutes, Decimal::from(3));
+        assert!(calc("fomapan_100", "kodak_d76_stock", 25, 0).is_err());
 
         // Corrected T-Max 400 20C small-tank normals from F-4043 p.3
         for (combo, expected) in [
@@ -751,6 +993,5 @@ mod tests {
             let result = calc("kodak_tmax_400", combo, 20, 0).unwrap();
             assert_eq!(result.time_minutes, expected, "T-Max 400 {}", combo);
         }
-
     }
 }
