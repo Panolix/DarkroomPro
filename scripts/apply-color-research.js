@@ -2,14 +2,15 @@
 // Sources: Kodak CIS-211/Z-131 (C-41), Kodak Z-119/E-28 (E-6),
 // Tetenal Colortec C-41 & E-6 kit instructions, CineStill CS41 instructions,
 // Unicolor C-41/E-6 kit instructions, Bellini C41-RA technical data sheet.
-// Run: node scripts/apply-color-research.js [--dry]
+// Frozen by default: prints a dry run unless --apply is explicitly passed.
+// Run: node scripts/apply-color-research.js --apply
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dbPath = join(root, 'complete_database.json');
-const dry = process.argv.includes('--dry');
+const dry = !process.argv.includes('--apply');
 const db = JSON.parse(readFileSync(dbPath, 'utf8'));
 const today = new Date().toISOString().slice(0, 10);
 

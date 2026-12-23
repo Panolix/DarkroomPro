@@ -750,33 +750,33 @@
       "developers": {
         "kodak_d76_stock": {
           "dilution": "stock",
-          "time_minutes": 8,
+          "time_minutes": 7.5,
           "temperature_c": 20,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
           "push_1_stop_minutes": 8,
           "push_2_stop_minutes": 10.5,
-          "source": "Kodak F-4043 + Massive Dev Chart",
+          "source": "Kodak F-4043 (Feb 2016 p.3), 20°C small-tank normal; push/pull fields remain Massive Dev Chart estimates",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-23"
         },
         "kodak_tmax_developer": {
           "dilution": "1:4",
-          "time_minutes": 7,
+          "time_minutes": 6.75,
           "temperature_c": 20,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
           "push_1_stop_minutes": 7,
           "push_2_stop_minutes": 10,
-          "source": "Kodak F-4043 + Massive Dev Chart",
+          "source": "Kodak F-4043 (Feb 2016 p.3), 20°C small-tank normal; push/pull fields remain Massive Dev Chart estimates",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-23"
         },
         "kodak_hc110_b": {
           "dilution": "1:31",
-          "time_minutes": 6,
+          "time_minutes": 5.5,
           "temperature_c": 20,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 10,
@@ -784,9 +784,9 @@
           "push_1_stop_minutes": 6,
           "push_2_stop_minutes": 8.5,
           "push_3_stop_minutes": 9.5,
-          "source": "Kodak F-4043 + Massive Dev Chart",
+          "source": "Kodak F-4043 (Feb 2016 p.3), 20°C small-tank normal; push/pull fields remain Massive Dev Chart estimates",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-23"
         },
         "kodak_xtol_stock": {
           "dilution": "stock",
@@ -799,22 +799,22 @@
           "push_2_stop_minutes": 8.5,
           "push_3_stop_minutes": 9.5,
           "pull_1_stop_minutes": 5.75,
-          "source": "Kodak F-4043 + Massive Dev Chart",
+          "source": "Kodak F-4043 (Feb 2016 p.3), 20°C small-tank normal; push/pull fields remain Massive Dev Chart estimates",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-23"
         },
         "kodak_d76_1_1": {
           "dilution": "1:1",
-          "time_minutes": 12.5,
+          "time_minutes": 10.25,
           "temperature_c": 20,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
           "push_2_stop_minutes": 18.5,
           "pull_2_stop_minutes": 8.75,
-          "source": "Kodak F-4043 + Massive Dev Chart",
+          "source": "Kodak F-4043 (Feb 2016 p.3), 20°C small-tank normal; push/pull fields remain Massive Dev Chart estimates",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-23"
         },
         "kodak_d76_1_3": {
           "dilution": "1:3",
@@ -830,7 +830,7 @@
         },
         "kodak_xtol_1_1": {
           "dilution": "1:1",
-          "time_minutes": 8.75,
+          "time_minutes": 9.25,
           "temperature_c": 20,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 10,
@@ -838,9 +838,9 @@
           "push_1_stop_minutes": 9.5,
           "push_2_stop_minutes": 10.75,
           "pull_1_stop_minutes": 8,
-          "source": "Kodak F-4043 + Massive Dev Chart",
+          "source": "Kodak F-4043 (Feb 2016 p.3), 20°C small-tank normal; push/pull fields remain Massive Dev Chart estimates",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-23"
         },
         "ilford_id11_stock": {
           "dilution": "stock",
@@ -3121,15 +3121,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3140,8 +3139,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3211,15 +3210,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3230,8 +3228,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3307,9 +3305,10 @@
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak CIS-211 p.3 (Portra 800 EI1600/3200); Z-131",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3320,8 +3319,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3391,15 +3390,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3410,8 +3408,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3481,15 +3479,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3500,8 +3497,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3571,15 +3568,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3590,8 +3586,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3662,15 +3658,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3681,8 +3676,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3753,15 +3748,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3772,8 +3766,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3843,15 +3837,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3862,8 +3855,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -3933,15 +3926,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -3952,8 +3944,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -4023,15 +4015,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -4042,8 +4033,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -4114,14 +4105,12 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "special_notes": "Cinema film stock - may require careful handling",
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C.",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
           "verified_date": "2026-09-22"
         },
@@ -4135,8 +4124,8 @@
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
           "special_notes": "Cinema film stock - may require careful handling",
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -4209,14 +4198,12 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "special_notes": "Cinema film stock - may require careful handling",
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C.",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
           "verified_date": "2026-09-22"
         },
@@ -4230,8 +4217,8 @@
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
           "special_notes": "Cinema film stock - may require careful handling",
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -4283,7 +4270,7 @@
       "manufacturer": "Kodak",
       "iso": 50,
       "type": "color_negative",
-      "process": "c41",
+      "process": "ecn2",
       "year_released": 2007,
       "current_production": true,
       "price_35mm_usd": 18,
@@ -4304,14 +4291,12 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C.",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
           "verified_date": "2026-09-22"
         },
@@ -4325,8 +4310,8 @@
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
           "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -4372,14 +4357,15 @@
           "verified_date": "2026-09-22",
           "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet"
         }
-      }
+      },
+      "process_note": "Native process is ECN-2/ECN-2B motion-picture negative (lab/reference process); C-41 kits listed here are cross-processing, not native. Verify stock generation/backing (rem-jet vs AHU) before lab processing."
     },
     "kodak_vision3_500t": {
       "name": "Kodak Vision3 500T",
       "manufacturer": "Kodak",
       "iso": 500,
       "type": "color_negative",
-      "process": "c41",
+      "process": "ecn2",
       "year_released": 2007,
       "current_production": true,
       "price_35mm_usd": 18.5,
@@ -4400,14 +4386,12 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C.",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
           "verified_date": "2026-09-22"
         },
@@ -4421,8 +4405,8 @@
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
           "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -4468,7 +4452,8 @@
           "verified_date": "2026-09-22",
           "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet"
         }
-      }
+      },
+      "process_note": "Native process is ECN-2/ECN-2B motion-picture negative (lab/reference process); C-41 kits listed here are cross-processing, not native. Verify stock generation/backing (rem-jet vs AHU) before lab processing."
     },
     "agfa_vista_200": {
       "name": "Agfa Vista 200",
@@ -4494,15 +4479,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -4513,8 +4497,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -4583,15 +4567,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -4602,8 +4585,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -4674,17 +4657,15 @@
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
           "first_dev_temp_c": 37.8,
-          "push_1_stop_first_dev_time": 8,
-          "push_2_stop_first_dev_time": 11.5,
           "temperature_tolerance_c": 0.2,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
           "agitation_frequency_minutes": 0.3333,
           "special_notes": "Conservative push processing recommended - Velvia can shift colors with excessive pushing",
-          "source": "Kodak Process E-6 (Z-119 / E-28)",
+          "source": "Kodak E-4000 p.3 (E100, EI200, Push 1 = 8:00); first developer only",
           "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
           "verified_date": "2026-09-22",
-          "push_3_stop_first_dev_time": 13
+          "push_1_stop_first_dev_time": 8.0
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -4741,17 +4722,14 @@
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
           "first_dev_temp_c": 37.8,
-          "push_1_stop_first_dev_time": 8,
-          "push_2_stop_first_dev_time": 11.5,
           "temperature_tolerance_c": 0.2,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
           "agitation_frequency_minutes": 0.3333,
-          "special_notes": "Conservative push processing recommended - Velvia can shift colors with excessive pushing",
-          "source": "Kodak Process E-6 (Z-119 / E-28)",
+          "special_notes": "Kodak E-6 push/pull data is film-specific. No published Kodak push/pull schedule for this stock in the app database.",
+          "source": "Kodak Process E-6; Normal only. No Kodak push/pull schedule published for this stock (E-28 is E200).",
           "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22",
-          "push_3_stop_first_dev_time": 13
+          "verified_date": "2026-09-22"
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -4808,17 +4786,14 @@
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
           "first_dev_temp_c": 37.8,
-          "push_1_stop_first_dev_time": 8,
-          "push_2_stop_first_dev_time": 11.5,
           "temperature_tolerance_c": 0.2,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
           "agitation_frequency_minutes": 0.3333,
-          "special_notes": "Conservative push processing recommended - Velvia can shift colors with excessive pushing",
-          "source": "Kodak Process E-6 (Z-119 / E-28)",
+          "special_notes": "Kodak E-6 push/pull data is film-specific. No published Kodak push/pull schedule for this stock in the app database.",
+          "source": "Kodak Process E-6; Normal only. No Kodak push/pull schedule published for this stock (E-28 is E200).",
           "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22",
-          "push_3_stop_first_dev_time": 13
+          "verified_date": "2026-09-22"
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -4875,17 +4850,14 @@
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
           "first_dev_temp_c": 37.8,
-          "push_1_stop_first_dev_time": 8,
-          "push_2_stop_first_dev_time": 11.5,
           "temperature_tolerance_c": 0.2,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
           "agitation_frequency_minutes": 0.3333,
-          "special_notes": "Conservative push processing recommended - Velvia can shift colors with excessive pushing",
-          "source": "Kodak Process E-6 (Z-119 / E-28)",
+          "special_notes": "Kodak E-6 push/pull data is film-specific. No published Kodak push/pull schedule for this stock in the app database.",
+          "source": "Kodak Process E-6; Normal only. No Kodak push/pull schedule published for this stock (E-28 is E200).",
           "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22",
-          "push_3_stop_first_dev_time": 13
+          "verified_date": "2026-09-22"
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -4942,17 +4914,14 @@
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
           "first_dev_temp_c": 37.8,
-          "push_1_stop_first_dev_time": 8,
-          "push_2_stop_first_dev_time": 11.5,
           "temperature_tolerance_c": 0.2,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
           "agitation_frequency_minutes": 0.3333,
-          "special_notes": "Conservative push processing recommended - Velvia can shift colors with excessive pushing",
-          "source": "Kodak Process E-6 (Z-119 / E-28)",
+          "special_notes": "Kodak E-6 push/pull data is film-specific. No published Kodak push/pull schedule for this stock in the app database.",
+          "source": "Kodak Process E-6; Normal only. No Kodak push/pull schedule published for this stock (E-28 is E200).",
           "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22",
-          "push_3_stop_first_dev_time": 13
+          "verified_date": "2026-09-22"
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -5009,17 +4978,14 @@
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
           "first_dev_temp_c": 37.8,
-          "push_1_stop_first_dev_time": 8,
-          "push_2_stop_first_dev_time": 11.5,
           "temperature_tolerance_c": 0.2,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
           "agitation_frequency_minutes": 0.3333,
-          "special_notes": "Conservative push processing recommended - Velvia can shift colors with excessive pushing",
-          "source": "Kodak Process E-6 (Z-119 / E-28)",
+          "special_notes": "Kodak E-6 push/pull data is film-specific. No published Kodak push/pull schedule for this stock in the app database.",
+          "source": "Kodak Process E-6; Normal only. No Kodak push/pull schedule published for this stock (E-28 is E200).",
           "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22",
-          "push_3_stop_first_dev_time": 13
+          "verified_date": "2026-09-22"
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -6419,15 +6385,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -6438,8 +6403,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -6507,15 +6472,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -6526,8 +6490,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -6596,15 +6560,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -6615,8 +6578,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -6684,15 +6647,14 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C."
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -6703,8 +6665,8 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-09-22",
           "push_3_stop_dev_time": 4.75
         },
@@ -6754,7 +6716,7 @@
       "manufacturer": "Kodak",
       "iso": 250,
       "type": "color_negative",
-      "process": "c41",
+      "process": "ecn2",
       "year_released": 2009,
       "current_production": true,
       "price_35mm_usd": 18,
@@ -6776,14 +6738,12 @@
         "kodak_flexicolor_c41": {
           "developer_time_minutes": 3.25,
           "developer_temp_c": 37.8,
-          "push_1_stop_dev_time": 3.75,
-          "push_2_stop_dev_time": 4.25,
           "temperature_tolerance_c": 0.15,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 2,
           "agitation_frequency_minutes": 0.25,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
-          "source": "Kodak Flexicolor C-41 (CIS-211 / Z-131)",
+          "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C.",
+          "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
           "verified_date": "2026-10-03"
         },
@@ -6797,8 +6757,8 @@
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
           "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
-          "source": "Tetenal Colortec C-41 Kit instructions",
-          "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf",
+          "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
+          "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
           "verified_date": "2026-10-03",
           "push_3_stop_dev_time": 4.75
         },
@@ -6844,7 +6804,8 @@
           "source_url": "https://www.freestylephoto.com/static/pdf/product_pdf/bellini/C41_TECH_DATA_SHEET.pdf",
           "verified_date": "2026-10-03"
         }
-      }
+      },
+      "process_note": "Native process is ECN-2/ECN-2B motion-picture negative (lab/reference process); C-41 kits listed here are cross-processing, not native. Verify stock generation/backing (rem-jet vs AHU) before lab processing."
     }
   },
   "developers": {
@@ -7510,11 +7471,11 @@
       ],
       "avoid_with": [],
       "temperature_compensation": {
-        "30": 2.462,
+        "30": 2.4615384615,
         "38": 1,
-        "45": 0.615
+        "45": 0.6153846154
       },
-      "temperature_compensation_source": "Tetenal Colortec C-41 Kit instructions (normalised to 38°C)",
+      "temperature_compensation_source": "Tetenal Colortec C-41 Negative Kit Art.102221 (1 L) / 102230 (2.5 L), English PDF p.5: exact rotary schedules at 38°C, 30°C alternative when needed, 45°C rapid one-shot.",
       "roll_compensation": {
         "type": "seconds_per_block",
         "block": 4,
@@ -7524,18 +7485,56 @@
           "38": 15,
           "30": 60
         },
-        "source": "Tetenal Colortec C-41 instructions: 38°C 3:15/3:30/3:45/4:00 for rolls 1-4/5-8/9-12/13-16; 30°C 8:00/9:00/10:00/11:00",
-        "verified_date": "2026-10-27",
-        "note": "Add the block increment for each 4 rolls already developed in the batch.",
-        "source_url": "https://www.digitaltruth.com/products/tetenal_tech/Tetenal-Colortec-C41-Kit-2.5L-Instructions.pdf"
+        "source": "Tetenal Colortec C-41 #102221/#102230 PDF p.5: 38°C Colour Developer 3:15/3:30/3:45/4:00 and Bleach Fix 4/6/10/15 min for rolling 4-film bands (1 L; 500 mL uses 2-film bands); 30°C developer 8/9/10/11 min.",
+        "verified_date": "2026-12-23",
+        "note": "Add the block increment for each 4 rolls already developed in a 1 L batch (500 mL: 2-film bands, not separately modelled). 45°C is one-shot only; high-speed ISO400+ recommended max three runs/L.",
+        "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf"
       },
       "kit_mixing": {
         "volume_ml": 1000,
-        "instructions": "Parts A/B/C + water to 1 L (2.5 L kit: water to 2.5 L)",
+        "instructions": "Colour Developer parts 1/2/3 + Bleach Fix parts 1/2 + Stabilizer + water; 200 mL concentrates each make 1 L final, 500 mL each make 2.5 L final.",
         "capacity_rolls": 16,
-        "note": "1 L kit = 16 rolls; 2.5 L kit = 40 rolls.",
-        "source": "Tetenal Colortec C-41 kit instructions",
-        "verified_date": "2026-10-27"
+        "note": "1 L kit max 16 rolls 135-36/120; 2.5 L kit max 40 rolls. ISO400+ recommended max 3 development runs/L.",
+        "source": "Tetenal Colortec C-41 Negative Kit 102221/102230 (English PDF pp.3-4)",
+        "verified_date": "2026-12-23"
+      },
+      "allowed_push_temperatures_c": [
+        38
+      ],
+      "one_shot_temperatures_c": [
+        45
+      ],
+      "exact_schedule": {
+        "source_id": "G01/G02",
+        "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230, English PDF p.5-6 (exact 38/30/45 schedules; push at 38 only)",
+        "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
+        "temperatures_c": [
+          30,
+          38,
+          45
+        ],
+        "times_minutes": {
+          "0": [
+            8.0,
+            3.25,
+            2.0
+          ],
+          "1": [
+            null,
+            3.75,
+            null
+          ],
+          "2": [
+            null,
+            4.25,
+            null
+          ],
+          "3": [
+            null,
+            4.75,
+            null
+          ]
+        }
       }
     },
     "unicolor_c41_kit": {
@@ -7564,18 +7563,72 @@
         "small_batches"
       ],
       "avoid_with": [],
-      "temperature_compensation": {
-        "24": 5,
-        "39": 1
-      },
-      "temperature_compensation_source": "Unicolor C-41 powder kit instructions (normalised to 38.9°C)",
+      "temperature_compensation_source": "Unicolor K-2 C-41 #10123 Rev 4/07: hand/dip 102°F 3:30; rotary tube table 75-104°F; automatic 100.4°F 3:15 (automatic mode not yet exposed).",
       "kit_mixing": {
-        "volume_ml": 1000,
+        "volume_ml": 960,
         "instructions": "Powder + water to 1 L",
         "capacity_rolls": 8,
-        "note": "8 rolls per 1 L kit.",
-        "source": "Unicolor C-41 powder kit instructions",
-        "verified_date": "2026-10-27"
+        "note": "Instruction capacity chart is per 960 mL / 480 mL / 240 mL: 135-36 = 8 / 4 / 2 rolls; 120 = 8 / 4 / 2; 4x5 sheet = 32 / 16 / 8; 8x10 = 8 / 4 / 2.",
+        "source": "Unicolor K-2 #10123 Rev 4/07 p.2",
+        "verified_date": "2026-12-23"
+      },
+      "special_notes": "Hand tank: 102°F 3:30, continuous first 10s then 4 lifts/inversion cycles every 30s; push examples +1 4.4 min, +2 5.25 min from 3.5 min. Rotary tube: 75/80/85/90/95/104°F = 17:30/14:15/10:15/8:00/5:45/3:30. No automatic mode in UI yet.",
+      "exact_schedule": {
+        "source_id": "G03",
+        "source": "Unicolor K-2 Powder C-41 Catalog #10123 Rev 4/07, scanned PDF p.2 (methods) and p.1 (push examples)",
+        "source_url": "https://www.freestylephoto.com/static/pdf/product_pdfs/unicolor/unicolor_c-41-powder-1-liter-instructions.pdf",
+        "methods": {
+          "manual": {
+            "default_temperature_c": 38.9,
+            "temperatures_c": [
+              38.9
+            ],
+            "times_minutes": {
+              "0": [
+                3.5
+              ],
+              "1": [
+                4.4
+              ],
+              "2": [
+                5.25
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 38.9,
+                "max_temp_c": 38.9,
+                "initial_seconds": 10,
+                "interval_seconds": 4,
+                "frequency_minutes": 0.5,
+                "inversions_per_agitation": 4,
+                "note": "Continuous for first 10 s, then four lifts or four inversion cycles every 30 s"
+              }
+            ]
+          },
+          "rotary": {
+            "default_temperature_c": 40.0,
+            "temperatures_c": [
+              23.9,
+              26.7,
+              29.4,
+              32.2,
+              35.0,
+              40.0
+            ],
+            "times_minutes": {
+              "0": [
+                17.5,
+                14.25,
+                10.25,
+                8.0,
+                5.75,
+                3.5
+              ]
+            },
+            "agitation": []
+          }
+        }
       }
     },
     "cinestill_c41_kit": {
@@ -7613,16 +7666,17 @@
         "39": 1,
         "29.5": 3.714
       },
-      "temperature_compensation_source": "CineStill CS41 powder kit instructions (normalised to 39°C)",
+      "temperature_compensation_source": "CineStill CS41 Powder Instructions Rev 1/19 p.2 exact 35-cell temperature/stop chart is authoritative; choose an exact listed temperature.",
       "roll_compensation": {
         "type": "percent_per_roll",
         "value": 2,
         "rated_rolls": 8,
         "max_rolls": 24,
-        "source": "CineStill CS41 powder kit instructions: +2% per roll previously processed (1 L/1 qt standard solution)",
+        "source": "CineStill CS41 Powder Instructions Rev 1/19 p.2: reuse time by solution volume; not recommended for push processing",
         "verified_date": "2026-10-27",
-        "note": "Add 2% for each roll already developed. The weakened 500 ml solution uses 4%/roll and the 2 L solution 1%/roll.",
-        "source_url": "https://cdn.shopify.com/s/files/1/0339/5113/files/CS41powder_Instructions_Complete.pdf"
+        "note": "At 1 L standard solution add 2% per roll already developed; source gives 4%/roll for 500 mL and 1%/roll for 2 L. Not recommended with push processing and less effective at lower temperatures.",
+        "source_url": "https://cdn.shopify.com/s/files/1/0339/5113/files/CS41powder_Instructions_Complete.pdf",
+        "not_recommended_with_push": true
       },
       "kit_mixing": {
         "volume_ml": 1000,
@@ -7631,6 +7685,98 @@
         "note": "Rated 8 rolls; up to 24 with +2% time per roll.",
         "source": "CineStill CS41 powder kit instructions",
         "verified_date": "2026-10-27"
+      },
+      "exact_schedule": {
+        "source_id": "S01",
+        "source": "CineStill CS41 Powder Instructions Rev 1/19, PDF p.2: standardized processing, push/pull & variable-temperature chart",
+        "source_url": "https://cdn.shopify.com/s/files/1/0339/5113/files/CS41powder_Instructions_Complete.pdf",
+        "temperatures_c": [
+          22,
+          24,
+          27,
+          29.5,
+          32,
+          35,
+          39
+        ],
+        "times_minutes": {
+          "-1": [
+            null,
+            27,
+            16.25,
+            10,
+            6.5,
+            4.5,
+            2.75
+          ],
+          "0": [
+            50,
+            35,
+            21,
+            13,
+            8.5,
+            5.75,
+            3.5
+          ],
+          "1": [
+            null,
+            50,
+            28,
+            17,
+            11,
+            7.5,
+            4.55
+          ],
+          "2": [
+            null,
+            null,
+            37,
+            25,
+            14.75,
+            10,
+            6.13
+          ],
+          "3": [
+            null,
+            null,
+            null,
+            35,
+            21,
+            14.33,
+            8.75
+          ]
+        },
+        "excluded_value": null,
+        "drain_seconds": 10,
+        "agitation": [
+          {
+            "min_temp_c": 22,
+            "max_temp_c": 27,
+            "initial_seconds": 60,
+            "interval_seconds": 4,
+            "frequency_minutes": 2,
+            "inversions_per_agitation": 4,
+            "note": "Continuous for first minute, then 4 inversions every 2 minutes"
+          },
+          {
+            "min_temp_c": 29.5,
+            "max_temp_c": 32,
+            "initial_seconds": 30,
+            "interval_seconds": 4,
+            "frequency_minutes": 1,
+            "inversions_per_agitation": 4,
+            "note": "Continuous for first 30 seconds, then 4 inversions every minute"
+          },
+          {
+            "min_temp_c": 35,
+            "max_temp_c": 39,
+            "initial_seconds": 10,
+            "interval_seconds": 4,
+            "frequency_minutes": 0.5,
+            "inversions_per_agitation": 4,
+            "note": "Continuous for first 10 seconds, then 4 inversions every 30 seconds"
+          }
+        ]
       }
     },
     "kodak_e6_kit": {
@@ -7703,25 +7849,24 @@
         "color_accuracy"
       ],
       "avoid_with": [],
-      "temperature_compensation_source": "Tetenal Colortec E-6 3-bath kit instructions (38°C = 6:15, 39°C = 7:00)",
+      "temperature_compensation_source": "Tetenal Colortec E-6 3-Bath #102035/#102036 p.5: 38±0.3°C first-developer times by use; 39°C is only an upper limit for downstream baths, not a first-developer schedule.",
       "temperature_compensation": {
-        "38": 1,
-        "39": 1.12
+        "38": 1
       },
       "agitation_adjustment": {
         "base": "inversion",
         "inversion_seconds": 0,
-        "rotary_seconds": -15,
-        "source": "Tetenal Colortec E-6 instructions (6:15 manual); rotary 6:00 per Kodak Z-119 comparison",
-        "verified_date": "2026-10-27",
-        "note": "Applies to the E-6 First Developer and its push/pull times."
+        "rotary_seconds": 0,
+        "source": "Tetenal Colortec E-6 3-Bath #102035/#102036 p.2/p.5: instructions cover inversion or rotary development with the same First Developer times; no rotary time deduction published.",
+        "verified_date": "2026-12-23",
+        "note": "No manual/rotary time adjustment is applied for Tetenal E-6."
       },
       "kit_mixing": {
         "volume_ml": 2500,
         "instructions": "Three-bath concentrates + water to 2.5 L",
         "capacity_rolls": 30,
         "note": "30 films per 2.5 L kit.",
-        "source": "Tetenal Colortec E-6 instructions",
+        "source": "Tetenal Colortec E-6 3-Bath #102035 (1 L) / #102036 (2.5 L) instructions",
         "verified_date": "2026-10-27"
       }
     },
@@ -7787,18 +7932,18 @@
       ],
       "safety_notes": "Wear gloves, ensure ventilation",
       "year_introduced": 2012,
-      "temperature_compensation_source": "Bellini C41-RA technical data sheet (temperature-critical; no time compensation)",
+      "temperature_compensation_source": "Bellini C41-RA KITC41/1 technical data sheet (38 ±0.2°C; no published alternative-temperature time table)",
       "roll_compensation": {
         "type": "seconds_per_block",
-        "block": 3,
+        "block": 4,
         "rated_rolls": 16,
         "max_rolls": 16,
         "seconds_by_temperature": {
           "38": 15
         },
-        "source": "Bellini C41-RA instructions (reported): 3:15 for rolls 1-3, then +15s for each further 3 rolls",
-        "verified_date": "2026-10-27",
-        "note": "Add 15s for each 3 rolls already developed at 38°C.",
+        "source": "Bellini KITC41/1 (Freestyle/S02, app-cited): 16 films 135-24 per 1 L; 3:15 rolls 1-4, then +15s per 4-roll band (3:30/3:45/4:00).",
+        "verified_date": "2026-12-23",
+        "note": "Add 15s for each 4 rolls already developed at 38°C. Source edition: S02 Freestyle (16×135-24). Other Bellini sheets list different capacities/bands (S03 16×135-36, S04 12×135-36); do not assume for 135-36, 120 or partial volumes.",
         "source_url": "https://www.freestylephoto.com/static/pdf/product_pdf/bellini/C41_TECH_DATA_SHEET.pdf"
       },
       "kit_mixing": {
@@ -7864,12 +8009,14 @@
       },
       "push_pull_adjustments": {
         "push_1_stop": {
-          "developer_time_minutes": 3.75
+          "developer_time_minutes": 3.75,
+          "scope": "Kodak Portra 800 at EI1600 (CIS-211 p.3)"
         },
         "push_2_stop": {
-          "developer_time_minutes": 4.25
+          "developer_time_minutes": 4.25,
+          "scope": "Kodak Portra 800 at EI3200 (CIS-211 p.3)"
         },
-        "note": "Kodak does not officially support C-41 push/pull; values vary by kit."
+        "note": "Kodak CIS-211 documents Push 1 (3:45) and Push 2 (4:15) only for Portra 800 at EI 1600/3200. No pull schedule; other stocks must not inherit this push table."
       },
       "variable_temperature": {
         "note": "Home kits support lower temperatures with longer developer times.",
@@ -7936,20 +8083,15 @@
       },
       "push_pull_adjustments": {
         "push_1_stop": {
-          "first_dev_time_minutes": 8
+          "first_dev_time_minutes": 8.0,
+          "scope": "Kodak Ektachrome E100 at EI200 (E-4000 p.3)"
         },
-        "push_2_stop": {
-          "first_dev_time_minutes": 11
-        },
-        "push_3_stop": {
-          "first_dev_time_minutes": 13
-        },
-        "note": "Kodak E-6 publishes push times (E-28) but no pull times."
+        "note": "Kodak E-4000 documents E100 Push 1 at EI200 = 8:00. E-28 documents E200 (not in this database): EI320/640/800 = 8/11/13 minutes. No general Kodak push/pull schedule applies to other slide stocks."
       },
       "kits": {
         "kodak_e6_kit": {
           "first_dev": "6:00 @ 37.8C",
-          "push": "8:00 / 11:00 / 13:00"
+          "push": "E100 only: Push 1 8:00 at EI200 (E-4000); +2/+3 and others not supported"
         },
         "tetenal_e6_kit": {
           "first_dev": "6:15 @ 38C",

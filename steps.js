@@ -98,33 +98,41 @@ function describeAgitation(agitation) {
     const initial = agitation.initialSeconds > 0
         ? `Agitate ${agitation.initialSeconds}s at start, then `
         : 'Agitate ';
-    return `${initial}${agitation.intervalSeconds}s every ${every}`;
+    const amount = agitation.repeatInversions != null
+        ? `${agitation.repeatInversions} inversions (${agitation.intervalSeconds}s)`
+        : `${agitation.intervalSeconds}s`;
+    return `${initial}${amount} every ${every}`;
 }
 
+// Cues are non-overlapping and stop before an included drain interval. The
+// initial agitation runs 0..initialSeconds; repeats start at the first cadence
+// boundary at or after the initial agitation ends.
 function buildAgitationCues(step) {
     const cues = [];
     if (!step || !step.agitation || step.time_minutes == null) return cues;
 
     const agitation = step.agitation;
     const stepSeconds = Math.round(step.time_minutes * 60);
+    if (stepSeconds <= 0) return cues;
+    const drainSeconds = Math.max(0, Math.min(stepSeconds, Math.round(Number(step.drain_seconds) || 0)));
+    const activeEnd = stepSeconds - drainSeconds;
+    if (activeEnd <= 0) return cues;
+
     const frequencySeconds = Math.round(agitation.frequencyMinutes * 60);
+    if (!(frequencySeconds > 0)) return cues;
+    const initial = Math.max(0, Math.min(activeEnd, Number(agitation.initialSeconds) || 0));
+    const interval = Math.max(1, Math.min(frequencySeconds, Number(agitation.intervalSeconds) || 1));
 
-    if (frequencySeconds <= 0) return cues;
-
-    let start = 0;
-    let first = true;
-    while (start < stepSeconds) {
-        const baseDuration = first
-            ? (agitation.initialSeconds != null ? agitation.initialSeconds : agitation.intervalSeconds)
-            : agitation.intervalSeconds;
-        const duration = Math.min(baseDuration, stepSeconds - start);
-        if (duration > 0) {
-            cues.push({ startSeconds: start, durationSeconds: duration });
-        }
-        start += frequencySeconds;
-        first = false;
+    if (initial > 0) {
+        cues.push({ startSeconds: 0, durationSeconds: initial, initial: true });
     }
 
+    let start = initial > 0 ? Math.ceil(initial / frequencySeconds) * frequencySeconds : 0;
+    while (start < activeEnd) {
+        const duration = Math.min(interval, frequencySeconds, activeEnd - start);
+        if (duration > 0) cues.push({ startSeconds: start, durationSeconds: duration });
+        start += frequencySeconds;
+    }
     return cues;
 }
 

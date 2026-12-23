@@ -3,6 +3,10 @@ import {
     resolveDeveloper as resolveDeveloperFromDb,
     findDeveloperData,
     getStandardTemperature,
+    getScheduleAgitation,
+    getScheduleTemperatures,
+    getScheduleDefaultTemperature,
+    getScheduleDrainSeconds,
     computeDevelopmentTime,
     getRollCompensation as getRollCompensationFor,
     applyRollCompensation as applyRollCompensationFor,
@@ -44,12 +48,12 @@ class DevelopmentCalculator {
             this.agitationMethodSelect.value = this.rotary ? 'rotary' : 'inversion';
         }
         try {
-            const storedCompensation = parseInt(localStorage.getItem('darkroompro.process.rotaryCompensation') || '15', 10);
+            const storedCompensation = parseInt(localStorage.getItem('darkroompro.process.rotaryCompensation') || '0', 10);
             this.rotaryCompensation = Number.isFinite(storedCompensation)
                 ? Math.min(35, Math.max(0, storedCompensation))
                 : 15;
         } catch (error) {
-            this.rotaryCompensation = 15;
+            this.rotaryCompensation = 0;
         }
         try {
             this.rollsByDeveloper = JSON.parse(localStorage.getItem('darkroompro.rollsByDeveloper') || '{}');
@@ -568,7 +572,13 @@ class DevelopmentCalculator {
     }
 
     getStandardTemperature() {
-        return getStandardTemperature(filmDatabase[this.filmSelect.value], this.developerSelect.value);
+        const film = filmDatabase[this.filmSelect.value];
+        const developer = resolveDeveloper(this.developerSelect.value);
+        if (developer?.exact_schedule?.methods) {
+            const methodTemp = getScheduleDefaultTemperature(developer, this.rotary);
+            if (methodTemp != null) return methodTemp;
+        }
+        return getStandardTemperature(film, this.developerSelect.value);
     }
 
     setAgitationMethod(value) {
@@ -578,6 +588,12 @@ class DevelopmentCalculator {
         } catch (error) {
             // persistence is optional
         }
+        const developer = resolveDeveloper(this.developerSelect.value);
+        if (developer?.exact_schedule?.methods) {
+            const methodTemp = getScheduleDefaultTemperature(developer, this.rotary);
+            if (methodTemp != null) this.temperatureInput.value = String(methodTemp);
+        }
+        this.applyStandardTemperature();
         this.updateRotaryCompensationUI();
         this.updateProcessNote();
         if (this.filmSelect.value && this.developerSelect.value) {
@@ -587,7 +603,7 @@ class DevelopmentCalculator {
 
     setRotaryCompensation(value) {
         const parsed = parseInt(value, 10);
-        this.rotaryCompensation = Number.isFinite(parsed) ? Math.min(35, Math.max(0, parsed)) : 15;
+        this.rotaryCompensation = Number.isFinite(parsed) ? Math.min(35, Math.max(0, parsed)) : 0;
         try {
             localStorage.setItem('darkroompro.process.rotaryCompensation', String(this.rotaryCompensation));
         } catch (error) {
@@ -663,7 +679,11 @@ class DevelopmentCalculator {
         const notes = [];
 
         if (film && film.type === 'black_white' && this.rotary) {
-            notes.push(`Rotary/continuous agitation: −${this.rotaryCompensation}% is applied to the developer time. 15% is a starting point; 15–35% may be needed depending on film/developer, and pre-wetting or a diffusion enlarger can need less. Test your setup.`);
+            if (this.rotaryCompensation > 0) {
+                notes.push(`Custom rotary override: −${this.rotaryCompensation}% applied by user. No universal rotary percentage is assumed; check the film/developer datasheet.`);
+            } else {
+                notes.push('Rotary selected: no time percentage is applied by default. Use a published method-specific time, or enter a custom override only if your own tests support it.');
+            }
         } else if (film && film.type !== 'black_white' && this.rotary) {
             notes.push('Colour process times use the kit standard; rotary/manual differences are only applied where the kit publishes a method-specific time.');
         }
@@ -674,7 +694,9 @@ class DevelopmentCalculator {
             notes.push(`E-6 First Developer: manual ${fmt(adjustment.inversion_seconds || 0)}, rotary ${fmt(adjustment.rotary_seconds || 0)} (${adjustment.source}).`);
         }
 
-        if (film && film.type !== 'black_white' && this.temperatureInput.disabled) {
+        if (film && film.type === 'black_white' && this.temperatureInput.disabled) {
+            notes.push('Black & white automatic timing is currently locked to 20°C. Source-specific temperature tables are not yet loaded; do not rely on a generic compensation curve.');
+        } else if (film && film.type !== 'black_white' && this.temperatureInput.disabled) {
             if (this.kitTempToggle && this.kitTempToggle.style.display !== 'none') {
                 notes.push('Temperature is locked to the kit standard. Enable the kit temperature table only if your instructions publish one.');
             } else {
@@ -769,9 +791,27 @@ class DevelopmentCalculator {
 
     applyStandardTemperature() {
         const kitTemp = this.getStandardTemperature();
+        const developer = resolveDeveloper(this.developerSelect.value);
+
+        if (developer?.exact_schedule?.methods) {
+            const temps = getScheduleTemperatures(developer, this.rotary);
+            const fallback = getScheduleDefaultTemperature(developer, this.rotary) ?? kitTemp ?? 20;
+            if (this.kitTempToggle) this.kitTempToggle.style.display = 'none';
+            this.kitTempOverride = false;
+            this.temperatureInput.disabled = temps.length <= 1;
+            this.temperatureInput.min = String(Math.min(...temps));
+            this.temperatureInput.max = String(Math.max(...temps));
+            const current = parseFloat(this.temperatureInput.value);
+            if (!temps.some(temp => Math.abs(temp - current) < 1e-9)) {
+                this.temperatureInput.value = String(fallback);
+            }
+            this.updateTemperatureDisplay();
+            this.updateProcessNote();
+            this.updateRollsUI();
+            return;
+        }
 
         if (kitTemp !== null) {
-            const developer = resolveDeveloper(this.developerSelect.value);
             const table = (developer && developer.temperature_compensation)
                 ? Object.keys(developer.temperature_compensation).map(Number).filter(Number.isFinite)
                 : [];
@@ -806,12 +846,20 @@ class DevelopmentCalculator {
         } else {
             if (this.kitTempToggle) this.kitTempToggle.style.display = 'none';
             this.kitTempOverride = false;
-            this.temperatureInput.disabled = false;
-            this.temperatureInput.min = '15';
-            this.temperatureInput.max = '30';
-            const current = parseFloat(this.temperatureInput.value);
-            if (!(current >= 15 && current <= 30)) {
+            const film = filmDatabase[this.filmSelect.value];
+            if (film && film.type === 'black_white') {
+                this.temperatureInput.disabled = true;
+                this.temperatureInput.min = '20';
+                this.temperatureInput.max = '20';
                 this.temperatureInput.value = '20';
+            } else {
+                this.temperatureInput.disabled = false;
+                this.temperatureInput.min = '15';
+                this.temperatureInput.max = '30';
+                const current = parseFloat(this.temperatureInput.value);
+                if (!(current >= 15 && current <= 30)) {
+                    this.temperatureInput.value = '20';
+                }
             }
         }
 
@@ -832,13 +880,20 @@ class DevelopmentCalculator {
             return;
         }
 
-        if (filmForType && filmForType.type === 'black_white' && (temperature < 15 || temperature > 30)) {
-            this.showError('Black & white development temperature must be between 15 and 30°C.');
+        if (!Number.isFinite(temperature) || !Number.isInteger(pushPull)) {
+            this.showError('Enter a valid temperature and whole-stop push/pull value.');
             return;
         }
 
-        // Try Rust backend first
-        if (window.rustBridge?.isRustBackendAvailable()) {
+        if (filmForType && filmForType.type === 'black_white' && Math.abs(temperature - 20) > 1e-9) {
+            this.showError('Black & white automatic timing currently supports 20°C only. Source-specific temperature tables are not loaded yet.');
+            return;
+        }
+
+        const developerForMode = resolveDeveloper(developerKey);
+        // Method-specific exact schedules are evaluated in the JS engine,
+        // which knows whether the selected method is manual or rotary.
+        if (window.rustBridge?.isRustBackendAvailable() && !developerForMode?.exact_schedule?.methods) {
             try {
                 const rustResult = await window.rustBridge.calculateDevelopmentEnhanced(
                     filmKey, developerKey, temperature, pushPull
@@ -846,6 +901,10 @@ class DevelopmentCalculator {
 
                 if (rustResult) {
                     const developerForAdjust = resolveDeveloper(developerKey);
+                    if (this.rollsDeveloped > 0 && pushPull !== 0 && developerForAdjust?.roll_compensation?.not_recommended_with_push) {
+                        this.showError(`${developerForAdjust.name} does not recommend reused/weakened developer with push processing. Use fresh developer or reset the previous-roll count.`);
+                        return;
+                    }
                     const roll = this.applyRollCompensation(rustResult.time, developerForAdjust, temperature);
                     let adjustedRustTime = roll.time;
                     const agitation = this.applyAgitationAdjustment(adjustedRustTime, filmForType, developerForAdjust);
@@ -862,6 +921,8 @@ class DevelopmentCalculator {
                     rustResult.agitationAdjustment = agitation.comp ? agitation.comp.label : null;
                     rustResult.rollCompensation = roll.comp ? roll.comp.label : null;
                     rustResult.kitTemperature = this.getStandardTemperature();
+                    const special = filmForType?.developers?.[developerKey]?.special_notes;
+                    if (special) rustResult.specialNotes = [special];
                     this.updateResults(rustResult);
 
                     // Show timer section
@@ -899,6 +960,7 @@ class DevelopmentCalculator {
             rotaryCompensation: this.rotaryCompensation,
             rollsDeveloped: this.rollsDeveloped,
             globalTemperatureTable: temperatureCompensation,
+            allowEstimated: false,
         });
         if (computed.error) {
             this.showError(computed.error);
@@ -918,7 +980,8 @@ class DevelopmentCalculator {
             rotaryAdjusted: computed.rotaryAdjusted,
             rotaryPercent: this.rotaryCompensation,
             rollCompensation: computed.roll.comp ? computed.roll.comp.label : null,
-            agitationAdjustment: computed.agitation.comp ? computed.agitation.comp.label : null
+            agitationAdjustment: computed.agitation.comp ? computed.agitation.comp.label : null,
+            specialNotes: film.developers[developerKey]?.special_notes ? [film.developers[developerKey].special_notes] : []
         });
 
         // Show timer section
@@ -940,8 +1003,17 @@ class DevelopmentCalculator {
 
         const steps = window.processSteps.buildPresetSteps(film, combo, developerMinutes);
         const actualTemperature = temperature != null ? temperature : this.getStandardTemperature();
+        const developer = resolveDeveloper(developerKey);
         if (steps.length > 0 && actualTemperature != null) {
             steps[0].temperature_c = actualTemperature;
+            const scheduleAgitation = getScheduleAgitation(developer, actualTemperature, this.rotary);
+            if (scheduleAgitation) {
+                steps[0].agitation = scheduleAgitation;
+            } else if (developer?.exact_schedule) {
+                delete steps[0].agitation;
+            }
+            const drainSeconds = getScheduleDrainSeconds(developer, this.rotary);
+            if (drainSeconds > 0) steps[0].drain_seconds = drainSeconds;
         }
         window.developmentTimer.setSteps(steps, {
             filmKey,
@@ -1001,6 +1073,18 @@ class DevelopmentCalculator {
         });
         
         results.notes = collectExportNotes(results);
+        if (results.filmType === 'black_white' && Number.isFinite(results.time) && results.time < 5) {
+            const shortWarning = 'Short development time: manufacturer sources caution that times under 5 minutes may give uneven development. Monitor and verify uniformity.';
+            if (!results.notes.includes(shortWarning)) results.notes.push(shortWarning);
+            if (this.timeNoteElement) this.timeNoteElement.textContent += ` — ${shortWarning}`;
+        }
+        const specialNotes = results.specialNotes || results.special_notes || [];
+        if (Array.isArray(specialNotes) && specialNotes.length > 0) {
+            for (const note of specialNotes) {
+                if (!results.notes.includes(note)) results.notes.push(note);
+            }
+            if (this.timeNoteElement) this.timeNoteElement.textContent += ` — ${specialNotes.join(' ')}`;
+        }
 
         // Show export section and store results for export
         this.exportSection.style.display = 'block';

@@ -79,6 +79,13 @@ pub struct Developer {
     /// manufacturer-published rule without duplicating the schema in Rust.
     #[serde(default)]
     pub roll_compensation: Option<serde_json::Value>,
+    /// Exact manufacturer temperature/stop table (for example CineStill CS41).
+    #[serde(default)]
+    pub exact_schedule: Option<serde_json::Value>,
+    #[serde(default)]
+    pub allowed_push_temperatures_c: Vec<Decimal>,
+    #[serde(default)]
+    pub one_shot_temperatures_c: Vec<Decimal>,
     #[serde(default)]
     pub agitation_adjustment: Option<serde_json::Value>,
     #[serde(default)]

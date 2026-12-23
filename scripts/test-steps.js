@@ -62,6 +62,13 @@ check('cues every 30s give 2 entries', rapidCues.length === 2, JSON.stringify(ra
 const subMinuteCues = buildAgitationCues({ name: 'Developer', kind: 'developer', time_minutes: 2, agitation: { initialSeconds: 8, intervalSeconds: 8, frequencyMinutes: 0.75 } });
 check('custom cues every 45s', subMinuteCues.length === 3 && subMinuteCues[1].startSeconds === 45, JSON.stringify(subMinuteCues));
 
+const tightCues = buildAgitationCues({ name: 'Developer', kind: 'developer', time_minutes: 195 / 60, drain_seconds: 15, agitation: { initialSeconds: 30, intervalSeconds: 2, frequencyMinutes: 0.25 } });
+check('tight cadence never overlaps the 30s initial agitation', tightCues.length > 0 && tightCues.every((cue, i) => i === 0 || cue.startSeconds >= tightCues[i - 1].startSeconds + tightCues[i - 1].durationSeconds), JSON.stringify(tightCues));
+check('cues stop before included drain', tightCues.every(cue => cue.startSeconds + cue.durationSeconds <= 195), JSON.stringify(tightCues));
+const cs41Cues = buildAgitationCues({ name: 'Developer', kind: 'developer', time_minutes: 50, drain_seconds: 10, agitation: { initialSeconds: 60, intervalSeconds: 4, frequencyMinutes: 2, repeatInversions: 4 } });
+check('CS41 22C agitation starts 0-60s then 4 inversions every 2min', cs41Cues[0].durationSeconds === 60 && cs41Cues[1].startSeconds === 120 && cs41Cues[1].durationSeconds === 4, JSON.stringify(cs41Cues.slice(0,3)));
+check('CS41 cues are non-overlapping and before drain', cs41Cues.every((cue, i) => (i === 0 || cue.startSeconds >= cs41Cues[i - 1].startSeconds + cs41Cues[i - 1].durationSeconds) && cue.startSeconds + cue.durationSeconds <= 2990), JSON.stringify(cs41Cues.slice(-3)));
+check('agitation description includes inversion count', describeAgitation({ initialSeconds: 60, intervalSeconds: 4, frequencyMinutes: 2, repeatInversions: 4 }).includes('4 inversions'));
 check('agitation description', describeAgitation({ initialSeconds: 30, intervalSeconds: 10, frequencyMinutes: 1 }).includes('Agitate 30s'));
 check('description formats sub-minute frequency in seconds', describeAgitation({ initialSeconds: 8, intervalSeconds: 8, frequencyMinutes: 0.75 }).includes('every 45s'));
 check('description omits a zero initial agitation', !describeAgitation({ initialSeconds: 0, intervalSeconds: 10, frequencyMinutes: 1 }).includes('at start'));

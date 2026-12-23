@@ -14,46 +14,6 @@ fn normalize_key(key: &str) -> String {
 // Massive Dev Chart push guideline, used when a combination has no published EI
 // row. Compensating developers = Microphen / T-Max developer; T-Max films use
 // Kodak's reduced push increments. Returns (push1, push2, push3, pull1, pull2).
-fn published_push_pull_time(
-    value: Option<Decimal>,
-    film: &Film,
-    developer: &Developer,
-    push_pull: i32,
-) -> Result<Decimal, CalculationError> {
-    value.ok_or_else(|| CalculationError::PushPullNotPublished {
-        film: film.name.clone(),
-        developer: developer.name.clone(),
-        push_pull,
-    })
-}
-
-fn push_pull_factors(
-    film: &Film,
-    developer: &Developer,
-) -> (Decimal, Decimal, Decimal, Decimal, Decimal) {
-    let film_name = film.name.to_lowercase();
-    let dev_name = developer.name.to_lowercase();
-    let is_tmax_film = film_name.contains("t-max") || film_name.contains("tmax");
-    let is_compensating = dev_name.contains("microphen") || dev_name.contains("t-max");
-
-    let (p1, p2, p3) = if is_tmax_film {
-        (Decimal::from(1), Decimal::new(133, 2), Decimal::new(166, 2))
-    } else if is_compensating {
-        (
-            Decimal::new(14, 1),
-            Decimal::new(185, 2),
-            Decimal::new(25, 1),
-        )
-    } else {
-        (
-            Decimal::new(15, 1),
-            Decimal::new(225, 2),
-            Decimal::new(45, 1),
-        )
-    };
-    (p1, p2, p3, Decimal::new(7, 1), Decimal::new(5, 1))
-}
-
 #[derive(Error, Debug)]
 pub enum CalculationError {
     #[error("Film not found: {0}")]
@@ -62,8 +22,12 @@ pub enum CalculationError {
     DeveloperNotFound(String),
     #[error("Film/developer combination not supported: {film} with {developer}")]
     CombinationNotSupported { film: String, developer: String },
-    #[error("Invalid temperature: {0}°C (must be between 15-30°C)")]
-    InvalidTemperature(Decimal),
+    #[error("Black & white automatic timing currently requires 20°C (got {0}°C; source-specific temperature tables are not loaded yet)")]
+    BwTemperatureUnsupported(Decimal),
+    #[error("Push/pull processing is not published at {temperature}°C for {developer}")]
+    PushPullTemperatureNotSupported { developer: String, temperature: Decimal },
+    #[error("Calculated B&W development time is under 1 minute; this is an unsafe extrapolation")]
+    BwTimeTooShort,
     #[error("Invalid push/pull value: {0} (must be between -2 and +3)")]
     InvalidPushPull(i32),
     #[error("No published push/pull time for {film} in {developer} at {push_pull} stops")]
@@ -72,6 +36,16 @@ pub enum CalculationError {
         developer: String,
         push_pull: i32,
     },
+    #[error("No development time published for {film} in {developer}")]
+    MissingDevelopmentTime { film: String, developer: String },
+    #[error("Temperature {temperature}°C is not in the published schedule for {developer}")]
+    TemperatureNotPublished { developer: String, temperature: Decimal },
+    #[error("Temperature {temperature}°C is outside the published range for {developer}")]
+    TemperatureOutOfRange { developer: String, temperature: Decimal },
+    #[error("No published {push_pull}-stop schedule for {developer} at {temperature}°C")]
+    ScheduleStopNotPublished { developer: String, temperature: Decimal, push_pull: i32 },
+    #[error("{developer} marks {push_pull} stops at {temperature}°C as X (excluded). No time was calculated.")]
+    ScheduleExcluded { developer: String, temperature: Decimal, push_pull: i32 },
     #[error("Database not loaded")]
     DatabaseNotLoaded,
 }
@@ -111,29 +85,70 @@ impl CalculationEngine {
         self.validate_inputs(&request, film)?;
 
         let developer = self.find_developer(&database.developers, &request.developer_key)?;
+        if request.push_pull != 0
+            && !developer.allowed_push_temperatures_c.is_empty()
+            && !developer
+                .allowed_push_temperatures_c
+                .iter()
+                .any(|temp| *temp == request.temperature)
+        {
+            return Err(CalculationError::PushPullTemperatureNotSupported {
+                developer: developer.name.clone(),
+                temperature: request.temperature,
+            });
+        }
 
         // Get developer data for this film
         let dev_data = self.find_developer_data(film, &request.developer_key)?;
 
-        // Calculate base time
-        let base_time = self.get_base_time(film, developer, dev_data, request.push_pull)?;
+        // An exact schedule (for example CS41 powder) supplies absolute
+        // temperatures and times, including explicit X cells.
+        let has_exact_schedule = developer.exact_schedule.is_some();
+        let base_time = if has_exact_schedule {
+            self.get_exact_schedule_time(developer, request.temperature, request.push_pull)?
+        } else {
+            self.get_base_time(film, developer, dev_data, request.push_pull)?
+        };
 
-        // Temperature compensation: B&W always; colour kits only when the kit
-        // publishes a time/temperature table (stored on the developer).
-        let temp_compensation = {
-            let table = if !developer.temperature_compensation.is_empty() {
-                Some(&developer.temperature_compensation)
-            } else if matches!(film.film_type, FilmType::BlackWhite) {
-                Some(&database.temperature_compensation)
-            } else {
-                None
-            };
-            match table {
-                Some(table) => self.get_temperature_compensation(table, request.temperature),
-                None => Decimal::from(1),
+        // Temperature compensation: B&W uses the published global table;
+        // a colour kit with a table accepts only exact listed anchors; other
+        // colour kits accept only their published standard temperature.
+        let temp_compensation = if has_exact_schedule {
+            Decimal::from(1)
+        } else if !developer.temperature_compensation.is_empty() {
+            match self.get_exact_temperature_factor(
+                &developer.temperature_compensation,
+                request.temperature,
+            ) {
+                Some(value) => value,
+                None => {
+                    return Err(CalculationError::TemperatureNotPublished {
+                        developer: developer.name.clone(),
+                        temperature: request.temperature,
+                    })
+                }
             }
+        } else if matches!(film.film_type, FilmType::BlackWhite) {
+            match self.get_temperature_compensation(
+                &database.temperature_compensation,
+                request.temperature,
+            ) {
+                Some(value) => value,
+                None => {
+                    return Err(CalculationError::TemperatureOutOfRange {
+                        developer: developer.name.clone(),
+                        temperature: request.temperature,
+                    })
+                }
+            }
+        } else {
+            self.validate_color_temperature(developer, dev_data, request.temperature)?;
+            Decimal::from(1)
         };
         let adjusted_time = base_time * temp_compensation;
+        if matches!(film.film_type, FilmType::BlackWhite) && adjusted_time < Decimal::from(1) {
+            return Err(CalculationError::BwTimeTooShort);
+        }
 
         // Format time
         let time_formatted = self.format_time(adjusted_time);
@@ -162,9 +177,9 @@ impl CalculationEngine {
         // B&W development is temperature-compensated within 15-30°C.
         // Color processes (C-41/E-6) run at their kit temperature (approx. 38°C).
         if matches!(film.film_type, FilmType::BlackWhite)
-            && (request.temperature < Decimal::from(15) || request.temperature > Decimal::from(30))
+            && request.temperature != Decimal::from(20)
         {
-            return Err(CalculationError::InvalidTemperature(request.temperature));
+            return Err(CalculationError::BwTemperatureUnsupported(request.temperature));
         }
 
         if request.push_pull < -2 || request.push_pull > 3 {
@@ -179,25 +194,25 @@ impl CalculationEngine {
         developers: &'a HashMap<String, Developer>,
         developer_key: &str,
     ) -> Result<&'a Developer, CalculationError> {
-        // Try exact match first
         if let Some(developer) = developers.get(developer_key) {
             return Ok(developer);
         }
-
-        // Fall back to normalized prefix matching (handles dilution suffixes)
-        let normalized = normalize_key(developer_key);
-        let mut best_match: Option<&Developer> = None;
-        let mut best_length = 0;
-
-        for (key, developer) in developers {
-            let normalized_master = normalize_key(key);
-            if normalized.starts_with(&normalized_master) && normalized_master.len() > best_length {
-                best_match = Some(developer);
-                best_length = normalized_master.len();
+        // Combo keys add a declared dilution suffix to the developer master:
+        // kodak_d76_stock, kodak_hc110_b, ilford_id11_1_1, ...
+        for (master_key, developer) in developers {
+            let Some(suffix) = developer_key.strip_prefix(&format!("{}_", master_key)) else {
+                continue;
+            };
+            let normalized = normalize_key(suffix);
+            let matches_declared_dilution = developer.dilutions.keys().any(|key| {
+                let candidate = normalize_key(key);
+                candidate == normalized || candidate == format!("dilution{}", normalized)
+            });
+            if matches_declared_dilution {
+                return Ok(developer);
             }
         }
-
-        best_match.ok_or_else(|| CalculationError::DeveloperNotFound(developer_key.to_string()))
+        Err(CalculationError::DeveloperNotFound(developer_key.to_string()))
     }
 
     fn find_developer_data<'a>(
@@ -205,30 +220,12 @@ impl CalculationEngine {
         film: &'a Film,
         developer_key: &str,
     ) -> Result<&'a DeveloperData, CalculationError> {
-        // Try exact match first
-        if let Some(data) = film.developers.get(developer_key) {
-            return Ok(data);
-        }
-
-        // Fall back to normalized matching (either direction may include suffixes)
-        let normalized = normalize_key(developer_key);
-        let mut best_match: Option<&DeveloperData> = None;
-        let mut best_length = 0;
-
-        for (key, data) in &film.developers {
-            let normalized_key = normalize_key(key);
-            let matches =
-                normalized.starts_with(&normalized_key) || normalized_key.starts_with(&normalized);
-            if matches && normalized_key.len() > best_length {
-                best_match = Some(data);
-                best_length = normalized_key.len();
-            }
-        }
-
-        best_match.ok_or_else(|| CalculationError::CombinationNotSupported {
-            film: film.name.clone(),
-            developer: developer_key.to_string(),
-        })
+        film.developers
+            .get(developer_key)
+            .ok_or_else(|| CalculationError::CombinationNotSupported {
+                film: film.name.clone(),
+                developer: developer_key.to_string(),
+            })
     }
 
     fn get_base_time(
@@ -238,172 +235,217 @@ impl CalculationEngine {
         dev_data: &DeveloperData,
         push_pull: i32,
     ) -> Result<Decimal, CalculationError> {
-        let mut base_time = match film.film_type {
-            FilmType::BlackWhite => dev_data
-                .time_minutes
-                .or(dev_data.time)
-                .unwrap_or(Decimal::from(8)),
-            FilmType::ColorNegative => {
-                dev_data
-                    .developer_time_minutes
-                    .unwrap_or(Decimal::new(325, 2)) // 3.25
-            }
-            FilmType::Slide => dev_data.first_dev_time_minutes.unwrap_or(Decimal::from(6)),
-        };
+        let base_time = match film.film_type {
+            FilmType::BlackWhite => dev_data.time_minutes.or(dev_data.time),
+            FilmType::ColorNegative => dev_data.developer_time_minutes,
+            FilmType::Slide => dev_data.first_dev_time_minutes,
+        }
+        .ok_or_else(|| CalculationError::MissingDevelopmentTime {
+            film: film.name.clone(),
+            developer: developer.name.clone(),
+        })?;
 
-        // Apply push/pull adjustments
-        if push_pull != 0 {
-            base_time = match film.film_type {
-                FilmType::BlackWhite => {
-                    let (p1, p2, p3, q1, q2) = push_pull_factors(film, developer);
-                    match push_pull {
-                        1 => dev_data.push_1_stop_minutes.unwrap_or(base_time * p1),
-                        2 => dev_data.push_2_stop_minutes.unwrap_or(base_time * p2),
-                        3 => dev_data.push_3_stop_minutes.unwrap_or(base_time * p3),
-                        -1 => dev_data.pull_1_stop_minutes.unwrap_or(base_time * q1),
-                        -2 => dev_data.pull_2_stop_minutes.unwrap_or(base_time * q2),
-                        _ => base_time,
-                    }
-                }
-                FilmType::ColorNegative => match push_pull {
-                    1 => published_push_pull_time(
-                        dev_data.push_1_stop_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    2 => published_push_pull_time(
-                        dev_data.push_2_stop_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    3 => published_push_pull_time(
-                        dev_data.push_3_stop_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    -1 => published_push_pull_time(
-                        dev_data.pull_1_stop_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    -2 => published_push_pull_time(
-                        dev_data.pull_2_stop_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    _ => base_time,
-                },
-                FilmType::Slide => match push_pull {
-                    1 => published_push_pull_time(
-                        dev_data.push_1_stop_first_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    2 => published_push_pull_time(
-                        dev_data.push_2_stop_first_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    3 => published_push_pull_time(
-                        dev_data.push_3_stop_first_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    -1 => published_push_pull_time(
-                        dev_data.pull_1_stop_first_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    -2 => published_push_pull_time(
-                        dev_data.pull_2_stop_first_dev_time,
-                        film,
-                        developer,
-                        push_pull,
-                    )?,
-                    _ => base_time,
-                },
-            };
+        if push_pull == 0 {
+            return Ok(base_time);
         }
 
-        Ok(base_time)
+        // Only stored/published values are used. The former generic B&W
+        // multiplier fallback is deliberately removed; missing EI rows must
+        // not silently reach the timer.
+        let published = match film.film_type {
+            FilmType::BlackWhite => match push_pull {
+                1 => dev_data.push_1_stop_minutes,
+                2 => dev_data.push_2_stop_minutes,
+                3 => dev_data.push_3_stop_minutes,
+                -1 => dev_data.pull_1_stop_minutes,
+                -2 => dev_data.pull_2_stop_minutes,
+                _ => None,
+            },
+            FilmType::ColorNegative => match push_pull {
+                1 => dev_data.push_1_stop_dev_time,
+                2 => dev_data.push_2_stop_dev_time,
+                3 => dev_data.push_3_stop_dev_time,
+                -1 => dev_data.pull_1_stop_dev_time,
+                -2 => dev_data.pull_2_stop_dev_time,
+                _ => None,
+            },
+            FilmType::Slide => match push_pull {
+                1 => dev_data.push_1_stop_first_dev_time,
+                2 => dev_data.push_2_stop_first_dev_time,
+                3 => dev_data.push_3_stop_first_dev_time,
+                -1 => dev_data.pull_1_stop_first_dev_time,
+                -2 => dev_data.pull_2_stop_first_dev_time,
+                _ => None,
+            },
+        }
+        .ok_or_else(|| CalculationError::PushPullNotPublished {
+            film: film.name.clone(),
+            developer: developer.name.clone(),
+            push_pull,
+        })?;
+
+        Ok(published)
+    }
+
+    fn parse_decimal(value: &serde_json::Value) -> Option<Decimal> {
+        if let Some(text) = value.as_str() {
+            text.parse::<Decimal>().ok()
+        } else {
+            value.to_string().parse::<Decimal>().ok()
+        }
+    }
+
+    fn get_exact_schedule_time(
+        &self,
+        developer: &Developer,
+        temperature: Decimal,
+        push_pull: i32,
+    ) -> Result<Decimal, CalculationError> {
+        let root = developer.exact_schedule.as_ref().ok_or_else(|| {
+            CalculationError::TemperatureNotPublished {
+                developer: developer.name.clone(),
+                temperature,
+            }
+        })?;
+        // Rust's reference request has no method field; where schedules are
+        // method-specific, its parity path uses the manual schedule. The UI
+        // routes method-specific recipes through the method-aware JS engine.
+        let schedule = root
+            .get("methods")
+            .and_then(|methods| methods.get("manual"))
+            .unwrap_or(root);
+        let temps = schedule
+            .get("temperatures_c")
+            .and_then(|v| v.as_array())
+            .ok_or_else(|| CalculationError::TemperatureNotPublished {
+                developer: developer.name.clone(),
+                temperature,
+            })?;
+        let index = temps
+            .iter()
+            .position(|v| Self::parse_decimal(v).is_some_and(|t| t == temperature))
+            .ok_or_else(|| CalculationError::TemperatureNotPublished {
+                developer: developer.name.clone(),
+                temperature,
+            })?;
+        let row = schedule
+            .get("times_minutes")
+            .and_then(|v| v.as_object())
+            .and_then(|rows| rows.get(&push_pull.to_string()))
+            .and_then(|v| v.as_array())
+            .ok_or_else(|| CalculationError::ScheduleStopNotPublished {
+                developer: developer.name.clone(),
+                temperature,
+                push_pull,
+            })?;
+        let cell = row
+            .get(index)
+            .ok_or_else(|| CalculationError::ScheduleStopNotPublished {
+                developer: developer.name.clone(),
+                temperature,
+                push_pull,
+            })?;
+        if cell.is_null() {
+            return Err(CalculationError::ScheduleExcluded {
+                developer: developer.name.clone(),
+                temperature,
+                push_pull,
+            });
+        }
+        let minutes = if let Some(number) = cell.as_f64() {
+            Decimal::from_f64(number)
+        } else {
+            cell.as_str().and_then(|text| text.parse::<Decimal>().ok())
+        }
+        .ok_or_else(|| CalculationError::ScheduleStopNotPublished {
+            developer: developer.name.clone(),
+            temperature,
+            push_pull,
+        })?;
+        if minutes <= Decimal::ZERO {
+            return Err(CalculationError::ScheduleStopNotPublished {
+                developer: developer.name.clone(),
+                temperature,
+                push_pull,
+            });
+        }
+        Ok(minutes)
+    }
+
+    fn get_exact_temperature_factor(
+        &self,
+        table: &HashMap<String, Decimal>,
+        temperature: Decimal,
+    ) -> Option<Decimal> {
+        table.iter().find_map(|(key, value)| {
+            key.parse::<Decimal>()
+                .ok()
+                .filter(|t| *t == temperature)
+                .map(|_| *value)
+        })
+    }
+
+    fn validate_color_temperature(
+        &self,
+        developer: &Developer,
+        data: &DeveloperData,
+        temperature: Decimal,
+    ) -> Result<(), CalculationError> {
+        let standard = data
+            .developer_temp_c
+            .or(data.first_dev_temp_c)
+            .ok_or_else(|| CalculationError::TemperatureOutOfRange {
+                developer: developer.name.clone(),
+                temperature,
+            })?;
+        let tolerance = data.temperature_tolerance_c.unwrap_or(Decimal::ZERO);
+        if (temperature - standard).abs() > tolerance {
+            return Err(CalculationError::TemperatureOutOfRange {
+                developer: developer.name.clone(),
+                temperature,
+            });
+        }
+        Ok(())
     }
 
     fn get_temperature_compensation(
         &self,
         temp_comp: &HashMap<String, Decimal>,
         temperature: Decimal,
-    ) -> Decimal {
+    ) -> Option<Decimal> {
         if temp_comp.is_empty() {
-            return Decimal::from(1);
+            return Some(Decimal::from(1));
         }
 
-        // Round to nearest 0.5 degree
-        let rounded_temp = (temperature * Decimal::from(2)).round() / Decimal::from(2);
-
-        // Collect numeric keys so tables with integer OR half-degree keys work.
-        let mut keys: Vec<Decimal> = temp_comp
-            .keys()
-            .filter_map(|key| key.parse::<Decimal>().ok())
+        let mut entries: Vec<(Decimal, Decimal)> = temp_comp
+            .iter()
+            .filter_map(|(key, value)| key.parse::<Decimal>().ok().map(|k| (k, *value)))
             .collect();
-        if keys.is_empty() {
-            return Decimal::from(1);
+        if entries.is_empty() {
+            return None;
         }
-        keys.sort();
+        entries.sort_by_key(|(key, _)| *key);
 
-        // Exact match first
-        if let Some(exact) = keys.iter().find(|key| **key == rounded_temp) {
-            if let Some(compensation) = temp_comp.get(&exact.to_string()) {
-                return *compensation;
-            }
+        if let Some((_, value)) = entries.iter().find(|(key, _)| *key == temperature) {
+            return Some(*value);
+        }
+        if temperature < entries[0].0 || temperature > entries[entries.len() - 1].0 {
+            return None;
         }
 
-        // Interpolate between the surrounding keys; clamp at the table edges.
-        let lower = keys.iter().rev().find(|key| **key < rounded_temp).copied();
-        let upper = keys.iter().find(|key| **key > rounded_temp).copied();
-
-        match (lower, upper) {
-            (Some(lo), Some(hi)) => {
-                let lo_value = temp_comp
-                    .get(&lo.to_string())
-                    .copied()
-                    .unwrap_or_else(|| Decimal::from(1));
-                let hi_value = temp_comp
-                    .get(&hi.to_string())
-                    .copied()
-                    .unwrap_or_else(|| Decimal::from(1));
-                // Development time responds exponentially to temperature, so
-                // interpolate the factor in log space; linear interpolation
-                // over sparse colour-kit tables overestimates mid-range times.
-                if lo_value > Decimal::ZERO && hi_value > Decimal::ZERO {
-                    let factor = ((rounded_temp - lo) / (hi - lo)).to_f64().unwrap_or(0.0);
-                    let ln_lo = lo_value.to_f64().unwrap_or(1.0).ln();
-                    let ln_hi = hi_value.to_f64().unwrap_or(1.0).ln();
-                    let value = (ln_lo + (ln_hi - ln_lo) * factor).exp();
-                    let rounded = (value * 10000.0).round() / 10000.0;
-                    return Decimal::from_f64(rounded).unwrap_or(Decimal::from(1));
-                }
-                let factor = (rounded_temp - lo) / (hi - lo);
-                lo_value + (hi_value - lo_value) * factor
-            }
-            (Some(lo), None) => temp_comp
-                .get(&lo.to_string())
-                .copied()
-                .unwrap_or_else(|| Decimal::from(1)),
-            (None, Some(hi)) => temp_comp
-                .get(&hi.to_string())
-                .copied()
-                .unwrap_or_else(|| Decimal::from(1)),
-            (None, None) => Decimal::from(1),
+        let lower = entries.iter().rev().find(|(key, _)| *key < temperature)?;
+        let upper = entries.iter().find(|(key, _)| *key > temperature)?;
+        if lower.1 > Decimal::ZERO && upper.1 > Decimal::ZERO {
+            let factor = ((temperature - lower.0) / (upper.0 - lower.0))
+                .to_f64()
+                .unwrap_or(0.0);
+            let ln_lo = lower.1.to_f64().unwrap_or(1.0).ln();
+            let ln_hi = upper.1.to_f64().unwrap_or(1.0).ln();
+            let value = (ln_lo + (ln_hi - ln_lo) * factor).exp();
+            let rounded = (value * 10000.0).round() / 10000.0;
+            return Decimal::from_f64(rounded);
         }
+        Some(lower.1 + (upper.1 - lower.1) * (temperature - lower.0) / (upper.0 - lower.0))
     }
 
     fn format_time(&self, time_minutes: Decimal) -> String {
@@ -491,17 +533,17 @@ mod tests {
         // => sqrt(0.90) = 0.9487
         assert_eq!(
             engine.get_temperature_compensation(&table, Decimal::new(205, 1)),
-            Decimal::new(9487, 4)
+            Some(Decimal::new(9487, 4))
         );
         // Exact integer match still works
         assert_eq!(
             engine.get_temperature_compensation(&table, Decimal::from(21)),
-            Decimal::new(90, 2)
+            Some(Decimal::new(90, 2))
         );
-        // Out of range clamps to the nearest known key (here 22 -> 0.82)
+        // Out of range is rejected rather than clamped to the table edge.
         assert_eq!(
             engine.get_temperature_compensation(&table, Decimal::from(30)),
-            Decimal::new(82, 2)
+            None
         );
     }
 
@@ -622,41 +664,93 @@ mod tests {
         let r = calc("kodak_tri_x_400", "kodak_d76_stock", 20, 0).unwrap();
         assert_eq!(r.time_minutes, Decimal::new(675, 2));
 
-        // 24C applies the D-76 factor 0.69 (interpolated/table) => 6.75 * 0.69
-        let r24 = calc("kodak_tri_x_400", "kodak_d76_stock", 24, 0).unwrap();
-        assert_eq!(r24.time_minutes, Decimal::new(675, 2) * Decimal::new(69, 2));
+        // B&W temperature compensation is disabled until source-specific
+        // tables are represented in the database; 24C is rejected.
+        assert!(calc("kodak_tri_x_400", "kodak_d76_stock", 24, 0).is_err());
 
-        // HP5 Plus / ID-11 stock, +1 stop => researched 10.5 min
+        // HP5 Plus / ID-11 stock, +1 stop => stored researched 10.5 min
         let rp = calc("ilford_hp5_plus", "ilford_id11_stock", 20, 1).unwrap();
         assert_eq!(rp.time_minutes, Decimal::new(105, 1));
 
-        // C-41 Portra 400 / Kodak Flexicolor, +2 stops => 4.25 min ready-to-use
-        let rc = calc("kodak_portra_400", "kodak_flexicolor_c41", 38, 2).unwrap();
-        assert_eq!(rc.time_minutes, Decimal::new(425, 2));
+        // Flexicolor push is scoped to Portra 800 only
+        assert!(calc("kodak_portra_400", "kodak_flexicolor_c41", 38, 2).is_err());
+        let p800 = engine.calculate_development(CalculationRequest {
+            film_key: "kodak_portra_800".to_string(),
+            developer_key: "kodak_flexicolor_c41".to_string(),
+            temperature: Decimal::new(378, 1),
+            push_pull: 2,
+        }).unwrap();
+        assert_eq!(p800.time_minutes, Decimal::new(425, 2));
 
-        // E-6 Velvia 50, +1 stop => 8 min
-        let re = calc("fuji_velvia_50", "kodak_e6_kit", 38, 1).unwrap();
-        assert_eq!(re.time_minutes, Decimal::from(8));
-        // Kodak E-6 publishes no pull times: no guessed values
+        // Kodak E-6 E100 push 1 is documented; other slide stocks are not.
+        let e100 = engine.calculate_development(CalculationRequest {
+            film_key: "kodak_ektachrome_e100".to_string(),
+            developer_key: "kodak_e6_kit".to_string(),
+            temperature: Decimal::new(378, 1),
+            push_pull: 1,
+        }).unwrap();
+        assert_eq!(e100.time_minutes, Decimal::from(8));
+        assert!(engine.calculate_development(CalculationRequest {
+            film_key: "fuji_velvia_50".to_string(), developer_key: "kodak_e6_kit".to_string(),
+            temperature: Decimal::new(378, 1), push_pull: 1,
+        }).is_err());
         assert!(calc("fuji_velvia_50", "kodak_e6_kit", 38, -1).is_err());
         assert!(calc("fuji_velvia_50", "kodak_e6_kit", 38, -2).is_err());
-        // Bellini publishes no colour push/pull times
         assert!(calc("kodak_portra_400", "bellini_c41_kit", 38, 1).is_err());
 
-        // Colour temperature: CineStill CS41 at 24C => 3.5 * 10 = 35 min
-        let rcool = calc("kodak_portra_400", "cinestill_c41_kit", 24, 0).unwrap();
-        assert_eq!(rcool.time_minutes, Decimal::new(350, 1));
+        // Exact CS41 chart (35 cells, including X exclusions)
+        let cs41 = calc("kodak_portra_400", "cinestill_c41_kit", 24, 0).unwrap();
+        assert_eq!(cs41.time_minutes, Decimal::from(35));
+        let cs41_push = calc("kodak_portra_400", "cinestill_c41_kit", 24, 1).unwrap();
+        assert_eq!(cs41_push.time_minutes, Decimal::from(50));
+        assert!(calc("kodak_portra_400", "cinestill_c41_kit", 22, 3).is_err());
+        assert!(calc("kodak_portra_400", "cinestill_c41_kit", 25, 0).is_err());
+        assert!(calc("kodak_portra_400", "cinestill_c41_kit", 39, -2).is_err());
 
-        // Kodak Flexicolor has no temperature table => time unchanged off-standard
-        let rk = calc("kodak_portra_400", "kodak_flexicolor_c41", 30, 0).unwrap();
-        assert_eq!(rk.time_minutes, Decimal::new(325, 2));
+        // Flexicolor has no temperature table: off-standard is rejected, not unchanged.
+        assert!(calc("kodak_portra_400", "kodak_flexicolor_c41", 30, 0).is_err());
 
-        // No published push for T-Max 100 / D-76 1+1: T-Max film guideline => +1 = no change
-        let rtf = calc("kodak_tmax_100", "kodak_d76_1_1", 20, 1).unwrap();
-        assert_eq!(rtf.time_minutes, Decimal::new(95, 1));
+        // Missing B&W push times are not filled by formula in the Rust engine.
+        assert!(calc("kodak_tmax_100", "kodak_d76_1_1", 20, 1).is_err());
+        assert!(calc("fomapan_100", "kodak_d76_1_3", 20, 1).is_err());
 
-        // No published push for Fomapan 100 / D-76 1+3: standard guideline => +1 = *1.5
-        let rff = calc("fomapan_100", "kodak_d76_1_3", 20, 1).unwrap();
-        assert_eq!(rff.time_minutes, Decimal::new(255, 1));
+        // Tetenal C-41 current manual: push documented at 38C only; 45C one-shot value.
+        let t38 = calc("kodak_portra_400", "tetenal_c41_kit", 38, 1).unwrap();
+        assert_eq!(t38.time_minutes, Decimal::new(375, 2));
+        assert!(calc("kodak_portra_400", "tetenal_c41_kit", 30, 1).is_err());
+        let t45 = calc("kodak_portra_400", "tetenal_c41_kit", 45, 0).unwrap();
+        assert_eq!(t45.time_minutes, Decimal::from(2));
+
+        // Unicolor K-2 C-41 method-specific exact schedules (Rust parity path = manual).
+        let u = calc("kodak_portra_400", "unicolor_c41_kit", 26, 0);
+        assert!(u.is_err());
+        let u_manual = engine.calculate_development(CalculationRequest {
+            film_key: "kodak_portra_400".to_string(),
+            developer_key: "unicolor_c41_kit".to_string(),
+            temperature: Decimal::new(389, 1),
+            push_pull: 0,
+        }).unwrap();
+        assert_eq!(u_manual.time_minutes, Decimal::new(35, 1));
+        let u_push = engine.calculate_development(CalculationRequest {
+            film_key: "kodak_portra_400".to_string(),
+            developer_key: "unicolor_c41_kit".to_string(),
+            temperature: Decimal::new(389, 1),
+            push_pull: 1,
+        }).unwrap();
+        assert_eq!(u_push.time_minutes, Decimal::new(44, 1));
+
+        // Corrected T-Max 400 20C small-tank normals from F-4043 p.3
+        for (combo, expected) in [
+            ("kodak_d76_stock", Decimal::new(75, 1)),
+            ("kodak_d76_1_1", Decimal::new(1025, 2)),
+            ("kodak_xtol_stock", Decimal::new(65, 1)),
+            ("kodak_xtol_1_1", Decimal::new(925, 2)),
+            ("kodak_hc110_b", Decimal::new(55, 1)),
+            ("kodak_tmax_developer", Decimal::new(675, 2)),
+        ] {
+            let result = calc("kodak_tmax_400", combo, 20, 0).unwrap();
+            assert_eq!(result.time_minutes, expected, "T-Max 400 {}", combo);
+        }
+
     }
 }

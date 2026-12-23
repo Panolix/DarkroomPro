@@ -7,7 +7,8 @@
 //  - Non-B&W: reconciled by scripts/apply-color-research.js.
 //  - verified_date is only bumped when a combo's data actually changes, so
 //    re-running the script on the same research data is a no-op.
-// Run: node scripts/apply-research.js [--dry]
+// Frozen by default: prints a dry run unless --apply is explicitly passed.
+// Run: node scripts/apply-research.js --apply
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dbPath = join(root, 'complete_database.json');
 const researchPath = join(root, 'scripts', 'research', 'bw-mdc.json');
-const dry = process.argv.includes('--dry');
+const dry = !process.argv.includes('--apply');
 const today = new Date().toISOString().slice(0, 10);
 
 const db = JSON.parse(readFileSync(dbPath, 'utf8'));
