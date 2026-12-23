@@ -4,7 +4,7 @@
   <img src="src-tauri/icons/icon.png" width="120" alt="DarkroomPro icon">
 </p>
 
-DarkroomPro is a film development calculator and darkroom timer for black-and-white, C-41 and E-6 film. It covers 47 films, 18 developers and 433 sourced film/developer combinations, and includes a step-by-step timer you can build around your kit instructions.
+DarkroomPro is a film development calculator and darkroom timer for black-and-white, C-41 and E-6 film. It covers 41 films, 19 developers and 403 sourced film/developer combinations (including 202 / 297 B&W combinations backed by primary manufacturer schedules), and includes full multi-bath timers for both colour kits and black-and-white film.
 
 Everything runs locally: no account, connection or telemetry.
 
@@ -26,11 +26,14 @@ Everything runs locally: no account, connection or telemetry.
 
 ## Features
 
-- **Film/developer database.** 47 films (19 black-and-white, 22 colour negative, 6 slide) and 18 developers, with `source`, `source_url` and `verified_date` recorded for every combination.
-- **Temperature compensation.** Per-developer curves for black-and-white developers from Kodak and Ilford charts, with a standard conversion fallback where no chart exists. Colour kits stay at their standard temperature unless their published table is enabled.
-- **Push/pull.** +3 to -2 stops. Black-and-white uses the Massive Dev Chart guideline when a combination has no exposure-index row; colour push/pull is offered only where the kit publishes a time.
-- **Agitation and batch reuse.** Intermittent or rotary processing (0–35% rotary time reduction, 15% default) and roll-count compensation for CineStill, Tetenal and Bellini kits.
-- **Darkroom timer.** Build the process from your kit instructions (stop, reversal, colour developer, bleach, blix, fixer, rinse, stabilizer or custom steps), reorder or retime steps, auto-advance with an optional 1–60 s buffer, and follow per-combination agitation cues with audible ticks.
+- **Film/developer database.** 41 films (19 black-and-white, 18 colour negative, 4 slide) and 19 developers (403 combinations), with `source`, `source_url` and `verified_date` recorded for every combination. Long-dead colour stocks with no unique schedule data and unsupported dilutions have been pruned.
+- **Provenance badges & safety callouts.** Every calculation displays a **Manufacturer PDF**, **Community Starting Point** or **Estimated** badge alongside prominent EI caveats (e.g. shifted ISO ratings on Rodinal/HC-110 B sheets), `< 5:00` dilution tips, and minimum-volume warnings.
+- **Temperature compensation.** Non-20°C black-and-white calculations are unlocked only where a primary manufacturer schedule exists (otherwise locked honestly to 20°C). Colour kits stay at their published standard temperatures or exact kit matrix (e.g. CS41, Tetenal C-41/E-6, Unicolor C-41/E-6, Bellini C-41/E-6, Kodak `TI2443`).
+- **Push/pull.** +3 to -2 stops, strictly using published exposure-index rows and refusing unpublished stops by default (including temperature-shift stops such as Tetenal E-6 Pull 2 at 31°C).
+- **Agitation and batch reuse.** Published method-specific manual and rotary schedules are used without stacking extra percentage guesses (custom rotary override defaults to 0% for unscheduled B&W combos). Includes volume-aware roll-reuse rules for CineStill (`500 / 1000 / 2000 mL`), Tetenal C-41/E-6 (`500 mL / 1 L`, plus ISO 400+ cap warnings), Bellini 4-bath C-41 & 6-bath E-6, Unicolor E-6 compound reuse, and Fujifilm printed `D-76 (1 L)` B&W reuse tables.
+- **Dilution & tank-volume mixing helper.** Enter tank size (mL) and rolls in tank for B&W to get exact `mL concentrate + mL water`, with minimum-concentrate rounding/warnings (Rodinal `5 mL/roll`, XTOL `100 mL/roll`, HC-110 `6 mL/roll`) and the automatic Kodak `J-78` `+10%` time boost for 2 rolls in `~473 mL` of `D-76 1+1`.
+- **Mixed-date shelf-life warnings.** Track the date mixed/opened and bottle state (`Full / airtight` vs `Half-full`) per developer in local storage, with color-coded `Fresh`, `Use soon` and `Expired` warnings based on documented keeping limits for all 19 developers.
+- **Darkroom timer.** Verified full multi-bath sequences for all 9 C-41/E-6 kits plus brand-matched B&W full-bath timers (`Stop → Fix → Wash → Wetting Agent` for Ilford/Kentmere, Kodak, Fujifilm, Foma and CineStill BwXX, including Ilford's pre-rinse warning and 5/10/20 inversion wash). Reorder or retime steps, auto-advance with an optional 1–60 s buffer, and follow per-combination agitation cues with audible ticks.
 - **Darkroom mode.** Red safelight theme, wake lock, fullscreen and a focus display toggled with <kbd>F</kbd>.
 - **Export.** JSON, CSV or PDF calculation summaries.
 
@@ -57,14 +60,16 @@ macOS builds target Apple Silicon (arm64) only; Intel Macs are not supported. Th
 ## Quick start
 
 1. Choose a film stock and a compatible developer.
-2. Set the temperature and, if needed, push/pull.
-3. Choose intermittent or rotary agitation and enter any already-developed rolls.
-4. Calculate, then start the timer and add the remaining process steps from your kit instructions.
+2. Set the temperature, push/pull, agitation method and (for B&W) tank size and rolls in tank.
+3. Optionally enter previously developed rolls and the date mixed/opened for shelf-life warnings.
+4. Calculate, check the provenance badge and any safety/EI callouts, then start the timer (toggle full bath sequence or developer-only as needed).
 5. Export the calculation if you want a record.
 
 ## Data and provenance
 
-Development data comes from the [Massive Dev Chart](https://www.digitaltruth.com/devchart.php), manufacturer datasheets (Kodak, Ilford, Fujifilm) and community darkroom testing. Black-and-white base and push/pull times are researched from the chart; colour push/pull and batch-reuse rules are included only where the kit publishes them. Where a manufacturer datasheet was checked against the chart, the `source` field names both. Database tests check key resolution, source coverage and time monotonicity.
+Primary development schedules come directly from manufacturer datasheets and technical publications: **Kodak** (`F-4017`, `F-4016`, `F-4043`, `F-4001`, `J-78`, `J-109`, `J-24`, `TI2443`), **Ilford / HARMAN** (Nov 2018 film sheets, April 2002 temp chart, Dec 2018 chart black rows, Jul 2022 Kentmere 100/400), **Fujifilm** (Acros II, original Acros `AF3-095E`, Neopan 400, Neopan 1600), **Foma** (`Fomapan 100/400`), **Agfa / ADOX / Compard** (`Rodinal Dec 2000`, `R09 One Shot 2023`), **CineStill** (`BwXX`, `CS41`), **Tetenal** (`Colortec C-41/E-6`), **Unicolor** (`C-41/E-6`), and **Bellini** (`KITC41/1` 4-bath, `KITE6/1` 6-bath).
+
+Remaining unverified B&W combinations (mostly secondary community consensus / [Massive Dev Chart](https://www.digitaltruth.com/devchart.php)) are explicitly labeled **Community Starting Point** and stay locked to 20°C so secondary starting points are never confused with manufacturer PDFs. Database tests check key resolution, source coverage, metadata counts, and calculation parity between JS and Rust.
 
 ## Build from source
 
@@ -90,7 +95,7 @@ For data corrections, edit `complete_database.json` and include the manufacturer
 
 ## Documentation
 
-- [Release notes for v1.0.1](release-notes/RELEASE_NOTES_v1.0.1.md) · [all releases](https://github.com/Panolix/DarkroomPro/releases)
+- [Release notes for v1.2.0](docs/releases/v1.2.0.md) · [all releases](https://github.com/Panolix/DarkroomPro/releases)
 - [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
 ## License
