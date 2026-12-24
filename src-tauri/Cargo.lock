@@ -726,7 +726,7 @@ dependencies = [
 
 [[package]]
 name = "darkroom-pro"
-version = "1.3.1"
+version = "1.4.0"
 dependencies = [
  "keepawake",
  "printpdf",

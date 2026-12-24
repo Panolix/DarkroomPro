@@ -236,6 +236,9 @@ export function getExactScheduleTime(developer, temperature, pushPull, rotary = 
 // Select the agitation protocol attached to an exact schedule band.
 export function getScheduleAgitation(developer, temperature, rotary = false, baseData = null, pushPull = null) {
     const root = resolveExactSchedule(developer, baseData);
+    // Rotary processing only has inversion cues when the source explicitly
+    // publishes a rotary block; never leak the manual cadence into rotary mode.
+    if (rotary && !(root?.methods?.rotary || root?.rotary)) return null;
     const schedule = getScheduleForMethod(developer, rotary, baseData);
     const stopBands = pushPull != null && schedule && schedule.agitation_by_stop
         ? schedule.agitation_by_stop[String(pushPull)]

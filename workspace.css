@@ -242,15 +242,26 @@ summary::-webkit-details-marker { display: none; }
 .timer-next { margin: 3px 0 0; }
 .timer-controls { gap: 8px; flex-wrap: wrap; margin: 14px 0; }
 .timer-controls .timer-btn { height: 42px; padding: 0 16px; font-size: var(--body); }
-.timer-controls .start, .timer-controls .pause {
+.timer-controls .start, .timer-controls .pause,
+.focus-controls .start, .focus-controls .pause {
     min-width: 122px;
     background: var(--film-amber);
     border: 1px solid transparent;
     color: var(--primary-color);
     font-weight: 600;
 }
-.timer-controls .start:hover, .timer-controls .pause:hover { filter: brightness(1.1); }
-.timer-controls .danger { background: none; border-color: transparent; }
+.timer-controls .start:hover, .timer-controls .pause:hover,
+.focus-controls .start:hover, .focus-controls .pause:hover { filter: brightness(1.08); }
+.timer-controls .danger {
+    background: rgba(244, 67, 54, 0.12);
+    border-color: rgba(244, 67, 54, 0.40);
+    color: var(--error);
+}
+.timer-controls .danger:hover,
+.timer-controls .danger:focus-visible {
+    background: rgba(244, 67, 54, 0.22);
+    border-color: var(--error);
+}
 .timer-progress { margin: 0 0 10px; height: 4px; }
 .timer-toolbar { margin-top: 9px; }
 .timer-toolbar .timer-btn { height: 36px; padding: 0 11px !important; font-size: var(--caption) !important; }

@@ -964,7 +964,8 @@ mod tests {
         assert_eq!(k400_24.time_minutes, Decimal::new(65, 1));
         assert!(calc("kentmere_400", "kodak_d76_stock", 25, 0).is_err());
         let acros_hc = calc("fuji_acros_100", "kodak_hc110_b", 20, 0).unwrap();
-        assert_eq!(acros_hc.time_minutes, Decimal::new(45, 1));
+        // Fujifilm 2005 Data Guide: Normal = EI 100 6:45 (EI 80 is -1/3-stop alternate)
+        assert_eq!(acros_hc.time_minutes, Decimal::new(675, 2));
         assert!(calc("fuji_neopan_400", "ilford_microphen_stock", 26, 0).is_err());
         assert_eq!(
             calc("fuji_neopan_400", "ilford_id11_stock", 20, 2)
@@ -991,7 +992,8 @@ mod tests {
                 .time_minutes,
             Decimal::from(16)
         );
-        let rod_r = engine
+        // Tri-X/Rodinal 1+25 obsolete Agfa 2000 drum table was retired; manual only
+        assert!(engine
             .calculate_development(CalculationRequest {
                 film_key: "kodak_tri_x_400".to_string(),
                 developer_key: "adox_rodinal_1_25".to_string(),
@@ -1001,9 +1003,7 @@ mod tests {
                 film_generation: None,
                 cross_process_opt_in: false,
             })
-            .unwrap();
-        assert_eq!(rod_r.time_minutes, Decimal::from(5));
-        assert!(rod_r.has_method_schedule);
+            .is_err());
         let f100_r09 = calc("fomapan_100", "adox_rodinal_1_25", 20, 0).unwrap();
         assert_eq!(f100_r09.time_minutes, Decimal::from(4));
         assert!(f100_r09.warning.is_some());
@@ -1011,7 +1011,7 @@ mod tests {
             calc("fomapan_400", "adox_rodinal_1_25", 20, 0)
                 .unwrap()
                 .time_minutes,
-            Decimal::new(55, 1)
+            Decimal::from(6)
         );
         let hp5_24 = calc("ilford_hp5_plus", "ilford_id11_stock", 24, 0).unwrap();
         assert_eq!(hp5_24.time_minutes, Decimal::new(525, 2));

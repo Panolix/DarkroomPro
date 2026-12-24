@@ -250,23 +250,33 @@ select:focus, input:focus {
 }
 
 .timer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 12px 24px;
     border: none;
     border-radius: 0;
     font-weight: 600;
+    line-height: 1.2;
     cursor: pointer;
     transition: all 0.3s ease;
     font-size: 1rem;
 }
 
-.timer-btn.start {
-    background: var(--success);
-    color: white;
+.timer-btn.start,
+.timer-btn.pause {
+    background: var(--film-amber);
+    border: 1px solid transparent;
+    color: var(--primary-color);
+    font-weight: 600;
 }
 
-.timer-btn.pause {
-    background: var(--warning);
-    color: white;
+.timer-btn.start:hover,
+.timer-btn.pause:hover,
+.timer-btn.start:focus-visible,
+.timer-btn.pause:focus-visible {
+    filter: brightness(1.08);
+    border-color: transparent;
 }
 
 .timer-btn.reset {
@@ -399,7 +409,15 @@ select:focus, input:focus {
     font-size: 0.8rem;
 }
 
-.timer-btn.ghost.danger:hover {
+.timer-btn.ghost.danger {
+    background: rgba(244, 67, 54, 0.12);
+    border-color: rgba(244, 67, 54, 0.40);
+    color: var(--error);
+}
+
+.timer-btn.ghost.danger:hover,
+.timer-btn.ghost.danger:focus-visible {
+    background: rgba(244, 67, 54, 0.22);
     color: var(--error);
     border-color: var(--error);
 }
@@ -844,8 +862,8 @@ select:focus, input:focus {
 
 .export-btn {
     background: transparent !important;
-    color: #ffa500 !important;
-    border: 1px solid #ffa500 !important;
+    color: var(--film-amber) !important;
+    border: 1px solid var(--film-amber) !important;
     padding: 12px 24px !important;
     border-radius: 0px !important;
     font-size: 1rem !important;
@@ -860,13 +878,14 @@ select:focus, input:focus {
 }
 
 .export-btn:hover {
-    background: #ffa500 !important;
+    background: var(--film-amber) !important;
     color: #000000 !important;
-    border-color: #ffa500 !important;
+    border-color: var(--film-amber) !important;
 }
 
 .export-btn:active {
-    background: #cc8400 !important;
+    background: var(--film-amber) !important;
+    filter: brightness(0.85);
     color: #000000 !important;
 }
 
@@ -1043,6 +1062,23 @@ body.darkroom .focus-overlay {
     display: flex;
     gap: 14px;
     margin-top: 2vh;
+}
+
+.focus-controls .start,
+.focus-controls .pause {
+    background: var(--film-amber);
+    border: 1px solid transparent;
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+.focus-controls .start:hover,
+.focus-controls .pause:hover,
+.focus-controls .start:focus-visible,
+.focus-controls .pause:focus-visible {
+    outline: none;
+    border-color: transparent;
+    filter: brightness(1.08);
 }
 
 .focus-overlay .timer-btn {
@@ -1266,8 +1302,20 @@ body.darkroom .mode-btn.active {
 /* --- Keyboard focus ----------------------------------------------------- */
 button:focus-visible,
 select:focus-visible,
-input:focus-visible,
+input:not([type="checkbox"]):focus-visible {
+    outline: none;
+    border-color: var(--film-amber);
+}
+
+.timer-controls .start:focus-visible,
+.timer-controls .pause:focus-visible,
+.calculate-btn:focus-visible {
+    outline: none;
+    filter: brightness(1.08);
+}
+
 a:focus-visible,
+input[type="checkbox"]:focus-visible,
 .timer-step-chip[role="button"]:focus-visible {
     outline: 2px solid var(--film-amber);
     outline-offset: 2px;

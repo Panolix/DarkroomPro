@@ -79,9 +79,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 8.25,
+    "time": 6.25,
     "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "hasMethodSchedule": false
   },
   {
     "film": "fuji_neopan_400",
@@ -89,9 +89,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 6,
+    "time": 6.25,
     "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "hasMethodSchedule": false
   },
   {
     "film": "fuji_neopan_400",
@@ -138,7 +138,7 @@
     "pushPull": 0,
     "rotary": false,
     "time": 9.5,
-    "basis": "stored_time",
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -147,9 +147,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 9.5,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 8.08,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_neopan_400",
@@ -235,8 +235,8 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 7,
-    "basis": "stored_time",
+    "time": 6.75,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -245,9 +245,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 7,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 5.74,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_neopan_400",
@@ -256,7 +256,7 @@
     "pushPull": 0,
     "rotary": false,
     "time": 10,
-    "basis": "stored_time",
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -265,9 +265,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 10,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 8.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_neopan_400",
@@ -276,7 +276,7 @@
     "pushPull": 0,
     "rotary": false,
     "time": 14,
-    "basis": "stored_time",
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -285,9 +285,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 14,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 11.9,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_neopan_400",
@@ -295,7 +295,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 6,
+    "time": 4.5,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
   },
@@ -305,9 +305,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 4,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "error": true
   },
   {
     "film": "fuji_neopan_400",
@@ -315,7 +313,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 11,
+    "time": 8,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
   },
@@ -325,9 +323,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 9,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "error": true
   },
   {
     "film": "fuji_neopan_400",
@@ -356,7 +352,7 @@
     "pushPull": 0,
     "rotary": false,
     "time": 15,
-    "basis": "stored_time",
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -365,9 +361,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 15,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 12.75,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_neopan_400",
@@ -386,6 +382,46 @@
     "pushPull": 0,
     "rotary": true,
     "error": true
+  },
+  {
+    "film": "fuji_neopan_400",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 20,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "fuji_neopan_400",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 17,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "fuji_neopan_400",
+    "developer": "ilford_microphen_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 9,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "fuji_neopan_400",
+    "developer": "ilford_microphen_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 7.65,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_neopan_1600",
@@ -543,8 +579,8 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 9,
-    "basis": "stored_time",
+    "time": 10,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -553,9 +589,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 9,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 8.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_neopan_1600",
@@ -563,7 +599,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 5,
+    "time": 3.5,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
   },
@@ -573,9 +609,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 4,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "error": true
   },
   {
     "film": "fuji_neopan_1600",
@@ -593,9 +627,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 7,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "error": true
   },
   {
     "film": "fuji_neopan_1600",
@@ -672,6 +704,26 @@
     "time": 10,
     "basis": "stored_time",
     "hasMethodSchedule": false
+  },
+  {
+    "film": "fuji_neopan_1600",
+    "developer": "ilford_id11_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 15,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "fuji_neopan_1600",
+    "developer": "ilford_id11_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 12.75,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -777,9 +829,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 17,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "error": true
   },
   {
     "film": "kodak_tmax_100",
@@ -787,9 +837,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 17,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "error": true
   },
   {
     "film": "kodak_tmax_100",
@@ -817,8 +865,8 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 6.5,
-    "basis": "stored_time",
+    "time": 8,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -827,9 +875,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 6.5,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 6.8,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -837,8 +885,8 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 9.5,
-    "basis": "stored_time",
+    "time": 11,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -847,9 +895,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 9.5,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 9.35,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -867,9 +915,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 4.5,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "error": true
   },
   {
     "film": "kodak_tmax_100",
@@ -877,7 +923,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 12,
+    "time": 15,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
   },
@@ -887,9 +933,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 10,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "error": true
   },
   {
     "film": "kodak_tmax_100",
@@ -907,9 +951,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 7,
+    "time": 5.95,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -927,9 +971,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 5.5,
+    "time": 4.68,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -947,9 +991,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 9,
+    "time": 7.65,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -967,9 +1011,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 8,
+    "time": 6.8,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -987,9 +1031,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 11,
+    "time": 9.35,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -1007,9 +1051,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 12,
+    "time": 10.2,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_100",
@@ -1027,9 +1071,69 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 13,
+    "time": 11.05,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_100",
+    "developer": "ilford_id11_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 16,
     "basis": "exact_schedule",
     "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_100",
+    "developer": "ilford_id11_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 13.6,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_100",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 19,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_100",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 16.15,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_100",
+    "developer": "ilford_microphen_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 16,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_100",
+    "developer": "ilford_microphen_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 13.6,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_400",
@@ -1137,9 +1241,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 15,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "error": true
   },
   {
     "film": "kodak_tmax_400",
@@ -1147,249 +1249,303 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
+    "error": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "kodak_xtol_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 9.25,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "kodak_xtol_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 9.25,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_id11_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 7,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_id11_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 5.95,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_id11_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 10,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_id11_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 8.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "adox_rodinal_1_25",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 6,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "adox_rodinal_1_25",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "error": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "adox_rodinal_1_50",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 11,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "adox_rodinal_1_50",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "error": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_ddx_1_4",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 8,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_ddx_1_4",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 6.8,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_ilfosol_3_1_9",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 6,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_ilfosol_3_1_9",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 5.1,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_ilfosol_3_1_14",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 10,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_ilfosol_3_1_14",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 8.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_microphen_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 7,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_microphen_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 5.95,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_microphen_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 10,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_microphen_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 8.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_perceptol_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 11,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_perceptol_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 9.35,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_perceptol_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 12,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_perceptol_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 10.2,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_id11_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
     "time": 15,
-    "basis": "stored_time",
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
     "film": "kodak_tmax_400",
-    "developer": "kodak_xtol_1_1",
+    "developer": "ilford_id11_1_3",
     "temperature": 20,
     "pushPull": 0,
-    "rotary": false,
-    "time": 9.25,
+    "rotary": true,
+    "time": 12.75,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_400",
-    "developer": "kodak_xtol_1_1",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 17,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tmax_400",
+    "developer": "ilford_perceptol_1_3",
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 9.25,
+    "time": 14.45,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_400",
-    "developer": "ilford_id11_stock",
+    "developer": "ilford_microphen_1_3",
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 7.5,
-    "basis": "stored_time",
+    "time": 15,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
     "film": "kodak_tmax_400",
-    "developer": "ilford_id11_stock",
+    "developer": "ilford_microphen_1_3",
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 7.5,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_id11_1_1",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 10.25,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_id11_1_1",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 10.25,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "adox_rodinal_1_25",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 5,
+    "time": 12.75,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "adox_rodinal_1_25",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 4,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "adox_rodinal_1_50",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 10,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "adox_rodinal_1_50",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 9,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_ddx_1_4",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 8,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_ddx_1_4",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 8,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_ilfosol_3_1_9",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 6,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_ilfosol_3_1_9",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 6,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_ilfosol_3_1_14",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 10,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_ilfosol_3_1_14",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 10,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_microphen_stock",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 7,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_microphen_stock",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 7,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_microphen_1_1",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 10,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_microphen_1_1",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 10,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_perceptol_stock",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 11,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_perceptol_stock",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 11,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_perceptol_1_1",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": false,
-    "time": 12,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
-  },
-  {
-    "film": "kodak_tmax_400",
-    "developer": "ilford_perceptol_1_1",
-    "temperature": 20,
-    "pushPull": 0,
-    "rotary": true,
-    "time": 12,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": false
   },
   {
     "film": "kodak_tri_x_400",
@@ -1437,9 +1593,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 3.75,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "error": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1447,9 +1601,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 3.75,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "error": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1538,7 +1690,7 @@
     "pushPull": 0,
     "rotary": false,
     "time": 7.5,
-    "basis": "stored_time",
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -1547,9 +1699,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 7.5,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 6.38,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1567,9 +1719,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 8,
+    "time": 6.8,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1587,9 +1739,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 5,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "error": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1597,7 +1747,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 12,
+    "time": 14,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
   },
@@ -1607,9 +1757,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 10,
-    "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "error": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1617,8 +1765,8 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 10.25,
-    "basis": "stored_time",
+    "time": 11,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -1627,9 +1775,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 10.25,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 9.35,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1667,9 +1815,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 7.5,
+    "time": 6.38,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1687,9 +1835,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 12,
+    "time": 10.2,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1707,9 +1855,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 6,
+    "time": 5.1,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1727,9 +1875,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 11,
+    "time": 9.35,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1747,9 +1895,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 10,
+    "time": 8.5,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tri_x_400",
@@ -1767,9 +1915,69 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 12,
+    "time": 10.2,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tri_x_400",
+    "developer": "ilford_id11_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 19,
     "basis": "exact_schedule",
     "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tri_x_400",
+    "developer": "ilford_id11_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 16.15,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tri_x_400",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 15,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tri_x_400",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 12.75,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "kodak_tri_x_400",
+    "developer": "ilford_microphen_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 22,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "kodak_tri_x_400",
+    "developer": "ilford_microphen_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 18.7,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_acros_100",
@@ -1795,9 +2003,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 4.5,
+    "time": 6.75,
     "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "hasMethodSchedule": false
   },
   {
     "film": "fuji_acros_100",
@@ -1805,7 +2013,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "error": true
+    "time": 6.75,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
   },
   {
     "film": "fuji_acros_100",
@@ -2046,7 +2256,7 @@
     "pushPull": 0,
     "rotary": false,
     "time": 5,
-    "basis": "stored_time",
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -2055,9 +2265,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 5,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 4.25,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_acros_100",
@@ -2065,8 +2275,8 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 9.5,
-    "basis": "stored_time",
+    "time": 7,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -2075,9 +2285,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 9.5,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 5.95,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "fuji_acros_100",
@@ -3372,6 +3582,106 @@
     "hasMethodSchedule": true
   },
   {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_d76_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 10.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_d76_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 8.93,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_hc110_a",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 8,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_hc110_a",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 6.8,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_hc110_b",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 14.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_hc110_b",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 12.33,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_xtol_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 7.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_xtol_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 6.38,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_tmax_developer",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 8.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "ilford_delta_3200",
+    "developer": "kodak_tmax_developer",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 7.23,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
     "film": "ilford_hp5_plus",
     "developer": "ilford_id11_stock",
     "temperature": 20,
@@ -3597,8 +3907,8 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 11,
-    "basis": "stored_time",
+    "time": 13,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -3607,9 +3917,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 11,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 11.05,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "ilford_hp5_plus",
@@ -3617,8 +3927,8 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 15,
-    "basis": "stored_time",
+    "time": 18,
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -3627,9 +3937,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 15,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 15.3,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "ilford_hp5_plus",
@@ -3748,6 +4058,66 @@
     "pushPull": 0,
     "rotary": true,
     "time": 19.55,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "ilford_hp5_plus",
+    "developer": "kodak_xtol_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 8.5,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "ilford_hp5_plus",
+    "developer": "kodak_xtol_stock",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 7.23,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "ilford_hp5_plus",
+    "developer": "kodak_xtol_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 12,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "ilford_hp5_plus",
+    "developer": "kodak_xtol_1_1",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 10.2,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
+  },
+  {
+    "film": "ilford_hp5_plus",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": false,
+    "time": 25,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
+  },
+  {
+    "film": "ilford_hp5_plus",
+    "developer": "ilford_perceptol_1_3",
+    "temperature": 20,
+    "pushPull": 0,
+    "rotary": true,
+    "time": 21.25,
     "basis": "exact_schedule",
     "hasMethodSchedule": true
   },
@@ -6965,7 +7335,7 @@
     "rotary": false,
     "time": 4,
     "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "hasMethodSchedule": false
   },
   {
     "film": "fomapan_100",
@@ -6973,7 +7343,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "error": true
+    "time": 4,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
   },
   {
     "film": "fomapan_100",
@@ -7077,9 +7449,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 6,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "error": true
   },
   {
     "film": "fomapan_100",
@@ -7087,9 +7457,7 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 6,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "error": true
   },
   {
     "film": "fomapan_100",
@@ -7385,9 +7753,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": false,
-    "time": 5.5,
+    "time": 6,
     "basis": "exact_schedule",
-    "hasMethodSchedule": true
+    "hasMethodSchedule": false
   },
   {
     "film": "fomapan_400",
@@ -7395,7 +7763,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "error": true
+    "time": 6,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": false
   },
   {
     "film": "fomapan_400",
@@ -7636,7 +8006,7 @@
     "pushPull": 0,
     "rotary": false,
     "time": 14,
-    "basis": "stored_time",
+    "basis": "exact_schedule",
     "hasMethodSchedule": false
   },
   {
@@ -7645,9 +8015,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 14,
-    "basis": "stored_time",
-    "hasMethodSchedule": false
+    "time": 11.9,
+    "basis": "exact_schedule",
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_p3200",
@@ -7725,9 +8095,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 11,
+    "time": 9.35,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_p3200",
@@ -7745,9 +8115,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 12,
+    "time": 10.2,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_p3200",
@@ -7825,9 +8195,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 10,
+    "time": 8.5,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "kodak_tmax_p3200",
@@ -7845,9 +8215,9 @@
     "temperature": 20,
     "pushPull": 0,
     "rotary": true,
-    "time": 15,
+    "time": 12.75,
     "basis": "exact_schedule",
-    "hasMethodSchedule": false
+    "hasMethodSchedule": true
   },
   {
     "film": "cinestill_bwxx",

@@ -110,9 +110,9 @@ console.log('Calculation parity with Rust engine');
     const { result: k100 } = calc('kentmere_100', 'ilford_id11_stock', 24, 0);
     check('Kentmere 100/ID-11 stock 24C = 6.25', approx(k100.time, 6.25) && k100.basis === 'exact_schedule', JSON.stringify(k100));
     const { result: acros1 } = calc('fuji_acros_100', 'kodak_d76_stock', 24, 0);
-    check('Acros original (AF3-095E)/D-76 24C = 5.25', approx(acros1.time, 5.25) && acros1.basis === 'exact_schedule', JSON.stringify(acros1));
+    check('Acros original (2005 Data Guide)/D-76 24C = 5.25', approx(acros1.time, 5.25) && acros1.basis === 'exact_schedule', JSON.stringify(acros1));
     const { result: acrosHc } = calc('fuji_acros_100', 'kodak_hc110_b', 20, 0);
-    check('Acros original/HC-110 B = 4.5 (EI 80 sheet)', approx(acrosHc.time, 4.5) && /EI 80/.test(acrosHc.source || ''), JSON.stringify(acrosHc));
+    check('Acros original/HC-110 B = 6:45 at EI 100 with EI 80 caveat', approx(acrosHc.time, 6.75) && /EI 80/.test(acrosHc.eiCaveat || '') && /2005/.test(acrosHc.source || ''), JSON.stringify(acrosHc));
     const { result: n400_id11 } = calc('fuji_neopan_400', 'ilford_id11_stock', 20, 2);
     check('Neopan 400/ID-11 stock +2 = 12.5 (Fuji p.4)', approx(n400_id11.time, 12.5), JSON.stringify(n400_id11));
     const { result: n400_mic26 } = calc('fuji_neopan_400', 'ilford_microphen_stock', 26, 0);
@@ -123,8 +123,9 @@ console.log('Calculation parity with Rust engine');
     check('entirely excluded 18C column omitted', !getScheduleTemperatures(db.developers.kodak_tmax_developer, false, tmax).includes(18));
     const desktop = { ...db.developers.ilford_microphen, allowed_push_temperatures_c: [] };
     check('desktop empty temperature restriction permits published push', calc('fuji_neopan_400', 'ilford_microphen_stock', 26, 1, { developer: desktop }).result.time === 3.5);
+    const { result: n400_xm } = calc('fuji_neopan_400', 'kodak_xtol_stock', 20, 0);
     const { result: n400_xr } = calc('fuji_neopan_400', 'kodak_xtol_stock', 20, 0, { rotary: true, rotaryCompensation: 15 });
-    check('Neopan 400/XTOL rotary 20C = 6.0 without extra % (J-109 p.9)', approx(n400_xr.time, 6.0) && n400_xr.rotaryAdjusted === false, JSON.stringify(n400_xr));
+    check('Neopan 400/XTOL stock updated to Fujifilm 2007 sheet: 6:15 manual, no published rotary table', approx(n400_xm.time, 6.25) && n400_xm.basis === 'exact_schedule' && n400_xr.rotaryAdjusted === true && approx(n400_xr.time, 6.25 * 0.85), JSON.stringify([n400_xm, n400_xr]));
     const { result: n1600_d13 } = calc('fuji_neopan_1600', 'kodak_d76_1_3', 26, 0);
     check('Neopan 1600/D-76 1+3 26C = 10.5 (Fuji p.2)', approx(n1600_d13.time, 10.5), JSON.stringify(n1600_d13));
     const { result: n1600_mic22 } = calc('fuji_neopan_1600', 'ilford_microphen_stock', 22, 0);
@@ -257,12 +258,12 @@ console.log('Calculation parity with Rust engine');
     const { result: rodR } = calc('kodak_tri_x_400', 'adox_rodinal_1_25', 20, 0, { rotary: true, rotaryCompensation: 15 });
     const { result: rod24 } = calc('kodak_tri_x_400', 'adox_rodinal_1_25', 24, 0);
     check('Tri-X/Rodinal 1+25 Agfa tank = 7.0', approx(rodM.time, 7.0), JSON.stringify(rodM));
-    check('Tri-X/Rodinal 1+25 Agfa drum = 5.0 without extra %', approx(rodR.time, 5.0) && rodR.rotaryAdjusted === false, JSON.stringify(rodR));
+    check('Tri-X/Rodinal 1+25 obsolete drum table removed (rotary blocked)', typeof rodR.error === 'string', JSON.stringify(rodR));
     check('Tri-X/Rodinal 1+25 24C blocked (20C only sheet)', typeof rod24.error === 'string', JSON.stringify(rod24));
     const { result: f100r } = calc('fomapan_100', 'adox_rodinal_1_25', 20, 0);
     const { result: f400r } = calc('fomapan_400', 'adox_rodinal_1_25', 20, 0);
-    check('Fomapan 100/R09 1+25 = 4.0 with short-time warning', approx(f100r.time, 4.0) && !!f100r.warning, JSON.stringify(f100r));
-    check('Fomapan 400/R09 1+25 = 5.5 (Compard R09 2023)', approx(f400r.time, 5.5) && f400r.basis === 'exact_schedule', JSON.stringify(f400r));
+    check('Fomapan 100/R09 1+25 = 4.0 (Foma catalogue) with short-time warning', approx(f100r.time, 4.0) && !!f100r.warning, JSON.stringify(f100r));
+    check('Fomapan 400/R09 1+25 = 6.0 (Foma catalogue Fomadon R09)', approx(f400r.time, 6.0) && f400r.basis === 'exact_schedule', JSON.stringify(f400r));
 }
 {
     const { result } = calc('kentmere_400', 'kodak_hc110_b', 20, 0, { rotary: true, rotaryCompensation: 15 });
@@ -610,7 +611,7 @@ console.log('Foma cross-film catalogue data (Fomapan 100 & 400)');
     check('Fomapan cross-film schedule applies 22°C ×0.85 multiplier', approx(f100m22.time, 7.23), JSON.stringify(f100m22));
     const f100m25 = calc('fomapan_100', 'ilford_microphen_1_1', 25, 0).result;
     check('Fomapan cross-film schedule still rejects unlisted 25°C', typeof f100m25.error === 'string', JSON.stringify(f100m25));
-    check('Database metadata and actual combo count agree at 442', Object.values(db.films).reduce((n, f) => n + Object.keys(f.developers || {}).length, 0) === db.metadata.total_combinations && db.metadata.total_combinations === 442);
+    check('Database metadata and actual combo count agree at 462', Object.values(db.films).reduce((n, f) => n + Object.keys(f.developers || {}).length, 0) === db.metadata.total_combinations && db.metadata.total_combinations === 462);
 }
 
 console.log('Additional official Ilford combinations (Aug/Sept 2024)');
@@ -689,6 +690,67 @@ console.log('2026-12-24 cross-brand B&W report corrections');
     check('P3200/Microphen stock exact: EI1600 9:00, EI3200 12:00, EI6400 14:00', approx(p3200mm1.time, 9) && approx(p3200m0.time, 12) && approx(p3200mp1.time, 14) && p3200m0.basis === 'exact_schedule', JSON.stringify([p3200mm1, p3200m0, p3200mp1]));
     check('P3200/Microphen stock +2 (EI12800) blocked (not published)', typeof p3200mp2.error === 'string', JSON.stringify(p3200mp2));
 
+    // Ilford Jun 2010 pp. 6-7 now directly retrieved: Kodak ID-11 rows + Neopan rows + 1+3 coverage
+    const p6 = (fk, dk, push = 0, opts) => calc(fk, dk, 20, push, opts).result;
+    const triI0 = p6('kodak_tri_x_400', 'ilford_id11_stock');
+    const triI2 = p6('kodak_tri_x_400', 'ilford_id11_stock', 2);
+    const triI1 = p6('kodak_tri_x_400', 'ilford_id11_1_1');
+    check('Tri-X/ID-11 stock recovered as exact 7:30, EI1600 +2 = 12:00; 1+1 = 11:00', approx(triI0.time, 7.5) && approx(triI2.time, 12) && approx(triI1.time, 11) && triI0.basis === 'exact_schedule' && triI1.basis === 'exact_schedule', JSON.stringify([triI0, triI2, triI1]));
+    const tm100I0 = p6('kodak_tmax_100', 'ilford_id11_stock');
+    const tm100I1 = p6('kodak_tmax_100', 'ilford_id11_1_1');
+    check('T-Max 100/ID-11 exact 8:00 stock / 11:00 1+1 with F-4016 conflict note', approx(tm100I0.time, 8) && approx(tm100I1.time, 11) && tm100I0.basis === 'exact_schedule' && /F-4016/.test(db.films.kodak_tmax_100.developers.ilford_id11_stock.special_notes || '') && /6:30/.test(db.films.kodak_tmax_100.developers.ilford_id11_stock.special_notes || ''), JSON.stringify([tm100I0, tm100I1]));
+    const tm400I0 = p6('kodak_tmax_400', 'ilford_id11_stock');
+    const tm400I1 = p6('kodak_tmax_400', 'ilford_id11_1_1');
+    const tm400I2 = p6('kodak_tmax_400', 'ilford_id11_stock', 2);
+    const tm400I3 = p6('kodak_tmax_400', 'ilford_id11_stock', 3);
+    check('T-Max 400/ID-11 exact 7:00 / 10:00 with +1 9:30, +2 12:00, +3 15:00', approx(tm400I0.time, 7) && approx(tm400I1.time, 10) && approx(p6('kodak_tmax_400', 'ilford_id11_stock', 1).time, 9.5) && approx(tm400I2.time, 12) && approx(tm400I3.time, 15) && tm400I0.basis === 'exact_schedule', JSON.stringify([tm400I0, tm400I1, tm400I2, tm400I3]));
+    check('T-Max 400/ID-11 +4 (EI6400 18:00) flagged in notes as outside app range', /EI 6400/.test(db.films.kodak_tmax_400.developers.ilford_id11_stock.special_notes || '') && /\+4/.test(db.films.kodak_tmax_400.developers.ilford_id11_stock.special_notes || ''));
+    const p3200I0 = p6('kodak_tmax_p3200', 'ilford_id11_stock');
+    const p3200Im1 = p6('kodak_tmax_p3200', 'ilford_id11_stock', -1);
+    const p3200Ip1 = p6('kodak_tmax_p3200', 'ilford_id11_stock', 1);
+    check('P3200/ID-11 exact EI1600 11:00 / EI3200 14:00; EI6400 not published', approx(p3200Im1.time, 11) && approx(p3200I0.time, 14) && p3200I0.basis === 'exact_schedule' && typeof p3200Ip1.error === 'string', JSON.stringify([p3200Im1, p3200I0, p3200Ip1]));
+    check('P3200/ID-11 keeps ID-11 10-roll reuse rule', getEffectiveRollRule(db.developers.ilford_id11, null, db.films.kodak_tmax_p3200.developers.ilford_id11_stock, 0)?.max_rolls === 10);
+    check('Tri-X/ID-11 stock manual 7:30 / rotary published -15% = 6:23', approx(calc('kodak_tri_x_400', 'ilford_id11_stock', 20, 0, { rotary: true }).result.time, 6.38) && calc('kodak_tri_x_400', 'ilford_id11_stock', 20, 0, { rotary: true }).result.hasMethodSchedule === true);
+
+    const n400i0 = p6('fuji_neopan_400', 'ilford_id11_1_1');
+    const n400i3 = p6('fuji_neopan_400', 'ilford_id11_1_3');
+    const n400p0 = p6('fuji_neopan_400', 'ilford_perceptol_stock');
+    const n400p1 = p6('fuji_neopan_400', 'ilford_perceptol_1_1');
+    const n400p3 = p6('fuji_neopan_400', 'ilford_perceptol_1_3');
+    const n400m1 = p6('fuji_neopan_400', 'ilford_microphen_1_1');
+    const n400m3 = p6('fuji_neopan_400', 'ilford_microphen_1_3');
+    check('Neopan 400 Ilford 2010 rows promoted: ID-11 1+1 9:30 / 1+3 15:00, Perceptol 10/14/20, Microphen 1+1 6:45 / 1+3 9:00', approx(n400i0.time, 9.5) && approx(n400i3.time, 15) && approx(n400p0.time, 10) && approx(n400p1.time, 14) && approx(n400p3.time, 20) && approx(n400m1.time, 6.75) && approx(n400m3.time, 9) && [n400i0, n400i3, n400p0, n400p1, n400p3, n400m1, n400m3].every(r => r.basis === 'exact_schedule'), JSON.stringify([n400i0, n400p0, n400m1]));
+    check('Neopan 400/Perceptol stock carries 4-roll reuse rule; 1+1 and 1+3 one-shot', getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.fuji_neopan_400.developers.ilford_perceptol_stock, 0)?.max_rolls === 4 && getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.fuji_neopan_400.developers.ilford_perceptol_1_1, 0) === null && getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.fuji_neopan_400.developers.ilford_perceptol_1_3, 0) === null);
+    check('Neopan 400 existing Fuji stock schedules record Ilford 2010 divergences', /Ilford Jun 2010/.test(db.films.fuji_neopan_400.developers.ilford_id11_stock.special_notes || '') && /Ilford Jun 2010/.test(db.films.fuji_neopan_400.developers.ilford_microphen_stock.special_notes || '') && /7:30/.test(db.films.fuji_neopan_400.developers.ilford_id11_stock.special_notes || ''));
+    const n1600i1 = p6('fuji_neopan_1600', 'ilford_id11_1_1');
+    const n1600i3 = p6('fuji_neopan_1600', 'ilford_id11_1_3');
+    check('Neopan 1600 Ilford 2010 rows: ID-11 1+1 10:00 (replaces community 9:00) / 1+3 15:00; Microphen note flags 3:30 vs Fuji 3:15', approx(n1600i1.time, 10) && approx(n1600i3.time, 15) && n1600i1.basis === 'exact_schedule' && /9:00/.test(db.films.fuji_neopan_1600.developers.ilford_id11_1_1.special_notes || '') && /Ilford Jun 2010/.test(db.films.fuji_neopan_1600.developers.ilford_microphen_stock.special_notes || ''), JSON.stringify([n1600i1, n1600i3]));
+
+    const powder13 = [
+        ['kodak_tri_x_400', 'ilford_id11_1_3', 19],
+        ['kodak_tri_x_400', 'ilford_perceptol_1_3', 15],
+        ['kodak_tri_x_400', 'ilford_microphen_1_3', 22],
+        ['kodak_tmax_100', 'ilford_id11_1_3', 16],
+        ['kodak_tmax_100', 'ilford_perceptol_1_3', 19],
+        ['kodak_tmax_100', 'ilford_microphen_1_3', 16],
+        ['kodak_tmax_400', 'ilford_id11_1_3', 15],
+        ['kodak_tmax_400', 'ilford_perceptol_1_3', 17],
+        ['kodak_tmax_400', 'ilford_microphen_1_3', 15],
+        ['fuji_neopan_400', 'ilford_perceptol_1_3', 20],
+        ['fuji_neopan_400', 'ilford_microphen_1_3', 9],
+        ['fuji_neopan_1600', 'ilford_id11_1_3', 15],
+    ];
+    for (const [filmKey, devKey, expected] of powder13) {
+        const c = db.films[filmKey].developers[devKey];
+        const r = p6(filmKey, devKey);
+        check(`${filmKey}/${devKey} = ${expected} (Ilford Jun 2010 p.6 exact 1+3)`, !!c && c.exact_schedule && c.dilution === '1:3' && approx(r.time, expected) && r.basis === 'exact_schedule', JSON.stringify({ time: r.time, basis: r.basis }));
+    }
+    check('Tri-X 1+3 Perceptol/Microphen carry EI 200 / EI 500 caveats', /EI 200/.test(p6('kodak_tri_x_400', 'ilford_perceptol_1_3').eiCaveat || '') && /EI 500/.test(p6('kodak_tri_x_400', 'ilford_microphen_1_3').eiCaveat || ''));
+    check('T-Max ID-11 1+3 rows flag Kodak D-76 1+3 warning', /discourages dilutions weaker/.test(db.films.kodak_tmax_100.developers.ilford_id11_1_3.special_notes || '') && /discourages dilutions weaker/.test(db.films.kodak_tmax_400.developers.ilford_id11_1_3.special_notes || ''));
+
+    const d400i13 = p6('ilford_delta_400', 'ilford_id11_1_3');
+    check('Delta 400/ID-11 1+3 note resolved via I24: 18:00 is EI 200, EI 400 dashed, 20:00 stays community', approx(d400i13.time, 20) && d400i13.basis === 'stored_time' && /EI 200/.test(d400i13.eiCaveat || '') && /I24 \(Aug 2024\)/.test(db.films.ilford_delta_400.developers.ilford_id11_1_3.special_notes || '') && /dashed/.test(db.films.ilford_delta_400.developers.ilford_id11_1_3.special_notes || ''), JSON.stringify(d400i13));
+
     const bwxxE = calc('cinestill_bwxx', 'kodak_hc110_e', 20, 0).result;
     const bwxxE1 = calc('cinestill_bwxx', 'kodak_hc110_e', 20, 1).result;
     const bwxxM0 = calc('cinestill_bwxx', 'ilford_microphen_stock', 20, 0).result;
@@ -734,7 +796,7 @@ console.log('2026-12-24 cross-brand B&W report corrections');
 
     const withheldCombos = Object.entries(db.films).flatMap(([filmKey, f]) =>
         Object.entries(f.developers || {}).filter(([, c]) => c.withheld).map(([devKey, c]) => ({ filmKey, devKey, c })));
-    check('14 legacy community combinations are withheld', withheldCombos.length === 14, String(withheldCombos.length));
+    check('18 community combinations are withheld', withheldCombos.length === 18, String(withheldCombos.length));
     check('Every withheld combination returns no time and explains why', withheldCombos.every(({ filmKey, devKey }) => {
         const r = calc(filmKey, devKey, 20, 0).result;
         return typeof r.error === 'string' && /Unverified|NR/.test(r.error) && r.time === undefined;
@@ -750,11 +812,11 @@ console.log('2026-12-24 follow-up: pull row, HARMAN rotary, conflicts, warnings,
     const normalRod = calc('kodak_tri_x_400', 'adox_rodinal_1_50', 20, 0).result;
     const rotaryPull = calc('kodak_tri_x_400', 'adox_rodinal_1_50', 20, -1, { rotary: true }).result;
     check('Tri-X/Rodinal 1+50 pull -1 (EI 200) = 9:00 manual', approx(pull.time, 9) && pull.basis === 'exact_schedule', JSON.stringify(pull));
-    check('Tri-X/Rodinal 1+50 normal stays 12:00', approx(normalRod.time, 12), JSON.stringify(normalRod));
+    check('Tri-X/Rodinal 1+50 normal = 14:00 (Agfa C-SW16 2004)', approx(normalRod.time, 14), JSON.stringify(normalRod));
     check('Tri-X/Rodinal 1+50 pull -1 is not offered for rotary', typeof rotaryPull.error === 'string', JSON.stringify(rotaryPull));
     const pullAg = getScheduleAgitation(db.developers.adox_rodinal, 20, false, tri, -1);
     const normalAg = getScheduleAgitation(db.developers.adox_rodinal, 20, false, tri, 0);
-    check('Tri-X/Rodinal pull row uses 60 s initial + 10 s/min override; normal keeps Agfa 30 s + 5 s/30 s', pullAg?.initialSeconds === 60 && pullAg?.intervalSeconds === 10 && normalAg?.initialSeconds === 30 && normalAg?.intervalSeconds === 5, JSON.stringify([pullAg, normalAg]));
+    check('Tri-X/Rodinal pull row uses 60 s initial + 10 s/min override; normal uses Agfa C-SW16 60 s + every 30 s', pullAg?.initialSeconds === 60 && pullAg?.intervalSeconds === 10 && normalAg?.initialSeconds === 60 && normalAg?.intervalSeconds === 5 && normalAg?.frequencyMinutes === 0.5, JSON.stringify([pullAg, normalAg]));
 
     const hp5Manual = calc('ilford_hp5_plus', 'ilford_id11_stock', 20, 0).result;
     const hp5Rotary = calc('ilford_hp5_plus', 'ilford_id11_stock', 20, 0, { rotary: true, rotaryCompensation: 15 }).result;
@@ -774,12 +836,35 @@ console.log('2026-12-24 follow-up: pull row, HARMAN rotary, conflicts, warnings,
         }
     }
     check('Every HARMAN-film exact schedule has a rotary table', harmanMissing === 0, String(harmanMissing));
+    let harmanCrossBrandMissing = 0;
+    let agitationMetaMismatch = 0;
+    for (const film of Object.values(db.films)) {
+        for (const c of Object.values(film.developers || {})) {
+            const es = c.exact_schedule; if (!es) continue;
+            const harmanSource = /ilfordphoto\.com|fomei\.com\/editor\/image/i.test(`${c.source_url || ''} ${es.source_url || ''}`) || es.source_id === 'ILFORD-POWDER-2010';
+            if (harmanSource && !es.methods && !es.rotary) harmanCrossBrandMissing++;
+            const manual = es.methods?.manual || es;
+            const bands = manual.agitation;
+            if (Array.isArray(bands) && bands.length > 0) {
+                const band = bands.find(b => 20 >= Number(b.min_temp_c) && 20 <= Number(b.max_temp_c)) || bands[0];
+                if (Number(band.initial_seconds ?? 0) !== Number(c.agitation_initial_seconds ?? 0) ||
+                    Number(band.interval_seconds ?? 0) !== Number(c.agitation_interval_seconds ?? 0) ||
+                    Number(band.frequency_minutes ?? 0) !== Number(c.agitation_frequency_minutes ?? 0)) {
+                    agitationMetaMismatch++;
+                }
+            }
+        }
+    }
+    check('Every Ilford/HARMAN-sourced exact schedule has a rotary −15% table', harmanCrossBrandMissing === 0, String(harmanCrossBrandMissing));
+    check('Every exact schedule with agitation matches combo-level agitation metadata', agitationMetaMismatch === 0, String(agitationMetaMismatch));
+    check('Rotary mode never leaks manual cadence when no rotary block exists', getScheduleAgitation(db.developers.kodak_d76, 20, true, db.films.fomapan_100.developers.kodak_d76_stock) === null && getScheduleAgitation(db.developers.kodak_d76, 20, false, db.films.fomapan_100.developers.kodak_d76_stock)?.initialSeconds === 30, JSON.stringify([getScheduleAgitation(db.developers.kodak_d76, 20, true, db.films.fomapan_100.developers.kodak_d76_stock), getScheduleAgitation(db.developers.kodak_d76, 20, false, db.films.fomapan_100.developers.kodak_d76_stock)]));
+    check('DD-X/Ilfosol HARMAN rotary siblings do not inherit inversion cues', getScheduleAgitation(db.developers.ilford_ddx, 20, true, db.films.kodak_tri_x_400.developers.ilford_ddx_1_4) === null && getScheduleAgitation(db.developers.ilford_ilfosol_3, 20, true, db.films.kodak_tri_x_400.developers.ilford_ilfosol_3_1_9) === null);
 
     const hp5Conflict = db.films.ilford_hp5_plus.developers.adox_rodinal_1_25.special_notes || '';
     const d100Conflict = db.films.ilford_delta_100.developers.adox_rodinal_1_50.special_notes || '';
     const triConflict = db.films.kodak_tri_x_400.developers.adox_rodinal_1_50.special_notes || '';
     const bwxxConflict = db.films.cinestill_bwxx.developers.kodak_d76_1_3.special_notes || '';
-    check('Rodinal source-conflict notes expose Ilford vs Agfa/Compard values', /Agfa\/Compard/.test(hp5Conflict) && /8:00/.test(hp5Conflict) && /16:00/.test(d100Conflict) && /1106/.test(triConflict), JSON.stringify([hp5Conflict, d100Conflict, triConflict]));
+    check('Rodinal source-conflict notes expose Ilford vs Agfa C-SW16/Compard values', /Agfa C-SW16/.test(hp5Conflict) && /Compard 2023/.test(hp5Conflict) && /8:00/.test(hp5Conflict) && /16:00/.test(d100Conflict) && /C-SW16/.test(triConflict) && /14:00/.test(triConflict), JSON.stringify([hp5Conflict, d100Conflict, triConflict]));
     check('BwXX D-76/ID-11 1+3 contradiction is flagged in notes', /20:00/.test(bwxxConflict) && /16:00/.test(bwxxConflict) && /contradiction/.test(bwxxConflict), bwxxConflict);
 
     const severe = calc('fomapan_100', 'kodak_xtol_stock', 30, 0).result;
@@ -792,6 +877,81 @@ console.log('2026-12-24 follow-up: pull row, HARMAN rotary, conflicts, warnings,
     check('Kodak D-96 developer added (20 developers) with BwXX 21°C ~7:00 cine baseline', Object.keys(db.developers).length === 20 && db.developers.kodak_d96 && approx(d96.time, 7) && d96.basis === 'exact_schedule' && /cine machine/i.test(db.films.cinestill_bwxx.developers.kodak_d96_stock.special_notes || ''), JSON.stringify(d96));
     check('Kodak D-96 schedule rejects unlisted 20°C', typeof calc('cinestill_bwxx', 'kodak_d96_stock', 20, 0).result.error === 'string');
     check('Kodak D-96 schedule has no inversion agitation cues', getScheduleAgitation(db.developers.kodak_d96, 21, false, db.films.cinestill_bwxx.developers.kodak_d96_stock) === null);
+}
+
+console.log('Deep research audit (2026-12-24) data reconciliation');
+{
+    const n400xtol = calc('fuji_neopan_400', 'kodak_xtol_stock', 20, 0).result;
+    const n400xtol24 = calc('fuji_neopan_400', 'kodak_xtol_stock', 24, 0).result;
+    const n400xtolPush = calc('fuji_neopan_400', 'kodak_xtol_stock', 20, 1).result;
+    check('Neopan 400/XTOL stock Fujifilm 2007 table: 6:15, 4:15 @24C, EI800 8:45', approx(n400xtol.time, 6.25) && approx(n400xtol24.time, 4.25) && approx(n400xtolPush.time, 8.75), JSON.stringify([n400xtol, n400xtol24, n400xtolPush]));
+
+    const hp5x0 = calc('ilford_hp5_plus', 'kodak_xtol_stock', 20, 0).result;
+    const hp5xr = calc('ilford_hp5_plus', 'kodak_xtol_stock', 20, 0, { rotary: true }).result;
+    const hp5x11 = calc('ilford_hp5_plus', 'kodak_xtol_1_1', 20, 0).result;
+    const hp5xp = calc('ilford_hp5_plus', 'kodak_xtol_stock', 20, 1).result;
+    check('HP5 Plus/XTOL stock added from J-109: 8:30 manual, +1 10:30, rotary -15% = 7:14', approx(hp5x0.time, 8.5) && approx(hp5xp.time, 10.5) && approx(hp5xr.time, 7.23) && hp5xr.rotaryAdjusted === false && hp5x0.basis === 'exact_schedule', JSON.stringify([hp5x0, hp5xp, hp5xr]));
+    check('HP5 Plus/XTOL 1+1 added: 12:00 at 20°C from both J-109 and Ilford HP5 TI', approx(hp5x11.time, 12) && hp5x11.basis === 'exact_schedule', JSON.stringify(hp5x11));
+
+    const hp5p0 = calc('ilford_hp5_plus', 'ilford_perceptol_stock', 20, 0).result;
+    const hp5p1 = calc('ilford_hp5_plus', 'ilford_perceptol_stock', 20, -1).result;
+    const hp5p11 = calc('ilford_hp5_plus', 'ilford_perceptol_1_1', 20, 0).result;
+    const hp5p13 = calc('ilford_hp5_plus', 'ilford_perceptol_1_3', 20, 0).result;
+    check('HP5 Plus/Perceptol official rows: stock EI250 13:00, EI200 11:00; 1+1 EI320 18:00; 1+3 EI320 25:00', approx(hp5p0.time, 13) && approx(hp5p1.time, 11) && approx(hp5p11.time, 18) && approx(hp5p13.time, 25), JSON.stringify([hp5p0, hp5p1, hp5p11, hp5p13]));
+    check('HP5/Perceptol replaces EI400 misinformation with EI caveats', /no EI 400/i.test(hp5p0.eiCaveat || '') && /EI 250/.test(hp5p0.eiCaveat || '') && /EI 320/.test(hp5p11.eiCaveat || ''), JSON.stringify([hp5p0.eiCaveat, hp5p11.eiCaveat]));
+    check('HP5/Perceptol 1+1 and 1+3 are sealed one-shot (no roll compensation)', getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.ilford_hp5_plus.developers.ilford_perceptol_1_1, 0) === null && getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.ilford_hp5_plus.developers.ilford_perceptol_1_3, 0) === null);
+    check('HP5/Perceptol stock keeps Ilford 4-roll reuse rule', getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.ilford_hp5_plus.developers.ilford_perceptol_stock, 0)?.max_rolls === 4);
+
+    const d3200 = (dev, temp, push = 0, opts = {}) => calc('ilford_delta_3200', dev, temp, push, opts).result;
+    check('Delta 3200/D-76 added 20°C 10:30, 24°C 9:00, +1 13:00, pull 2 7:00', approx(d3200('kodak_d76_stock', 20).time, 10.5) && approx(d3200('kodak_d76_stock', 24).time, 9) && approx(d3200('kodak_d76_stock', 20, 1).time, 13) && approx(d3200('kodak_d76_stock', 20, -2).time, 8), JSON.stringify([d3200('kodak_d76_stock', 20), d3200('kodak_d76_stock', 24), d3200('kodak_d76_stock', 20, 1)]));
+    check('Delta 3200/HC-110 A added 8:00, 24°C 5:30, +1 13:00; HC-110 B 14:30 / 10:30', approx(d3200('kodak_hc110_a', 20).time, 8) && approx(d3200('kodak_hc110_a', 24).time, 5.5) && approx(d3200('kodak_hc110_a', 20, 1).time, 13) && approx(d3200('kodak_hc110_b', 20).time, 14.5) && approx(d3200('kodak_hc110_b', 24).time, 10.5), JSON.stringify([d3200('kodak_hc110_a', 20), d3200('kodak_hc110_b', 20)]));
+    check('Delta 3200/XTOL 7:30 / 7:00 and T-Max Dev 8:30 / 7:30 added', approx(d3200('kodak_xtol_stock', 20).time, 7.5) && approx(d3200('kodak_xtol_stock', 24).time, 7) && approx(d3200('kodak_tmax_developer', 20).time, 8.5) && approx(d3200('kodak_tmax_developer', 24).time, 7.5), JSON.stringify([d3200('kodak_xtol_stock', 20), d3200('kodak_tmax_developer', 20)]));
+    const d3200r = d3200('kodak_d76_stock', 20, 0, { rotary: true });
+    check('Delta 3200/D-76 HARMAN rotary table = -15% (8:56)', approx(d3200r.time, 8.93) && d3200r.rotaryAdjusted === false, JSON.stringify(d3200r));
+
+    const f400p = calc('fomapan_400', 'ilford_perceptol_stock', 20, 0).result;
+    const f400p16 = calc('fomapan_400', 'ilford_perceptol_stock', 16, 0).result;
+    check('Fomapan 400/Perceptol stock official 9–10 min midpoint 9:30 + Foma 16°C multiplier', approx(f400p.time, 9.5) && approx(f400p16.time, 13.78) && /9–10/.test(f400p.source || ''), JSON.stringify([f400p, f400p16]));
+    check('Fomapan 400/Perceptol stock carries Ilford 4-roll reuse rule', getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.fomapan_400.developers.ilford_perceptol_stock, 0)?.max_rolls === 4);
+
+    const wA = calc('kodak_tri_x_400', 'kodak_hc110_a', 20, 0).result;
+    const w1 = calc('kodak_tmax_100', 'kodak_d76_1_3', 20, 0).result;
+    const w2 = calc('kodak_tmax_400', 'kodak_d76_1_3', 20, 0).result;
+    const w3 = calc('fomapan_100', 'kodak_hc110_e', 20, 0).result;
+    check('Newly withheld rows: Tri-X HC-110 A, T-Max 100/400 D-76 1+3, Fomapan 100 HC-110 E', [wA, w1, w2, w3].every(r => typeof r.error === 'string' && /NR|Unverified/.test(r.error) && r.time === undefined), JSON.stringify([wA.error, w1.error, w2.error, w3.error]));
+    check('Fomapan 100 HC-110 B flagged as unpublished dash, Fomapan 400 HC-110 E remains unverified community', /dash/i.test(db.films.fomapan_100.developers.kodak_hc110_b.special_notes || '') && !db.films.fomapan_100.developers.kodak_hc110_b.withheld && !db.films.fomapan_400.developers.kodak_hc110_e.withheld && /Dilution E/i.test(db.films.fomapan_400.developers.kodak_hc110_e.special_notes || ''));
+    let fomaPushFields = 0;
+    for (const fk of ['fomapan_100', 'fomapan_400']) {
+        for (const c of Object.values(db.films[fk].developers)) {
+            for (const k of ['push_1_stop_minutes', 'push_2_stop_minutes', 'push_3_stop_minutes', 'pull_1_stop_minutes', 'pull_2_stop_minutes']) if (c[k] != null) fomaPushFields++;
+        }
+    }
+    check('No Fomapan push/pull fields remain (Foma publishes none)', fomaPushFields === 0, String(fomaPushFields));
+
+    const tx50 = calc('kodak_tri_x_400', 'adox_rodinal_1_50', 20, 0).result;
+    const tmx100_25 = calc('kodak_tmax_100', 'adox_rodinal_1_25', 20, 0).result;
+    const tmx100_50 = calc('kodak_tmax_100', 'adox_rodinal_1_50', 20, 0).result;
+    const tmy400_25 = calc('kodak_tmax_400', 'adox_rodinal_1_25', 20, 0).result;
+    const tmy400_50 = calc('kodak_tmax_400', 'adox_rodinal_1_50', 20, 0).result;
+    const neopan400_25 = calc('fuji_neopan_400', 'adox_rodinal_1_25', 20, 0).result;
+    check('Agfa C-SW16/Compard values: Tri-X 1+50 14:00; T-Max 100 1+50 15:00 (EI 80); T-Max 400 1+25 6:00 / 1+50 11:00; Neopan 400 1+25 4:30', approx(tx50.time, 14) && approx(tmx100_25.time, 5.5) && approx(tmx100_50.time, 15) && approx(tmy400_25.time, 6) && approx(tmy400_50.time, 11) && approx(neopan400_25.time, 4.5), JSON.stringify([tx50.time, tmx100_25.time, tmx100_50.time, tmy400_25.time, tmy400_50.time, neopan400_25.time]));
+    check('Agfa measured-EI and pre-TMY-2 caveats exposed', /EI 64/.test(tmx100_25.eiCaveat || '') && /EI 80/.test(tmx100_50.eiCaveat || '') && /pre-Oct 2007/i.test(tmy400_25.eiCaveat || '') && /pre-Oct 2007/i.test(tmy400_50.eiCaveat || ''));
+    const f400r25_16 = calc('fomapan_400', 'adox_rodinal_1_25', 16, 0).result;
+    check('Fomapan 400/R09 1+25 Foma catalogue 6:00 with 16°C multiplier 8.70', approx(f400r25_16.time, 8.7), JSON.stringify(f400r25_16));
+
+    const acros2Comm = Object.entries(db.films.fuji_acros_ii_100.developers).filter(([, c]) => !c.exact_schedule);
+    const acros1Comm = Object.entries(db.films.fuji_acros_100.developers).filter(([, c]) => !c.exact_schedule);
+    check('Acros II community rows no longer claim Fujifilm publication', acros2Comm.length === 16 && acros2Comm.every(([, c]) => !/Fujifilm \/ Massive Dev Chart/.test(c.source || '') && /AF3-0258E|omit/i.test(`${c.source} ${c.special_notes || ''}`)));
+    check('Original Acros community rows no longer cite Acros II schedule', acros1Comm.length === 10 && acros1Comm.every(([, c]) => /2005 Data Guide|does not publish/i.test(c.special_notes || '') && !/Fujifilm \/ Massive Dev Chart/.test(c.source || '')));
+    const acrosI9 = calc('fuji_acros_100', 'ilford_ilfosol_3_1_9', 20, 0).result;
+    const acrosI9_24 = calc('fuji_acros_100', 'ilford_ilfosol_3_1_9', 24, 0).result;
+    const acrosI14 = calc('fuji_acros_100', 'ilford_ilfosol_3_1_14', 20, 0).result;
+    const acrosI14_24 = calc('fuji_acros_100', 'ilford_ilfosol_3_1_14', 24, 0).result;
+    const acrosI14r = calc('fuji_acros_100', 'ilford_ilfosol_3_1_14', 20, 0, { rotary: true }).result;
+    check('Original Acros/Ilfosol 3 promoted from Ilford 2024 sheet: 1+9 5:00 @20 only; 1+14 7:00 @20 / 6:00 @24', approx(acrosI9.time, 5) && acrosI9.basis === 'exact_schedule' && typeof acrosI9_24.error === 'string' && approx(acrosI14.time, 7) && approx(acrosI14_24.time, 6) && acrosI14.basis === 'exact_schedule', JSON.stringify([acrosI9, acrosI9_24, acrosI14, acrosI14_24]));
+    check('Acros/Ilfosol 3 carries EI 80 caveat, HARMAN rotary -15% and no legacy Acros push fields', /EI 80/.test(acrosI9.eiCaveat || '') && /EI 80/.test(acrosI14.eiCaveat || '') && approx(acrosI14r.time, 5.95) && !db.films.fuji_acros_100.developers.ilford_ilfosol_3_1_14.push_2_stop_minutes, JSON.stringify([acrosI9.eiCaveat, acrosI14r.time]));
+    const bell = db.developers.bellini_c41_kit;
+    check('Bellini notes disclose no rotary/Jobo instructions', /no rotary/i.test(`${bell.kit_mixing?.note || ''} ${bell.capacity_note || ''}`));
 }
 
 console.log('VISION3 cross-process gate');

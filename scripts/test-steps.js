@@ -26,6 +26,8 @@ const bwSteps = buildPresetSteps({ type: 'black_white' }, bwCombo, 7.5);
 check('single developer step', bwSteps.length === 1, JSON.stringify(bwSteps.map(s => s.name)));
 check('developer time applied', bwSteps[0].time_minutes === 7.5);
 check('developer temp 20C', bwSteps[0].temperature_c === 20);
+const bwRotarySteps = buildPresetSteps({ type: 'black_white' }, bwCombo, 7.5, true);
+check('rotary B&W preset omits inversion agitation', bwRotarySteps.length === 1 && !bwRotarySteps[0].agitation);
 
 console.log('C-41 preset');
 const c41Steps = buildPresetSteps({ type: 'color_negative' }, c41Combo, 3.25);
@@ -154,6 +156,12 @@ console.log('Verified multi-bath kit sequences');
     const fomaFull = buildKitProcessSteps(db.films.fomapan_100, db.developers.kodak_d76, db.films.fomapan_100.developers.kodak_d76_stock, 6.5, { temperature: 20, includeBwBaths: true });
     check('Foma B&W full sequence uses 10s stop and 3 min rapid fix', fomaFull.length === 5 && approx(fomaFull[1].time_minutes, 0.17) && fomaFull[2].time_minutes === 3.0, JSON.stringify(fomaFull));
     check('Ilford full sequence fixer uses the top of the published 2–5 min range', ilfordFull[2].time_minutes === 5 && /2–5 min/.test(ilfordFull[2].note || ''), JSON.stringify(ilfordFull[2]));
+    const ilfordFixerCues = buildAgitationCues(ilfordFull[2]);
+    check('Ilford fixer exposes 4 inversions first 10s of each minute', ilfordFull[2].agitation?.repeatInversions === 4 && ilfordFull[2].agitation?.frequencyMinutes === 1 && ilfordFixerCues[0]?.durationSeconds === 10 && ilfordFixerCues[1]?.startSeconds === 60, JSON.stringify(ilfordFixerCues.slice(0, 3)));
+    const kodakFixerCues = buildAgitationCues(kodakFull[2]);
+    check('Kodak fixer exposes 30s initial + 5s/30s cues', kodakFull[2].agitation?.frequencyMinutes === 0.5 && kodakFixerCues[0]?.durationSeconds === 30 && kodakFixerCues[1]?.startSeconds === 30 && kodakFixerCues[1]?.durationSeconds === 5, JSON.stringify(kodakFixerCues.slice(0, 3)));
+    const ilfordFullRotary = buildKitProcessSteps(db.films.ilford_hp5_plus, db.developers.ilford_id11, db.films.ilford_hp5_plus.developers.ilford_id11_stock, 7.5, { temperature: 20, includeBwBaths: true, rotary: true });
+    check('rotary B&W full sequence has no inversion agitation cues', ilfordFullRotary.length === 5 && ilfordFullRotary.every(step => !step.agitation));
 
     const flexDev = db.developers.kodak_flexicolor_c41;
     const portra = db.films.kodak_portra_400;

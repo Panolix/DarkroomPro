@@ -44,19 +44,20 @@ function timed(name, kind, minutes, temperature) {
     };
 }
 
-function buildPresetSteps(film, combo, developerMinutes) {
+function buildPresetSteps(film, combo, developerMinutes, rotary = false) {
     if (!film || !combo) return [];
+    const agitationCombo = rotary ? null : combo;
 
     if (film.type === 'black_white') {
-        return [withAgitation(timed('Developer', 'developer', developerMinutes, combo.temperature_c || 20), combo)];
+        return [withAgitation(timed('Developer', 'developer', developerMinutes, combo.temperature_c || 20), agitationCombo)];
     }
 
     if (film.type === 'color_negative') {
-        return [withAgitation(timed('Developer', 'developer', developerMinutes, combo.developer_temp_c != null ? combo.developer_temp_c : 37.8), combo)];
+        return [withAgitation(timed('Developer', 'developer', developerMinutes, combo.developer_temp_c != null ? combo.developer_temp_c : 37.8), agitationCombo)];
     }
 
     if (film.type === 'slide') {
-        return [withAgitation(timed('First Developer', 'developer', developerMinutes, combo.first_dev_temp_c != null ? combo.first_dev_temp_c : 37.8), combo)];
+        return [withAgitation(timed('First Developer', 'developer', developerMinutes, combo.first_dev_temp_c != null ? combo.first_dev_temp_c : 37.8), agitationCombo)];
     }
 
     return [];
@@ -144,7 +145,7 @@ const BW_BATH_PROFILES = {
         preRinseNote: 'Ilford/HARMAN: pre-rinse not recommended (may cause uneven processing).',
         steps: [
             { name: 'Stop Bath (Ilfostop 1+19)', kind: 'stop', time_minutes: 0.5, note: '10–30 s per sheet (15 rolls/L unreplenished).' },
-            { name: 'Rapid Fixer (1+4)', kind: 'fixer', time_minutes: 5.0, note: 'Ilford Rapid Fixer/Hypam sheet: 2–5 min at 20°C depending on film (timer set to the 5:00 top of the range), or fix for 2× the clearing time; 24 × 135-36/L. Agitate 4 inversions in the first 10 s, repeated in the first 10 s of each minute.' },
+            { name: 'Rapid Fixer (1+4)', kind: 'fixer', time_minutes: 5.0, note: 'Ilford Rapid Fixer/Hypam sheet: 2–5 min at 20°C depending on film (timer set to the 5:00 top of the range), or fix for 2× the clearing time; 24 × 135-36/L. Agitate 4 inversions in the first 10 s, repeated in the first 10 s of each minute.', agitation: { initialSeconds: 10, intervalSeconds: 10, frequencyMinutes: 1, repeatInversions: 4 } },
             { name: 'Wash', kind: 'wash', time_minutes: 5.0, note: '5–10 min running water, OR Ilford water-saver: fill, 5 inv → dump → 10 inv → dump → 20 inv.' },
             { name: 'Final Rinse (Ilfotol 1+200)', kind: 'stabilizer', time_minutes: 0.5, note: 'Wetting agent rinse (within ±5°C); remove excess and hang to dry.' },
         ],
@@ -153,7 +154,7 @@ const BW_BATH_PROFILES = {
         preRinseNote: null,
         steps: [
             { name: 'Stop Bath', kind: 'stop', time_minutes: 0.5, note: '30 s at 18–24°C with continuous agitation (Kodak J-78 / J-109).' },
-            { name: 'Rapid Fixer', kind: 'fixer', time_minutes: 4.0, note: '2–4 min rapid (5–10 min standard fixer); agitate 30 s then 5 s/30 s.' },
+            { name: 'Rapid Fixer', kind: 'fixer', time_minutes: 4.0, note: '2–4 min rapid (5–10 min standard fixer); agitate 30 s then 5 s/30 s.', agitation: { initialSeconds: 30, intervalSeconds: 5, frequencyMinutes: 0.5 } },
             { name: 'Wash', kind: 'wash', time_minutes: 10.0, note: 'Running water (or 1–2 min Hypo Clearing Agent + 5 min wash).' },
             { name: 'Photo-Flo (1+200)', kind: 'stabilizer', time_minutes: 0.5, note: '30 s wetting agent rinse, then hang dry.' },
         ],
@@ -205,25 +206,29 @@ function resolveBwBathProfile(film) {
 function buildKitProcessSteps(film, developer, combo, developerMinutes, { temperature = null, rotary = false, rollsDeveloped = 0, volumeMl = null, includeBwBaths = false, loadBandIndex = null } = {}) {
     if (film && film.type === 'black_white') {
         if (!includeBwBaths) {
-            return buildPresetSteps(film, combo, developerMinutes);
+            return buildPresetSteps(film, combo, developerMinutes, rotary);
         }
         const profile = resolveBwBathProfile(film);
         const temp = temperature != null ? temperature : (combo && combo.temperature_c) || 20;
-        const devStep = withAgitation(timed('Developer', 'developer', developerMinutes, temp), combo);
+        const devStep = withAgitation(timed('Developer', 'developer', developerMinutes, temp), rotary ? null : combo);
         if (profile.preRinseNote) devStep.note = profile.preRinseNote;
-        const rest = profile.steps.map(entry => ({
-            name: entry.name,
-            kind: entry.kind,
-            time_minutes: entry.time_minutes,
-            temperature_c: temp,
-            note: entry.note,
-        }));
+        const rest = profile.steps.map(entry => {
+            const step = {
+                name: entry.name,
+                kind: entry.kind,
+                time_minutes: entry.time_minutes,
+                temperature_c: temp,
+                note: entry.note,
+            };
+            if (entry.agitation && !rotary) step.agitation = { ...entry.agitation };
+            return step;
+        });
         return [devStep, ...rest];
     }
 
     const raw = developer && developer.process_steps;
     if (!raw || !film) {
-        return buildPresetSteps(film, combo, developerMinutes);
+        return buildPresetSteps(film, combo, developerMinutes, rotary);
     }
 
     let template = null;
@@ -243,7 +248,7 @@ function buildKitProcessSteps(film, developer, combo, developerMinutes, { temper
         }
     }
     if (!Array.isArray(template) || template.length === 0) {
-        return buildPresetSteps(film, combo, developerMinutes);
+        return buildPresetSteps(film, combo, developerMinutes, rotary);
     }
 
     // Determine reuse band size from developer.volume_rules (e.g. 500 mL uses

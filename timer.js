@@ -1074,27 +1074,27 @@ class DevelopmentTimer {
 
         if (running) {
             this.startBtn.style.display = 'none';
-            this.pauseBtn.style.display = 'inline-block';
+            this.pauseBtn.style.display = 'inline-flex';
             this.pauseBtn.textContent = 'Pause';
         } else if (this.state === 'awaiting') {
-            this.startBtn.style.display = 'inline-block';
+            this.startBtn.style.display = 'inline-flex';
             this.startBtn.textContent = 'Start Next Step';
             this.pauseBtn.style.display = 'none';
         } else if (this.pendingResume) {
             this.startBtn.style.display = 'none';
-            this.pauseBtn.style.display = 'inline-block';
+            this.pauseBtn.style.display = 'inline-flex';
             this.pauseBtn.textContent = 'Resume';
         } else if (this.state === 'done') {
             this.startBtn.style.display = 'none';
             this.pauseBtn.style.display = 'none';
         } else {
-            this.startBtn.style.display = 'inline-block';
+            this.startBtn.style.display = 'inline-flex';
             this.startBtn.textContent = 'Start';
             this.pauseBtn.style.display = 'none';
         }
 
-        this.skipBtn.style.display = hasSteps && this.state !== 'done' ? 'inline-block' : 'none';
-        this.extendBtn.style.display = hasSteps ? 'inline-block' : 'none';
+        this.skipBtn.style.display = hasSteps && this.state !== 'done' ? 'inline-flex' : 'none';
+        this.extendBtn.style.display = hasSteps ? 'inline-flex' : 'none';
 
         this.updateAgitationUI();
         this.updateSleepBlock();
