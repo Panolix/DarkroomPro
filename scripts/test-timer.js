@@ -178,6 +178,13 @@ console.log('Legacy and mixed saved steps');
     store.set(key, JSON.stringify([timer.steps[0], old[1], { ...old[0], presetIndex: null }]));
     timer.setSteps(preset, ctx);
     check('mixed saves distinguish old baths from new custom steps', timer.steps[1].legacy && !timer.steps[2].legacy && timer.steps[2].time_minutes === 8);
+    check('Flexicolor manual and rotary custom step sequences use separate storage keys', (() => {
+        const timer = makeTimer();
+        timer.context = { filmKey: 'kodak_portra_400', developerKey: 'kodak_flexicolor_c41', fullKit: true, rotary: false };
+        const manualKey = timer.customKey();
+        timer.context = { ...timer.context, rotary: true };
+        return manualKey !== timer.customKey() && /\.rotary$/.test(timer.customKey());
+    })());
     const saved = store.get(key);
     timer.setSteps(preset, ctx);
     check('reloading migrated steps is stable', store.get(key) === saved);

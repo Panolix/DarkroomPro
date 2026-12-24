@@ -7,6 +7,7 @@ import {
     findDeveloperData,
     getTemperatureCompensation,
     getScheduleTemperatures,
+    getScheduleAgitation,
     getPushFactors,
     resolveBaseTime,
     computeDevelopmentTime,
@@ -17,6 +18,7 @@ import {
     getHighIsoReuseWarning,
     getShortTimeTip,
     getProvenanceBadge,
+    getWithheldMessage,
     getCrossProcessGate,
     getMethodPushRestriction,
     getKitLoadState,
@@ -245,8 +247,10 @@ console.log('Calculation parity with Rust engine');
 {
     const { result } = calc('fomapan_100', 'kodak_d76_1_3', 20, 1);
     check('Fomapan 100/D-76 1+3 +1 blocked without published time', typeof result.error === 'string', JSON.stringify(result));
+    const { result: exactNormal } = calc('fomapan_100', 'kodak_d76_1_3', 20, 0);
+    check('Fomapan 100/D-76 1+3 exact 20°C time = 15:30', approx(exactNormal.time, 15.5) && exactNormal.basis === 'exact_schedule', JSON.stringify(exactNormal));
     const { result: est } = calc('fomapan_100', 'kodak_d76_1_3', 20, 1, { allowEstimated: true });
-    check('Fomapan opt-in estimate 25.5', approx(est.time, 25.5) && est.estimated, JSON.stringify(est));
+    check('Fomapan exact schedule refuses opt-in estimate override', typeof est.error === 'string', JSON.stringify(est));
 }
 {
     const { result: rodM } = calc('kodak_tri_x_400', 'adox_rodinal_1_25', 20, 0);
@@ -595,7 +599,7 @@ console.log('Foma cross-film catalogue data (Fomapan 100 & 400)');
     ];
     for (const [film, key, expected] of cases) {
         const c = film[key];
-        check(`Foma ${key} = ${expected} (exact 20°C schedule)`, !!c && c.exact_schedule && c.time_minutes === expected && c.exact_schedule.temperatures_c.join(',') === '20', JSON.stringify(c && { time: c.time_minutes, temps: c.exact_schedule?.temperatures_c }));
+        check(`Foma ${key} = ${expected} (catalogue schedule + 16–26°C multipliers)`, !!c && c.exact_schedule && c.time_minutes === expected && c.exact_schedule.temperatures_c.join(',') === '16,18,20,22,24,26', JSON.stringify(c && { time: c.time_minutes, temps: c.exact_schedule?.temperatures_c }));
     }
     check('Fomapan 100 new Microphen 1+1 combo resolves', !!resolveDeveloper(db.developers, 'ilford_microphen_1_1'));
     check('Fomapan 100 new Perceptol 1+3 combo resolves', !!resolveDeveloper(db.developers, 'ilford_perceptol_1_3'));
@@ -603,8 +607,10 @@ console.log('Foma cross-film catalogue data (Fomapan 100 & 400)');
     const f100m = calc('fomapan_100', 'ilford_microphen_1_1', 20, 0).result;
     check('Fomapan 100/Microphen 1+1 gives 8:30', approx(f100m.time, 8.5) && f100m.basis === 'exact_schedule', JSON.stringify(f100m));
     const f100m22 = calc('fomapan_100', 'ilford_microphen_1_1', 22, 0).result;
-    check('Fomapan cross-film schedule rejects unlisted 22°C', typeof f100m22.error === 'string', JSON.stringify(f100m22));
-    check('Database metadata and actual combo count agree at 424', Object.values(db.films).reduce((n, f) => n + Object.keys(f.developers || {}).length, 0) === db.metadata.total_combinations && db.metadata.total_combinations === 424);
+    check('Fomapan cross-film schedule applies 22°C ×0.85 multiplier', approx(f100m22.time, 7.23), JSON.stringify(f100m22));
+    const f100m25 = calc('fomapan_100', 'ilford_microphen_1_1', 25, 0).result;
+    check('Fomapan cross-film schedule still rejects unlisted 25°C', typeof f100m25.error === 'string', JSON.stringify(f100m25));
+    check('Database metadata and actual combo count agree at 442', Object.values(db.films).reduce((n, f) => n + Object.keys(f.developers || {}).length, 0) === db.metadata.total_combinations && db.metadata.total_combinations === 442);
 }
 
 console.log('Additional official Ilford combinations (Aug/Sept 2024)');
@@ -636,6 +642,156 @@ console.log('Additional official Ilford combinations (Aug/Sept 2024)');
     check('Kodak 100 TMax/Ilfosol 3 1+9 = 5:30 with EI 80 caveat', approx(k100.time, 5.5) && /EI 80/.test(k100.eiCaveat || ''), JSON.stringify(k100));
     check('Ilfosol 3 Kodak schedules reject unlisted 22°C', typeof tmax('kodak_tri_x_400', 'ilford_ilfosol_3_1_9', 22, 0).error === 'string');
     check('Unused reference film object still valid', !!f100);
+}
+
+console.log('2026-12-24 cross-brand B&W report corrections');
+{
+    const k100d13 = calc('kentmere_100', 'kodak_d76_1_3', 20, 0).result;
+    const k100i13 = calc('kentmere_100', 'ilford_id11_1_3', 20, 0).result;
+    check('Kentmere 100 D-76 1+3 added and identical to ID-11 1+3 (21:00)', approx(k100d13.time, 21) && approx(k100d13.time, k100i13.time) && k100d13.basis === 'exact_schedule', JSON.stringify(k100d13));
+
+    const k400i11 = calc('kentmere_400', 'ilford_id11_1_1', 20, 0).result;
+    const k400d11 = calc('kentmere_400', 'kodak_d76_1_1', 20, 0).result;
+    const k400d13 = calc('kentmere_400', 'kodak_d76_1_3', 20, 0).result;
+    const k400i13 = calc('kentmere_400', 'ilford_id11_1_3', 20, 0).result;
+    check('Kentmere 400 D-76/ID-11 1+1 reconciled at 14:00', approx(k400i11.time, 14) && approx(k400d11.time, 14), JSON.stringify([k400i11, k400d11]));
+    check('Kentmere 400 D-76 1+3 added (28:00); ID-11 1+3 printed 25:30 retained', approx(k400d13.time, 28) && approx(k400i13.time, 25.5) && /B26/.test(db.films.kentmere_400.developers.kodak_d76_1_3.special_notes || ''), JSON.stringify([k400d13, k400i13]));
+
+    const f100d11 = calc('fomapan_100', 'kodak_d76_1_1', 20, 0).result;
+    const f100i11 = calc('fomapan_100', 'ilford_id11_1_1', 20, 0).result;
+    const f100d13 = calc('fomapan_100', 'kodak_d76_1_3', 20, 0).result;
+    const f400d11 = calc('fomapan_400', 'kodak_d76_1_1', 20, 0).result;
+    const f400i11 = calc('fomapan_400', 'ilford_id11_1_1', 20, 0).result;
+    const f400d13 = calc('fomapan_400', 'kodak_d76_1_3', 20, 0).result;
+    check('Fomapan 100 D-76 1+1/1+3 promoted to exact Foma catalogue schedules (9:00 / 15:30)', approx(f100d11.time, 9) && approx(f100i11.time, 9) && approx(f100d13.time, 15.5) && f100d11.basis === 'exact_schedule' && f100d13.basis === 'exact_schedule', JSON.stringify([f100d11, f100d13]));
+    check('Fomapan 400 D-76 1+1/1+3 match Foma ID-11 schedules (12:30 / 22:30)', approx(f400d11.time, 12.5) && approx(f400i11.time, 12.5) && approx(f400d13.time, 22.5) && f400d11.basis === 'exact_schedule' && f400d13.basis === 'exact_schedule', JSON.stringify([f400d11, f400d13]));
+
+    const powder = [
+        ['kodak_tri_x_400', 'ilford_microphen_stock', 6], ['kodak_tri_x_400', 'ilford_microphen_1_1', 11],
+        ['kodak_tri_x_400', 'ilford_perceptol_stock', 10], ['kodak_tri_x_400', 'ilford_perceptol_1_1', 12],
+        ['kodak_tmax_100', 'ilford_microphen_stock', 8], ['kodak_tmax_100', 'ilford_microphen_1_1', 11],
+        ['kodak_tmax_100', 'ilford_perceptol_stock', 12], ['kodak_tmax_100', 'ilford_perceptol_1_1', 13],
+        ['kodak_tmax_400', 'ilford_microphen_stock', 7], ['kodak_tmax_400', 'ilford_microphen_1_1', 10],
+        ['kodak_tmax_400', 'ilford_perceptol_stock', 11], ['kodak_tmax_400', 'ilford_perceptol_1_1', 12],
+    ];
+    for (const [filmKey, devKey, expected] of powder) {
+        const r = calc(filmKey, devKey, 20, 0).result;
+        check(`${filmKey}/${devKey} = ${expected} (Ilford Jun 2010 TDS, exact 20°C)`, approx(r.time, expected) && r.basis === 'exact_schedule', JSON.stringify(r));
+    }
+    const triPer = calc('kodak_tri_x_400', 'ilford_perceptol_stock', 20, 0).result;
+    check('Tri-X/Perceptol carries the EI 200 speed-loss caveat', /EI 200/.test(triPer.eiCaveat || ''), JSON.stringify(triPer));
+    const microRule = getEffectiveRollRule(db.developers.ilford_microphen, null, db.films.kodak_tri_x_400.developers.ilford_microphen_stock, 0);
+    const percRuleNew = getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.kodak_tri_x_400.developers.ilford_perceptol_stock, 0);
+    check('New Kodak/Microphen stock combos carry the 10-roll reuse rule', microRule?.max_rolls === 10, JSON.stringify(microRule));
+    check('New Kodak/Perceptol stock combos carry the 4-roll reuse rule', percRuleNew?.max_rolls === 4, JSON.stringify(percRuleNew));
+    const p3200m = (push) => calc('kodak_tmax_p3200', 'ilford_microphen_stock', 20, push).result;
+    const p3200m0 = p3200m(0), p3200mm1 = p3200m(-1), p3200mp1 = p3200m(1), p3200mp2 = p3200m(2);
+    check('P3200/Microphen stock exact: EI1600 9:00, EI3200 12:00, EI6400 14:00', approx(p3200mm1.time, 9) && approx(p3200m0.time, 12) && approx(p3200mp1.time, 14) && p3200m0.basis === 'exact_schedule', JSON.stringify([p3200mm1, p3200m0, p3200mp1]));
+    check('P3200/Microphen stock +2 (EI12800) blocked (not published)', typeof p3200mp2.error === 'string', JSON.stringify(p3200mp2));
+
+    const bwxxE = calc('cinestill_bwxx', 'kodak_hc110_e', 20, 0).result;
+    const bwxxE1 = calc('cinestill_bwxx', 'kodak_hc110_e', 20, 1).result;
+    const bwxxM0 = calc('cinestill_bwxx', 'ilford_microphen_stock', 20, 0).result;
+    const bwxxM1 = calc('cinestill_bwxx', 'ilford_microphen_stock', 20, 1).result;
+    const bwxxM2 = calc('cinestill_bwxx', 'ilford_microphen_stock', 20, 2).result;
+    check('BwXX/HC-110 E vendor chart added: Normal 8:00 (EI200), +1 10:00 (EI400) with EI caveat', approx(bwxxE.time, 8) && approx(bwxxE1.time, 10) && bwxxE.basis === 'exact_schedule' && /EI 200/.test(bwxxE.eiCaveat || ''), JSON.stringify([bwxxE, bwxxE1]));
+    check('BwXX/Microphen stock vendor chart added: 6:30 (EI320), +1 8:00 (EI400), +2 10:00 (EI800)', approx(bwxxM0.time, 6.5) && approx(bwxxM1.time, 8) && approx(bwxxM2.time, 10) && /EI 320/.test(bwxxM0.eiCaveat || ''), JSON.stringify([bwxxM0, bwxxM1, bwxxM2]));
+    check('BwXX vendor chart schedules stay 20°C-only', typeof calc('cinestill_bwxx', 'ilford_microphen_stock', 22, 0).result.error === 'string');
+
+    const d400a = (temp, push) => calc('ilford_delta_400', 'kodak_hc110_a', temp, push).result;
+    const d400a20 = d400a(20, 0), d400a20p1 = d400a(20, 1), d400a20p2 = d400a(20, 2), d400a20p3 = d400a(20, 3);
+    const d400a24 = d400a(24, 1), d400a24p2 = d400a(24, 2), d400a24p3 = d400a(24, 3), d400a24n = d400a(24, 0);
+    check('Delta 400/HC-110 A added: 20°C 4:00 / 5:30 / 7:30 / 13:00 exact', approx(d400a20.time, 4) && approx(d400a20p1.time, 5.5) && approx(d400a20p2.time, 7.5) && approx(d400a20p3.time, 13) && d400a20.basis === 'exact_schedule', JSON.stringify([d400a20, d400a20p1, d400a20p2, d400a20p3]));
+    check('Delta 400/HC-110 A 24°C printed +1/+2/+3 = 4:30/5:30/8:00; Normal 24°C NR', approx(d400a24.time, 4.5) && approx(d400a24p2.time, 5.5) && approx(d400a24p3.time, 8) && typeof d400a24n.error === 'string', JSON.stringify([d400a24, d400a24p2, d400a24p3, d400a24n]));
+
+    const d400 = (dev, temp, push) => calc('ilford_delta_400', dev, temp, push).result;
+    check('Delta 400 24°C TDS columns: HC-110 B 5:00/7:00/10:00, EI200 4:00', approx(d400('kodak_hc110_b', 24, 0).time, 5) && approx(d400('kodak_hc110_b', 24, 1).time, 7) && approx(d400('kodak_hc110_b', 24, 2).time, 10) && approx(d400('kodak_hc110_b', 24, -1).time, 4), JSON.stringify([d400('kodak_hc110_b', 24, 0), d400('kodak_hc110_b', 24, 1), d400('kodak_hc110_b', 24, 2), d400('kodak_hc110_b', 24, -1)]));
+    check('Delta 400 24°C TDS columns: T-Max 5:00/7:00/8:30/11:00, EI200 4:00', approx(d400('kodak_tmax_developer', 24, 0).time, 5) && approx(d400('kodak_tmax_developer', 24, 1).time, 7) && approx(d400('kodak_tmax_developer', 24, 2).time, 8.5) && approx(d400('kodak_tmax_developer', 24, 3).time, 11) && approx(d400('kodak_tmax_developer', 24, -1).time, 4), JSON.stringify([d400('kodak_tmax_developer', 24, 0), d400('kodak_tmax_developer', 24, 1), d400('kodak_tmax_developer', 24, 2), d400('kodak_tmax_developer', 24, 3)]));
+    check('Delta 400 24°C TDS columns: Rodinal 1+25 7:00; 1+50 16:00', approx(d400('adox_rodinal_1_25', 24, 0).time, 7) && approx(d400('adox_rodinal_1_50', 24, 0).time, 16), JSON.stringify([d400('adox_rodinal_1_25', 24, 0), d400('adox_rodinal_1_50', 24, 0)]));
+
+    const t2 = [
+        ['kentmere_100', 'kodak_tmax_developer', 8],
+        ['kentmere_100', 'kodak_xtol_1_1', 10],
+        ['kentmere_400', 'kodak_hc110_b', 5.25],
+        ['kentmere_400', 'kodak_xtol_1_1', 12],
+        ['kentmere_400', 'adox_rodinal_1_50', 17.5],
+        ['kodak_tri_x_400', 'kodak_hc110_e', 8],
+    ];
+    for (const [filmKey, devKey, expected] of t2) {
+        const c = db.films[filmKey].developers[devKey];
+        const r = calc(filmKey, devKey, 20, 0).result;
+        const noPushes = !c.push_1_stop_minutes && !c.push_2_stop_minutes && !c.push_3_stop_minutes && !c.pull_1_stop_minutes && !c.pull_2_stop_minutes;
+        check(`Tier 2 ${filmKey}/${devKey} = ${expected} (20°C starting point, no extrapolated pushes)`, approx(r.time, expected) && r.basis === 'stored_time' && noPushes, JSON.stringify({ time: r.time, basis: r.basis, noPushes }));
+    }
+    check('Tri-X/HC-110 E Tier 2 stays 20°C-only', typeof calc('kodak_tri_x_400', 'kodak_hc110_e', 24, 0).result.error === 'string');
+
+    const foma16 = calc('fomapan_100', 'kodak_d76_stock', 16, 0).result;
+    const foma22 = calc('fomapan_100', 'kodak_d76_stock', 22, 0).result;
+    const foma26 = calc('fomapan_100', 'kodak_d76_stock', 26, 0).result;
+    check('Foma 16/22/26°C catalogue multipliers applied (6.5 → 9.43 / 5.53 / 3.9)', approx(foma16.time, 9.43) && approx(foma22.time, 5.53) && approx(foma26.time, 3.9), JSON.stringify([foma16.time, foma22.time, foma26.time]));
+    const foma400_24 = calc('fomapan_400', 'kodak_d76_stock', 24, 0).result;
+    check('Fomapan 400 D-76 stock 24°C ×0.75 = 5.63', approx(foma400_24.time, 5.63), JSON.stringify(foma400_24));
+
+    const withheldCombos = Object.entries(db.films).flatMap(([filmKey, f]) =>
+        Object.entries(f.developers || {}).filter(([, c]) => c.withheld).map(([devKey, c]) => ({ filmKey, devKey, c })));
+    check('14 legacy community combinations are withheld', withheldCombos.length === 14, String(withheldCombos.length));
+    check('Every withheld combination returns no time and explains why', withheldCombos.every(({ filmKey, devKey }) => {
+        const r = calc(filmKey, devKey, 20, 0).result;
+        return typeof r.error === 'string' && /Unverified|NR/.test(r.error) && r.time === undefined;
+    }));
+    const sampleWithheld = db.films.kentmere_100.developers.kodak_hc110_b;
+    check('getWithheldMessage formats label + reason', /Unverified/.test(getWithheldMessage(db.films.kentmere_100, db.developers.kodak_hc110, sampleWithheld) || '') && /No manufacturer schedule/.test(getWithheldMessage(db.films.kentmere_100, db.developers.kodak_hc110, sampleWithheld) || ''));
+}
+
+console.log('2026-12-24 follow-up: pull row, HARMAN rotary, conflicts, warnings, D-96');
+{
+    const tri = db.films.kodak_tri_x_400.developers.adox_rodinal_1_50;
+    const pull = calc('kodak_tri_x_400', 'adox_rodinal_1_50', 20, -1).result;
+    const normalRod = calc('kodak_tri_x_400', 'adox_rodinal_1_50', 20, 0).result;
+    const rotaryPull = calc('kodak_tri_x_400', 'adox_rodinal_1_50', 20, -1, { rotary: true }).result;
+    check('Tri-X/Rodinal 1+50 pull -1 (EI 200) = 9:00 manual', approx(pull.time, 9) && pull.basis === 'exact_schedule', JSON.stringify(pull));
+    check('Tri-X/Rodinal 1+50 normal stays 12:00', approx(normalRod.time, 12), JSON.stringify(normalRod));
+    check('Tri-X/Rodinal 1+50 pull -1 is not offered for rotary', typeof rotaryPull.error === 'string', JSON.stringify(rotaryPull));
+    const pullAg = getScheduleAgitation(db.developers.adox_rodinal, 20, false, tri, -1);
+    const normalAg = getScheduleAgitation(db.developers.adox_rodinal, 20, false, tri, 0);
+    check('Tri-X/Rodinal pull row uses 60 s initial + 10 s/min override; normal keeps Agfa 30 s + 5 s/30 s', pullAg?.initialSeconds === 60 && pullAg?.intervalSeconds === 10 && normalAg?.initialSeconds === 30 && normalAg?.intervalSeconds === 5, JSON.stringify([pullAg, normalAg]));
+
+    const hp5Manual = calc('ilford_hp5_plus', 'ilford_id11_stock', 20, 0).result;
+    const hp5Rotary = calc('ilford_hp5_plus', 'ilford_id11_stock', 20, 0, { rotary: true, rotaryCompensation: 15 }).result;
+    check('HP5/ID-11 stock manual 7:30; HARMAN rotary −15% = 6:23 without double-applying override', approx(hp5Manual.time, 7.5) && approx(hp5Rotary.time, 6.38) && hp5Rotary.rotaryAdjusted === false && hp5Rotary.hasMethodSchedule === true && /rotary rule/.test(hp5Rotary.source || ''), JSON.stringify([hp5Manual, hp5Rotary]));
+    const k100Manual = calc('kentmere_100', 'kodak_d76_stock', 20, 0).result;
+    const k100Rotary = calc('kentmere_100', 'kodak_d76_stock', 20, 0, { rotary: true }).result;
+    check('Kentmere 100/D-76 stock manual 9:00; HARMAN rotary 7:39', approx(k100Manual.time, 9) && approx(k100Rotary.time, 7.65) && k100Rotary.basis === 'exact_schedule', JSON.stringify([k100Manual.time, k100Rotary.time]));
+    const d400aRot = calc('ilford_delta_400', 'kodak_hc110_a', 20, 1, { rotary: true }).result;
+    check('Delta 400/HC-110 A +1 rotary = 4:41 (HARMAN −15%)', approx(d400aRot.time, 4.68) && /rotary rule/.test(d400aRot.source || ''), JSON.stringify(d400aRot));
+    const hp5RotAg = getScheduleAgitation(db.developers.ilford_id11, 20, true, db.films.ilford_hp5_plus.developers.ilford_id11_stock);
+    check('HARMAN rotary table does not inherit inversion agitation cues', hp5RotAg === null, JSON.stringify(hp5RotAg));
+    let harmanMissing = 0;
+    for (const fk of ['ilford_hp5_plus', 'ilford_fp4_plus', 'ilford_delta_100', 'ilford_delta_400', 'ilford_delta_3200', 'ilford_panf_plus_50', 'kentmere_100', 'kentmere_400']) {
+        for (const c of Object.values(db.films[fk].developers)) {
+            const es = c.exact_schedule; if (!es) continue;
+            if (es.methods ? !es.methods.rotary : !es.rotary) harmanMissing++;
+        }
+    }
+    check('Every HARMAN-film exact schedule has a rotary table', harmanMissing === 0, String(harmanMissing));
+
+    const hp5Conflict = db.films.ilford_hp5_plus.developers.adox_rodinal_1_25.special_notes || '';
+    const d100Conflict = db.films.ilford_delta_100.developers.adox_rodinal_1_50.special_notes || '';
+    const triConflict = db.films.kodak_tri_x_400.developers.adox_rodinal_1_50.special_notes || '';
+    const bwxxConflict = db.films.cinestill_bwxx.developers.kodak_d76_1_3.special_notes || '';
+    check('Rodinal source-conflict notes expose Ilford vs Agfa/Compard values', /Agfa\/Compard/.test(hp5Conflict) && /8:00/.test(hp5Conflict) && /16:00/.test(d100Conflict) && /1106/.test(triConflict), JSON.stringify([hp5Conflict, d100Conflict, triConflict]));
+    check('BwXX D-76/ID-11 1+3 contradiction is flagged in notes', /20:00/.test(bwxxConflict) && /16:00/.test(bwxxConflict) && /contradiction/.test(bwxxConflict), bwxxConflict);
+
+    const severe = calc('fomapan_100', 'kodak_xtol_stock', 30, 0).result;
+    const normalXtol = calc('fomapan_100', 'kodak_xtol_stock', 20, 0).result;
+    check('Sub-3-minute severe warning fires for Fomapan 100/XTOL at 30°C (1:30)', approx(severe.time, 1.5) && /Severe short-time hazard/.test(severe.warning || '') && /under 5 minutes/.test(severe.warning || '') && !/Severe short-time hazard/.test(normalXtol.warning || ''), JSON.stringify([severe.warning, normalXtol.warning]));
+    const longDev = calc('ilford_delta_400', 'ilford_id11_1_3', 20, 1).result;
+    check('Over-30-minute warning and community note fire for Delta 400/ID-11 1+3 +1 (32:00)', approx(longDev.time, 32) && /Long development time \(over 30 minutes\)/.test(longDev.warning || '') && /Community MDC/.test(db.films.ilford_delta_400.developers.ilford_id11_1_3.special_notes || ''), JSON.stringify(longDev.warning));
+
+    const d96 = calc('cinestill_bwxx', 'kodak_d96_stock', 21, 0).result;
+    check('Kodak D-96 developer added (20 developers) with BwXX 21°C ~7:00 cine baseline', Object.keys(db.developers).length === 20 && db.developers.kodak_d96 && approx(d96.time, 7) && d96.basis === 'exact_schedule' && /cine machine/i.test(db.films.cinestill_bwxx.developers.kodak_d96_stock.special_notes || ''), JSON.stringify(d96));
+    check('Kodak D-96 schedule rejects unlisted 20°C', typeof calc('cinestill_bwxx', 'kodak_d96_stock', 20, 0).result.error === 'string');
+    check('Kodak D-96 schedule has no inversion agitation cues', getScheduleAgitation(db.developers.kodak_d96, 21, false, db.films.cinestill_bwxx.developers.kodak_d96_stock) === null);
 }
 
 console.log('VISION3 cross-process gate');
@@ -675,6 +831,13 @@ console.log('Dilution mixing helper & shelf-life tracker');
     check('Rodinal 1+50 2 rolls in 300mL warns under minimum strength', rod2r.warnings.some(w => /Under minimum/.test(w)), JSON.stringify(rod2r));
     const xtol2r = computeDilutionMix({ developer: db.developers.kodak_xtol, developerKey: 'kodak_xtol_1_1', combo: { dilution: '1:1' }, tankVolumeMl: 300, rollsInTank: 2 });
     check('XTOL 1+1 2 rolls in 300mL warns <200mL stock', xtol2r.warnings.some(w => /200 mL/.test(w)), JSON.stringify(xtol2r));
+    const id11_1_3 = (totalMl, rollsInTank = 1) => computeDilutionMix({ developer: db.developers.ilford_id11, developerKey: 'ilford_id11_1_3', combo: { dilution: '1:3' }, tankVolumeMl: totalMl, rollsInTank });
+    const id11Under = id11_1_3(300);
+    const id11Ok = id11_1_3(400);
+    check('ID-11 1+3 warns below 400 mL working solution per roll', id11Under.warnings.some(w => /400 mL/.test(w)) && !id11Ok.warnings.length, JSON.stringify([id11Under.warnings, id11Ok.warnings]));
+    const micro2 = computeDilutionMix({ developer: db.developers.ilford_microphen, developerKey: 'ilford_microphen_1_3', combo: { dilution: '1:3' }, tankVolumeMl: 700, rollsInTank: 2 });
+    check('Microphen 1+3 warns below 800 mL for 2 rolls', micro2.warnings.some(w => /800 mL/.test(w)), JSON.stringify(micro2.warnings));
+    check('ID-11 1+3 minimum note is exposed', /400 mL/.test(getMinimumConcentrateNote(db.developers.ilford_id11, 'ilford_id11_1_3') || ''));
     const hc2r = computeDilutionMix({ developer: db.developers.kodak_hc110, developerKey: 'kodak_hc110_b', combo: { dilution: '1:31' }, tankVolumeMl: 300, rollsInTank: 2 });
     check('HC-110 B 2 rolls in 300mL warns below estimated 400mL', hc2r.warnings.some(w => /400 mL/.test(w)), JSON.stringify(hc2r));
     const hcE = tankVolumeMl => computeDilutionMix({ developer: db.developers.kodak_hc110, developerKey: 'kodak_hc110_e', combo:{dilution:'1:47'}, tankVolumeMl });
@@ -737,6 +900,36 @@ check('formatMinutes 6.75 -> 6:45', formatMinutes(6.75) === '6:45');
 check('formatMinutes rolls over correctly', formatMinutes(1.999) === '2:00');
 check('escapeHtml escapes markup', escapeHtml('<b>"a" & \'b\'</b>') === '&lt;b&gt;&quot;a&quot; &amp; &#39;b&#39;&lt;/b&gt;');
 check('resolveBaseTime rejects missing colour push', resolveBaseTime({ type: 'color_negative', name: 'X' }, { developer_time_minutes: 3.25 }, { name: 'Y' }, 3).error?.includes('No published +3-stop time'));
+
+console.log('Full JS parity snapshot');
+{
+    const cases = JSON.parse(readFileSync(join(root, 'scripts', 'parity-cases.json'), 'utf8'));
+    const mismatches = [];
+    for (const c of cases) {
+        const film = db.films[c.film];
+        const developer = resolveDeveloper(db.developers, c.developer);
+        const baseData = findDeveloperData(film, c.developer);
+        const r = computeDevelopmentTime({
+            film,
+            developer,
+            baseData,
+            temperature: c.temperature,
+            pushPull: c.pushPull,
+            rotary: c.rotary,
+            globalTemperatureTable: db.temperature_compensation,
+        });
+        const id = `${c.film}/${c.developer}/${c.rotary ? 'rotary' : 'manual'}@${c.temperature}`;
+        if (c.error) {
+            if (!r.error) mismatches.push(`${id}: expected error, got ${r.time}`);
+            continue;
+        }
+        if (r.error) { mismatches.push(`${id}: unexpected error ${r.error}`); continue; }
+        if (Math.abs(r.time - c.time) > 1e-6) mismatches.push(`${id}: time ${r.time} != ${c.time}`);
+        if ((r.basis || null) !== (c.basis || null)) mismatches.push(`${id}: basis ${r.basis} != ${c.basis}`);
+        if (!!r.hasMethodSchedule !== !!c.hasMethodSchedule) mismatches.push(`${id}: hasMethodSchedule ${r.hasMethodSchedule} != ${c.hasMethodSchedule}`);
+    }
+    check(`JS engine matches all ${cases.length} parity snapshot cases`, mismatches.length === 0, mismatches.slice(0, 5).join('; '));
+}
 
 if (failures > 0) {
     console.error(`\n${failures} calculator test(s) failed`);

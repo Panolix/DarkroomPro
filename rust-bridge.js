@@ -78,7 +78,14 @@ async function calculateDevelopmentEnhanced(filmKey, developerKey, temperature, 
                 source: 'rust'
             };
         } catch (error) {
-            console.error('❌ Rust calculation failed, falling back to JavaScript:', error);
+            // Expected domain validation errors are prefixed by the Tauri
+            // command in main.rs. Surface them directly instead of logging an
+            // IPC failure and re-running the same request in JavaScript.
+            const message = typeof error === 'string' ? error : (error?.message || '');
+            if (message.startsWith('Calculation failed:')) {
+                return { error: message.replace(/^Calculation failed:\s*/, '') };
+            }
+            console.warn('Rust calculation unavailable, falling back to JavaScript:', error);
         }
     }
 

@@ -113,6 +113,12 @@ pub struct Developer {
     /// Method/push combinations withheld by the source (e.g. E100 rotary Push 1).
     #[serde(default)]
     pub method_restrictions: Option<serde_json::Value>,
+    /// Simultaneous-load / film-format kit use tables (e.g. Tetenal E-6 p.5).
+    #[serde(default)]
+    pub load_rules: Option<serde_json::Value>,
+    /// Kit edition selector rules (e.g. Bellini KITC41/1 editions).
+    #[serde(default)]
+    pub edition_rules: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -209,6 +215,10 @@ pub struct DeveloperData {
     pub dilution_ratio: Option<String>,
     pub ei_caveat: Option<String>,
     pub roll_compensation: Option<serde_json::Value>,
+    /// Withheld legacy community rows (unverified / not recommended) kept only
+    /// to show why no calculation is available.
+    #[serde(default)]
+    pub withheld: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

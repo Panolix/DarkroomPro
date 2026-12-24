@@ -1,3 +1,8 @@
+// ARCHIVED / SUPERSEDED — DO NOT RUN.
+// This MDC ingestion script predates the hand-curated v1.2/v1.3 database and
+// would overwrite verified manufacturer schedules with older Massive Dev Chart
+// rows (dry run: 220 base re-bases, 236 replaced bases, 7 re-added combos).
+// Kept for historical traceability only.
 // Applies researched Massive Dev Chart values to complete_database.json.
 // Strategy (guarded, idempotent):
 //  - B&W combo: if researched base is present AND within 20% of the current base,
@@ -12,6 +17,9 @@
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+console.error('apply-research.js is archived and disabled: it would overwrite verified v1.3.x schedules with superseded Massive Dev Chart data.');
+process.exit(1);
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dbPath = join(root, 'complete_database.json');

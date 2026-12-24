@@ -37,6 +37,8 @@ pub enum CalculationError {
     MethodPushRestriction(String),
     #[error("{0}")]
     CrossProcessNotAllowed(String),
+    #[error("{0}")]
+    Withheld(String),
     #[error("Invalid push/pull value: {0} (must be between -3 and +3)")]
     InvalidPushPull(i32),
     #[error("No published push/pull time for {film} in {developer} at {push_pull} stops")]
@@ -108,6 +110,20 @@ impl CalculationEngine {
         // can authorize non-20°C B&W temperatures.
         let developer = self.find_developer(&database.developers, &request.developer_key)?;
         let dev_data = self.find_developer_data(film, &request.developer_key)?;
+        if let Some(withheld) = &dev_data.withheld {
+            let label = withheld
+                .get("label")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Withheld");
+            let reason = withheld
+                .get("reason")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            return Err(CalculationError::Withheld(format!(
+                "{} in {}: {}. {}",
+                film.name, developer.name, label, reason
+            )));
+        }
 
         // Validate inputs (temperature range depends on film type and schedule)
         self.validate_inputs(&request, film, developer, dev_data)?;
@@ -231,6 +247,12 @@ impl CalculationEngine {
         }
         if matches!(film.film_type, FilmType::BlackWhite) && adjusted_time < Decimal::from(5) {
             warnings.push("Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.".to_string());
+        }
+        if matches!(film.film_type, FilmType::BlackWhite) && adjusted_time < Decimal::from(3) {
+            warnings.push("Severe short-time hazard (under 3 minutes): high risk of uneven development; the source rates this low usability. Use a more dilute developer or cooler temperature where the datasheet allows.".to_string());
+        }
+        if matches!(film.film_type, FilmType::BlackWhite) && adjusted_time > Decimal::from(30) {
+            warnings.push("Long development time (over 30 minutes): verify contrast, agitation and grain/fog; very long runs risk streaking and uneven development.".to_string());
         }
         if let Some(w) = schedule_warning {
             warnings.push(w);
@@ -546,9 +568,16 @@ impl CalculationEngine {
     ) -> Result<(Decimal, Option<String>, Option<String>, bool), CalculationError> {
         let method_key = if rotary { "rotary" } else { "manual" };
         let has_methods = root.get("methods").is_some();
+        let has_flat_rotary = rotary && root.get("rotary").is_some();
         let schedule = if has_methods {
             root.get("methods")
                 .and_then(|methods| methods.get(method_key))
+                .ok_or_else(|| CalculationError::TemperatureNotPublished {
+                    developer: developer.name.clone(),
+                    temperature,
+                })?
+        } else if has_flat_rotary {
+            root.get("rotary")
                 .ok_or_else(|| CalculationError::TemperatureNotPublished {
                     developer: developer.name.clone(),
                     temperature,
@@ -627,7 +656,7 @@ impl CalculationEngine {
                         .and_then(|_| v.as_str().map(|s| s.to_string()))
                 })
             });
-        Ok((minutes, source, warning, has_methods))
+        Ok((minutes, source, warning, has_methods || has_flat_rotary))
     }
 
     fn get_exact_temperature_factor(
@@ -1263,5 +1292,161 @@ mod tests {
                 .unwrap();
             assert!(removed.warning.unwrap().contains("C-41 cross-processing"));
         }
+    }
+
+    #[test]
+    fn withheld_combos_and_2026_report_schedules() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../complete_database.json");
+        let content = std::fs::read_to_string(path).expect("bundled database readable");
+        let database: Database = serde_json::from_str(&content).expect("bundled database parses");
+        assert!(database
+            .developers
+            .get("tetenal_e6_kit")
+            .and_then(|d| d.load_rules.as_ref())
+            .is_some());
+        assert!(database
+            .developers
+            .get("bellini_c41_kit")
+            .and_then(|d| d.edition_rules.as_ref())
+            .is_some());
+        let mut engine = CalculationEngine::new();
+        engine.load_database(database);
+        let request =
+            |film: &str, developer: &str, temperature: i64, push_pull: i32| CalculationRequest {
+                film_key: film.to_string(),
+                developer_key: developer.to_string(),
+                temperature: Decimal::from(temperature),
+                push_pull,
+                rotary: false,
+                film_generation: None,
+                cross_process_opt_in: false,
+            };
+        assert!(matches!(
+            engine.calculate_development(request("kentmere_100", "kodak_hc110_b", 20, 0)),
+            Err(CalculationError::Withheld(_))
+        ));
+        assert_eq!(
+            engine
+                .calculate_development(request("fomapan_100", "kodak_d76_stock", 16, 0))
+                .unwrap()
+                .time_minutes,
+            Decimal::new(943, 2)
+        );
+        assert_eq!(
+            engine
+                .calculate_development(request("kodak_tri_x_400", "ilford_perceptol_stock", 20, 0))
+                .unwrap()
+                .time_minutes,
+            Decimal::from(10)
+        );
+        assert_eq!(
+            engine
+                .calculate_development(request("ilford_delta_400", "kodak_hc110_a", 24, 1))
+                .unwrap()
+                .time_minutes,
+            Decimal::new(45, 1)
+        );
+        assert!(engine
+            .calculate_development(request("ilford_delta_400", "kodak_hc110_a", 24, 0))
+            .is_err());
+        assert_eq!(
+            engine
+                .calculate_development(request("cinestill_bwxx", "kodak_hc110_e", 20, 0))
+                .unwrap()
+                .time_minutes,
+            Decimal::from(8)
+        );
+        assert_eq!(
+            engine
+                .calculate_development(request("cinestill_bwxx", "kodak_d96_stock", 21, 0))
+                .unwrap()
+                .time_minutes,
+            Decimal::from(7)
+        );
+    }
+
+    #[test]
+    fn parity_snapshot_matches_all_combinations() {
+        let db_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../complete_database.json");
+        let db_content = std::fs::read_to_string(db_path).expect("bundled database readable");
+        let database: Database =
+            serde_json::from_str(&db_content).expect("bundled database parses");
+        let mut engine = CalculationEngine::new();
+        engine.load_database(database);
+
+        let snapshot_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/parity-cases.json");
+        let snapshot_content =
+            std::fs::read_to_string(snapshot_path).expect("parity snapshot readable");
+        let cases: Vec<serde_json::Value> =
+            serde_json::from_str(&snapshot_content).expect("parity snapshot parses");
+        let mut mismatches = Vec::new();
+
+        for case in &cases {
+            let film_key = case["film"].as_str().expect("film").to_string();
+            let developer_key = case["developer"].as_str().expect("developer").to_string();
+            let temperature = Decimal::from_f64(case["temperature"].as_f64().expect("temperature"))
+                .expect("decimal temperature");
+            let push_pull = case["pushPull"].as_i64().expect("pushPull") as i32;
+            let rotary = case["rotary"].as_bool().expect("rotary");
+            let result = engine.calculate_development(CalculationRequest {
+                film_key: film_key.clone(),
+                developer_key: developer_key.clone(),
+                temperature,
+                push_pull,
+                rotary,
+                film_generation: None,
+                cross_process_opt_in: false,
+            });
+            let id = format!(
+                "{}/{} / {} @ {}",
+                film_key,
+                developer_key,
+                if rotary { "rotary" } else { "manual" },
+                temperature
+            );
+            if case["error"].as_bool() == Some(true) {
+                if result.is_ok() {
+                    mismatches.push(format!("{}: expected error", id));
+                }
+                continue;
+            }
+            match result {
+                Err(error) => mismatches.push(format!("{}: unexpected error {:?}", id, error)),
+                Ok(actual) => {
+                    let expected_time = case["time"].as_f64().expect("time");
+                    let actual_time = actual.time_minutes.to_f64().expect("time as f64");
+                    if (actual_time - expected_time).abs() > 1e-6 {
+                        mismatches
+                            .push(format!("{}: time {} != {}", id, actual_time, expected_time));
+                    }
+                    if actual.basis != case["basis"].as_str().map(str::to_string) {
+                        mismatches.push(format!(
+                            "{}: basis {:?} != {:?}",
+                            id, actual.basis, case["basis"]
+                        ));
+                    }
+                    if actual.has_method_schedule
+                        != case["hasMethodSchedule"].as_bool().unwrap_or(false)
+                    {
+                        mismatches.push(format!(
+                            "{}: has_method_schedule {} != {}",
+                            id, actual.has_method_schedule, case["hasMethodSchedule"]
+                        ));
+                    }
+                }
+            }
+        }
+
+        assert!(
+            mismatches.is_empty(),
+            "{} parity mismatch(es): {}",
+            mismatches.len(),
+            mismatches
+                .iter()
+                .take(10)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" | ")
+        );
     }
 }

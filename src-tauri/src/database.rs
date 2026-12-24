@@ -106,7 +106,7 @@ mod tests {
         let database = load_bundled_database();
 
         assert_eq!(database.films.len(), 41, "film count");
-        assert_eq!(database.developers.len(), 19, "developer count");
+        assert_eq!(database.developers.len(), 20, "developer count");
 
         let combinations: usize = database
             .films
@@ -156,6 +156,20 @@ mod tests {
         assert_eq!(
             kits["kodak_flexicolor_c41"]["process_steps"]["rotary"][1]["name"],
             "Bleach III"
+        );
+        assert_eq!(e6["load_rules"]["formats"][0]["id"], "135-36");
+        assert_eq!(e6["load_rules"]["simultaneous"], true);
+        assert_eq!(
+            kits["bellini_c41_kit"]["edition_rules"]["default"],
+            "s02_135_24"
+        );
+        assert_eq!(
+            kits["bellini_c41_kit"]["edition_rules"]["editions"][2]["id"],
+            "s04_135_36"
+        );
+        assert_eq!(
+            data["films"]["kentmere_100"]["developers"]["kodak_hc110_b"]["withheld"]["status"],
+            "unverified"
         );
         let acros = &data["films"]["fuji_acros_100"]["developers"];
         assert!(acros["kodak_hc110_b"]["ei_caveat"].is_string());

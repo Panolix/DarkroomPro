@@ -1,3 +1,7 @@
+// ARCHIVED / SUPERSEDED — DO NOT RUN.
+// This migration script still contains pre-v1.3.0 values (for example the
+// superseded Tetenal E-6 39°C factor and old Kodak E-6 37.8°C defaults) and
+// would regress complete_database.json. Kept for historical traceability only.
 // Applies researched C-41 / E-6 process data to complete_database.json.
 // Sources: Kodak CIS-211/Z-131 (C-41), Kodak Z-119/E-28 (E-6),
 // Tetenal Colortec C-41 & E-6 kit instructions, CineStill CS41 instructions,
@@ -7,6 +11,9 @@
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+console.error('apply-color-research.js is archived and disabled: it contains superseded values that would regress complete_database.json. Edit complete_database.json directly and keep tests green.');
+process.exit(1);
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dbPath = join(root, 'complete_database.json');

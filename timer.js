@@ -578,7 +578,7 @@ class DevelopmentTimer {
     customKey() {
         if (!this.context) return 'darkroompro.timer.custom';
         const { filmKey, developerKey, fullKit, rotary } = this.context;
-        const methodSpecific = ['kodak_e6_kit', 'unicolor_c41_kit', 'unicolor_e6_kit'].includes(developerKey);
+        const methodSpecific = ['kodak_e6_kit', 'unicolor_c41_kit', 'unicolor_e6_kit', 'kodak_flexicolor_c41'].includes(developerKey);
         const suffix = fullKit === false ? '.dev-only' : rotary && methodSpecific ? '.rotary' : '';
         return `darkroompro.timer.custom.${filmKey}.${developerKey}${suffix}`;
     }

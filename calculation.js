@@ -157,6 +157,8 @@ export function getScheduleForMethod(developer, rotary = false, baseData = null)
     const root = resolveExactSchedule(developer, baseData);
     if (!root) return null;
     if (root.methods) return root.methods[rotary ? 'rotary' : 'manual'] || null;
+    // Flat manual schedules may carry a HARMAN-rule rotary sibling table.
+    if (rotary && root.rotary) return root.rotary;
     return root;
 }
 
@@ -226,16 +228,21 @@ export function getExactScheduleTime(developer, temperature, pushPull, rotary = 
         time: cell,
         source: schedule.source || root.source || null,
         sourceUrl: schedule.source_url || root.source_url || null,
-        hasMethodSchedule: !!root.methods,
+        hasMethodSchedule: !!root.methods || (rotary && !!root.rotary),
         warning,
     };
 }
 
 // Select the agitation protocol attached to an exact schedule band.
-export function getScheduleAgitation(developer, temperature, rotary = false, baseData = null) {
+export function getScheduleAgitation(developer, temperature, rotary = false, baseData = null, pushPull = null) {
     const root = resolveExactSchedule(developer, baseData);
     const schedule = getScheduleForMethod(developer, rotary, baseData);
-    const bands = (schedule && schedule.agitation) || (root && !root.methods && root.agitation);
+    const stopBands = pushPull != null && schedule && schedule.agitation_by_stop
+        ? schedule.agitation_by_stop[String(pushPull)]
+        : null;
+    const bands = (Array.isArray(stopBands) && stopBands.length > 0 ? stopBands : null)
+        || (schedule && schedule.agitation)
+        || (root && !root.methods && !(rotary && root.rotary) ? root.agitation : null);
     if (!Array.isArray(bands) || typeof temperature !== 'number' || !Number.isFinite(temperature)) return null;
     const band = bands.find(entry => temperature >= Number(entry.min_temp_c) - 1e-9 &&
         temperature <= Number(entry.max_temp_c) + 1e-9);
@@ -471,6 +478,19 @@ export function getProvenanceBadge(basis, filmType) {
     return { tier: 'community', label: 'Community Starting Point' };
 }
 
+// Legacy community rows that the 2026 B&W cross-brand audit found unverified
+// or directly contradictory are kept in the database only with a withheld
+// marker. No time is published for them.
+export function getWithheldMessage(film, developer, combo) {
+    const withheld = combo && combo.withheld;
+    if (!withheld) return null;
+    if (typeof withheld === 'string') return withheld;
+    const label = withheld.label
+        || (withheld.status === 'nr' ? 'NR — not recommended' : 'Unverified — test roll required');
+    const reason = withheld.reason ? ` ${withheld.reason}` : '';
+    return `${film?.name || 'Film'} in ${developer?.name || 'developer'}: ${label}.${reason}`;
+}
+
 // Cross-processing gate (e.g. VISION3 cinema stocks in C-41 kits). Kodak does
 // not authorize C-41 for these films, so the user must declare the backing and
 // explicitly opt in before any time is shown. Unstripped rem-jet is withheld.
@@ -684,6 +704,21 @@ export function computeDilutionMix({ developer, developerKey, combo = null, tank
         warnings.push(`Under minimum for ${rolls} roll${rolls === 1 ? '' : 's'}. At ${parsed.ratioLabel}, use at least ${neededTotalMl} mL (${minConcentrateMl} mL developer + ${neededTotalMl - minConcentrateMl} mL water) or reduce the load.`);
     }
 
+    // Working-solution volume minima published for a specific dilution
+    // (e.g. Ilford ID-11 / Microphen 1+3: at least 400 mL per roll).
+    const workingBySuffix = mc?.working_ml_per_roll_by_suffix;
+    if (workingBySuffix && developerKey) {
+        for (const [suffix, perRoll] of Object.entries(workingBySuffix)) {
+            if (developerKey === suffix || developerKey.endsWith(`_${suffix}`)) {
+                const minWorkingMl = Number(perRoll) * rolls;
+                if (Number.isFinite(minWorkingMl) && minWorkingMl > 0 && totalMl + 1e-9 < minWorkingMl) {
+                    warnings.push(`Under the ${parsed.ratioLabel} working-volume minimum: use at least ${minWorkingMl} mL for ${rolls} roll${rolls === 1 ? '' : 's'} (${perRoll} mL per roll).`);
+                }
+                break;
+            }
+        }
+    }
+
     // J-78 p. 2 specifies the two rounded US tank sizes independently.
     const isD76OneToOne = developerKey === 'kodak_d76_1_1';
     const d76Boost = isD76OneToOne && ((rolls === 1 && totalMl === 237) || (rolls === 2 && totalMl === 473));
@@ -868,6 +903,8 @@ export function computeDevelopmentTime({
     if (!film || !developer || !baseData) {
         return { error: 'Film, developer and developer data are required.' };
     }
+    const withheldMessage = getWithheldMessage(film, developer, baseData);
+    if (withheldMessage) return { error: withheldMessage };
     const crossProcess = getCrossProcessGate(film, filmGeneration, crossProcessOptIn);
     if (crossProcess.error) return { error: crossProcess.error };
     const load = getKitLoadState(developer, { volumeMl, rollsDeveloped, rollsInRun, filmFormat });
@@ -985,6 +1022,12 @@ export function computeDevelopmentTime({
     if (load.note) warnings.push(load.note);
     if (film.type === 'black_white' && finalTime < 5) {
         warnings.push('Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.');
+    }
+    if (film.type === 'black_white' && finalTime < 3) {
+        warnings.push('Severe short-time hazard (under 3 minutes): high risk of uneven development; the source rates this low usability. Use a more dilute developer or cooler temperature where the datasheet allows.');
+    }
+    if (film.type === 'black_white' && finalTime > 30) {
+        warnings.push('Long development time (over 30 minutes): verify contrast, agitation and grain/fog; very long runs risk streaking and uneven development.');
     }
     if (exact?.warning) warnings.push(exact.warning);
     const highIsoWarn = getHighIsoReuseWarning(film, activeDeveloper, rollsDeveloped, volumeMl);

@@ -342,7 +342,8 @@ class DevelopmentCalculator {
                         this.filmSelect.value,
                         this.developerSelect.value,
                         this.lastCalculationResult.time,
-                        this.lastCalculationResult.temperature
+                        this.lastCalculationResult.temperature,
+                        this.lastCalculationResult.pushPull
                     );
                 }
             });
@@ -668,19 +669,30 @@ class DevelopmentCalculator {
                 const dilution = combo && combo.dilution
                     ? ` (${combo.dilution === 'stock' ? 'Stock' : combo.dilution})`
                     : '';
-                return { devKey, label: `${developer.name}${dilution}` };
+                const withheld = combo && combo.withheld
+                    ? (combo.withheld.label || (combo.withheld.status === 'nr'
+                        ? 'NR — not recommended'
+                        : 'Unverified — test roll required'))
+                    : null;
+                return { devKey, label: `${developer.name}${dilution}`, withheld, reason: combo?.withheld?.reason || '' };
             })
             .filter(Boolean)
             .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
 
-        devOptions.forEach(({ devKey, label }) => {
+        devOptions.forEach(({ devKey, label, withheld, reason }) => {
             const option = document.createElement('option');
             option.value = devKey; // Keep original key for calculation
-            option.textContent = label;
+            option.textContent = withheld ? `${label} — ${withheld}` : label;
+            if (withheld) {
+                option.disabled = true;
+                option.title = reason;
+            }
             this.developerSelect.appendChild(option);
         });
 
-        if (previousSelection && Array.from(this.developerSelect.options).some(option => option.value === previousSelection)) {
+        const previousOption = Array.from(this.developerSelect.options)
+            .find(option => option.value === previousSelection && !option.disabled);
+        if (previousSelection && previousOption) {
             this.developerSelect.value = previousSelection;
         }
 
@@ -966,7 +978,7 @@ class DevelopmentCalculator {
         const developer = resolveDeveloper(this.developerSelect.value);
         const combo = film && film.developers ? film.developers[this.developerSelect.value] : null;
         const exactRoot = resolveExactSchedule(developer, combo);
-        const hasPublishedRotary = !!exactRoot?.methods?.rotary;
+        const hasPublishedRotary = !!(exactRoot?.methods?.rotary || exactRoot?.rotary);
         const show = this.rotary && !!film && film.type === 'black_white' && !hasPublishedRotary;
         this.rotaryCompensationGroup.style.display = show ? 'block' : 'none';
         if (this.rotaryCompensationInput) {
@@ -1099,8 +1111,8 @@ class DevelopmentCalculator {
         if (film?.push_restriction) notes.push(film.push_restriction);
 
         if (film && film.type === 'black_white' && this.rotary) {
-            if (exactRoot?.methods?.rotary) {
-                notes.push('Using published rotary-tube schedule from manufacturer datasheet (no extra percentage override applied).');
+            if (exactRoot?.methods?.rotary || exactRoot?.rotary) {
+                notes.push('Using published rotary schedule (no extra percentage override applied).');
             } else if (this.rotaryCompensation > 0) {
                 notes.push(`Custom rotary override: −${this.rotaryCompensation}% applied by user. No universal rotary percentage is assumed; check the film/developer datasheet.`);
             } else {
@@ -1666,6 +1678,11 @@ class DevelopmentCalculator {
                 );
                 if (requestId !== this.calculationId || window.developmentTimer?.isAgitationLocked()) return;
 
+                if (rustResult?.error) {
+                    this.showError(rustResult.error);
+                    return;
+                }
+
                 if (rustResult) {
                     const developerForAdjust = resolveDeveloper(developerKey);
                     const ruleForPush = getEffectiveRollRule(developerForAdjust, this.volumeMl, comboForMode, pushPull);
@@ -1715,7 +1732,7 @@ class DevelopmentCalculator {
                     // Show timer section
                     this.timerSection.style.display = 'block';
 
-                    this.updateProcessTimer(filmKey, developerKey, rustResult.time, temperature);
+                    this.updateProcessTimer(filmKey, developerKey, rustResult.time, temperature, pushPull);
                     return;
                 }
             } catch (error) {
@@ -1797,14 +1814,14 @@ class DevelopmentCalculator {
         // Show timer section
         this.timerSection.style.display = 'block';
 
-        this.updateProcessTimer(filmKey, developerKey, jsFinalTime, temperature);
+        this.updateProcessTimer(filmKey, developerKey, jsFinalTime, temperature, pushPull);
     }
 
     volumeAdvice(mix) {
         return mix?.adjustmentNote || mix?.warnings.join(' ') || null;
     }
 
-    updateProcessTimer(filmKey, developerKey, developerMinutes, temperature) {
+    updateProcessTimer(filmKey, developerKey, developerMinutes, temperature, pushPull = null) {
         if (!window.developmentTimer) return;
 
         const film = filmDatabase[filmKey];
@@ -1838,9 +1855,16 @@ class DevelopmentCalculator {
         if (steps.length > 0 && actualTemperature != null) {
             const devStep = steps.find(step => step.kind === 'developer') || steps[0];
             devStep.temperature_c = actualTemperature;
-            const scheduleAgitation = getScheduleAgitation(developer, actualTemperature, this.rotary, combo);
+            const effectivePushPull = pushPull != null ? Number(pushPull) : Number(this.pushPullSelect.value);
+            const scheduleAgitation = getScheduleAgitation(developer, actualTemperature, this.rotary, combo,
+                Number.isInteger(effectivePushPull) ? effectivePushPull : null);
             if (scheduleAgitation) {
                 devStep.agitation = scheduleAgitation;
+            } else if (film.type === 'black_white' && (this.rotary || !(devStep.agitation?.frequencyMinutes > 0))) {
+                // Rotary/continuous processing (and D-96's cine-machine baseline)
+                // must not display inversion cues from the manual combo defaults.
+                delete devStep.agitation;
+                if (this.rotary && !devStep.note) devStep.note = 'Rotary/continuous agitation — follow the processor speed.';
             }
             const drainSeconds = getScheduleDrainSeconds(developer, this.rotary, combo);
             if (drainSeconds > 0) devStep.drain_seconds = drainSeconds;
