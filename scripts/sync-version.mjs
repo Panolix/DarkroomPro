@@ -118,10 +118,16 @@ const titleVersionPattern =
 if (!titleVersionPattern.test(indexHtml)) {
   fail("Could not find the DarkroomPro version in index.html <title>");
 }
+const pillVersionPattern = /(<span class="version-pill">)v[^<]+(<\/span>)/;
+if (!pillVersionPattern.test(indexHtml)) {
+  fail("Could not find the DarkroomPro version in index.html .version-pill");
+}
 queueText(
   "index.html",
   indexHtmlPath,
-  indexHtml.replace(titleVersionPattern, `$1v${version}$2`),
+  indexHtml
+    .replace(titleVersionPattern, `$1v${version}$2`)
+    .replace(pillVersionPattern, `$1v${version}$2`),
 );
 
 if (check) {
