@@ -120,6 +120,53 @@ mod tests {
     }
 
     #[test]
+    fn desktop_preserves_ui_recipe_fields() {
+        let data = serde_json::to_value(load_bundled_database()).unwrap();
+        let kits = &data["developers"];
+        let c41 = &kits["tetenal_c41_kit"];
+        assert_eq!(c41["volume_rules"]["500"]["block"], 2);
+        assert_eq!(c41["default_volume_ml"], 1000);
+        assert_eq!(c41["process_steps"]["38"][2]["band_times_minutes"][1], 6.0);
+        let e6 = &kits["tetenal_e6_kit"];
+        assert_eq!(
+            e6["push_pull_sheet"]["push_capacity_500ml"]["push_2_rolls"],
+            3
+        );
+        assert_eq!(e6["process_steps"][3]["agitation"]["repeatInversions"], 1);
+        assert!(kits["kodak_d76"]["shelf_life"].is_object());
+        assert_eq!(e6["temperature_shift_stops"]["-3"]["temperature_c"], 29);
+        assert_eq!(e6["volume_rules"]["660"]["max_rolls"], 8);
+        assert_eq!(
+            kits["unicolor_c41_kit"]["process_steps"]["rotary"][2]
+                ["minutes_by_process_temperature_c"]["35"],
+            7
+        );
+        assert!(kits["kodak_xtol"]["minimum_concentrate"].is_object());
+        assert!(kits["ilford_ilfosol_3"]["capacity_note"].is_string());
+        assert_eq!(kits["ilford_ddx"]["roll_compensation"]["value"], 10);
+        assert_eq!(
+            kits["kodak_e6_kit"]["method_restrictions"][0]["method"],
+            "rotary"
+        );
+        assert_eq!(kits["kodak_xtol"]["roll_compensation"]["compounding"], true);
+        assert_eq!(
+            kits["kodak_tmax_developer"]["roll_compensation"]["seconds_per_block"],
+            60
+        );
+        assert_eq!(
+            kits["kodak_flexicolor_c41"]["process_steps"]["rotary"][1]["name"],
+            "Bleach III"
+        );
+        let acros = &data["films"]["fuji_acros_100"]["developers"];
+        assert!(acros["kodak_hc110_b"]["ei_caveat"].is_string());
+        assert!(acros["kodak_d76_stock"]["roll_compensation"].is_object());
+        let vision = &data["films"]["kodak_vision3_500t"]["cross_process"];
+        assert_eq!(vision["requires_opt_in"], true);
+        assert_eq!(vision["generations"][2]["id"], "remjet");
+        assert_eq!(vision["generations"][2]["allowed"], false);
+    }
+
+    #[test]
     fn every_combo_resolves_to_a_developer() {
         let database = load_bundled_database();
 
@@ -184,13 +231,21 @@ mod tests {
                 "{} bad volume",
                 key
             );
-            assert!(
-                kit.get("capacity_rolls")
-                    .and_then(|v| v.as_u64())
-                    .is_some_and(|v| v > 0),
-                "{} bad capacity",
-                key
-            );
+            if key == "kodak_e6_kit" {
+                assert!(kit.get("capacity_rolls").is_none());
+                assert!(kit["capacity_note"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Single use"));
+            } else {
+                assert!(
+                    kit.get("capacity_rolls")
+                        .and_then(|v| v.as_u64())
+                        .is_some_and(|v| v > 0),
+                    "{} bad capacity",
+                    key
+                );
+            }
             assert!(
                 kit.get("instructions")
                     .and_then(|v| v.as_str())
@@ -204,11 +259,11 @@ mod tests {
         let kit = bellini.kit_mixing.as_ref().unwrap();
         assert_eq!(kit.get("volume_ml").and_then(|v| v.as_u64()), Some(1000));
         assert_eq!(kit.get("capacity_rolls").and_then(|v| v.as_u64()), Some(16));
-        assert!(kit
-            .get("instructions")
-            .and_then(|v| v.as_str())
-            .unwrap()
-            .contains("500 ml concentrate"));
+        let instructions = kit["instructions"].as_str().unwrap();
+        assert!(instructions.contains("Developer 740 mL water + 260 mL concentrate"));
+        assert!(instructions.contains("Bleach RA ready to use"));
+        assert!(instructions.contains("Fixer RA 500 mL water + 500 mL concentrate"));
+        assert!(instructions.contains("Stabilizer 990 mL water + 10 mL concentrate"));
     }
 
     #[test]

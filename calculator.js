@@ -3,19 +3,26 @@ import {
     resolveDeveloper as resolveDeveloperFromDb,
     findDeveloperData,
     getStandardTemperature,
+    resolveBaseTime,
     resolveExactSchedule,
     getScheduleAgitation,
     getScheduleTemperatures,
+    getExactScheduleTime,
     getScheduleDefaultTemperature,
     getScheduleDrainSeconds,
     computeDevelopmentTime,
     getEffectiveRollRule,
+    reuseError,
     getRollCompensation as getRollCompensationFor,
     applyRollCompensation as applyRollCompensationFor,
     getMinimumConcentrateNote,
     getHighIsoReuseWarning,
     getShortTimeTip,
     getProvenanceBadge,
+    getCrossProcessGate,
+    getMethodPushRestriction,
+    getKitLoadState,
+    getDeveloperEdition,
     computeDilutionMix,
     getShelfLifeStatus,
     getAgitationAdjustment as getAgitationAdjustmentFor,
@@ -45,13 +52,16 @@ class DevelopmentCalculator {
         this.filmsPopulated = false;
         this.populatedFilmCount = 0;
         this.lastFilmInfoKey = null;
-        this.lastDeveloperInfoKey = null;
+        this.crossProcessFilmKey = null;
+        this.filmGeneration = '';
+        this.crossProcessOptInChecked = false;
         this.kitTempOverride = false;
         try {
             this.rotary = localStorage.getItem('darkroompro.process.rotary') === 'rotary';
         } catch (error) {
             this.rotary = false;
         }
+        this.preferredRotary = this.rotary;
         if (this.agitationMethodSelect) {
             this.agitationMethodSelect.value = this.rotary ? 'rotary' : 'inversion';
         }
@@ -59,7 +69,7 @@ class DevelopmentCalculator {
             const storedCompensation = parseInt(localStorage.getItem('darkroompro.process.rotaryCompensation') || '0', 10);
             this.rotaryCompensation = Number.isFinite(storedCompensation)
                 ? Math.min(35, Math.max(0, storedCompensation))
-                : 15;
+                : 0;
         } catch (error) {
             this.rotaryCompensation = 0;
         }
@@ -82,10 +92,10 @@ class DevelopmentCalculator {
             this.fullKitSteps = true;
         }
         try {
-            const storedTank = parseInt(localStorage.getItem('darkroompro.mixing.tankVolumeMl') || '300', 10);
-            this.tankVolumeMl = Number.isFinite(storedTank) && storedTank >= 100 ? storedTank : 300;
+            const storedTank = Number(localStorage.getItem('darkroompro.mixing.tankVolumeMl'));
+            this.tankVolumeMl = Number.isSafeInteger(storedTank) && storedTank > 0 ? storedTank : null;
         } catch (error) {
-            this.tankVolumeMl = 300;
+            this.tankVolumeMl = null;
         }
         try {
             const storedRolls = parseInt(localStorage.getItem('darkroompro.mixing.rollsInTank') || '1', 10);
@@ -98,7 +108,7 @@ class DevelopmentCalculator {
         } catch (error) {
             this.mixedByDeveloper = {};
         }
-        if (this.tankVolumeInput) this.tankVolumeInput.value = String(this.tankVolumeMl);
+        if (this.tankVolumeInput) this.tankVolumeInput.value = this.tankVolumeMl ?? '';
         if (this.rollsInTankSelect) this.rollsInTankSelect.value = String(this.rollsInTank);
 
         // Wait for database to load
@@ -159,6 +169,9 @@ class DevelopmentCalculator {
         this.filmSelect = document.getElementById('film-stock');
         this.developerSelect = document.getElementById('developer');
         this.temperatureInput = document.getElementById('temperature');
+        this.scheduleTemperature = document.getElementById('schedule-temperature');
+        this.recipeStatus = document.getElementById('recipe-status');
+        this.calculationId = 0;
         this.pushPullSelect = document.getElementById('push-pull');
         this.pushPullLabels = [...this.pushPullSelect.options].reduce((labels, option) => {
             labels[option.value] = option.textContent;
@@ -170,10 +183,25 @@ class DevelopmentCalculator {
         this.exportFormatSelect = document.getElementById('export-format');
         this.agitationMethodSelect = document.getElementById('agitation-method');
         this.kitTempToggle = document.getElementById('kit-temp-toggle');
+        this.crossProcessGroup = document.getElementById('cross-process-group');
+        this.filmGenerationSelect = document.getElementById('film-generation');
+        this.crossProcessOptIn = document.getElementById('cross-process-opt-in');
+        this.crossProcessOptInLabel = document.getElementById('cross-process-opt-in-label');
+        this.crossProcessNote = document.getElementById('cross-process-note');
         this.processNote = document.getElementById('process-note');
         this.rotaryCompensationGroup = document.getElementById('rotary-compensation-group');
         this.rotaryCompensationInput = document.getElementById('rotary-compensation');
         this.rollsInput = document.getElementById('rolls-developed');
+        this.runsInput = document.getElementById('previous-runs');
+        this.colourLoadRow = document.getElementById('colour-load-row');
+        this.filmFormatSelect = document.getElementById('film-format');
+        this.rollsInRunSelect = document.getElementById('rolls-in-run');
+        this.editionRow = document.getElementById('edition-row');
+        this.editionSelect = document.getElementById('kit-edition');
+        this.editionId = null;
+        this.rollsInRun = 1;
+        this.filmFormat = '135-36';
+        this.loadBandIndex = null;
         this.rollsReset = document.getElementById('rolls-reset');
         this.volumeGroup = document.getElementById('working-volume-group');
         this.volumeSelect = document.getElementById('working-volume');
@@ -187,8 +215,11 @@ class DevelopmentCalculator {
         this.mixedDateClear = document.getElementById('mixed-date-clear');
         this.bottleStateSelect = document.getElementById('bottle-state');
         this.shelfLifeNote = document.getElementById('shelf-life-note');
+        this.drawerSummary = document.getElementById('drawer-summary');
+        this.headerDarkroomBtn = document.getElementById('header-darkroom-btn');
         
         // Result elements
+        this.processWorkspace = document.getElementById('process-workspace');
         this.devTimeElement = document.getElementById('dev-time');
         this.timeNoteElement = document.getElementById('time-note');
         this.provenanceBadge = document.getElementById('provenance-badge');
@@ -206,42 +237,69 @@ class DevelopmentCalculator {
     }
 
     bindEvents() {
+        this.bindFilmSearch();
+        this.panelButtons = [...document.querySelectorAll('.panel-toggle')];
+        for (const button of this.panelButtons) {
+            button.addEventListener('click', () => {
+                this.openRecipePanel(button.getAttribute('aria-expanded') === 'true' ? null : button);
+            });
+        }
+        document.getElementById('recipe').addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            const active = this.panelButtons.find(button => button.getAttribute('aria-expanded') === 'true');
+            if (active) {
+                this.openRecipePanel(null);
+                active.focus();
+            }
+        });
+        this.scheduleTemperature.addEventListener('change', () => {
+            this.temperatureInput.value = this.scheduleTemperature.value;
+            this.temperatureInput.dispatchEvent(new Event('change'));
+        });
         this.calculateBtn.addEventListener('click', () => this.calculate());
         this.exportBtn.addEventListener('click', () => this.exportResults());
         this.filmSelect.addEventListener('change', () => this.updateFilmInfo());
         this.developerSelect.addEventListener('change', () => this.updateDeveloperInfo());
-        let temperatureCalcTimer = null;
         this.temperatureInput.addEventListener('input', () => {
             this.updateTemperatureDisplay();
             this.updateRollsUI();
-            if (temperatureCalcTimer) clearTimeout(temperatureCalcTimer);
-            const value = parseFloat(this.temperatureInput.value);
-            const min = parseFloat(this.temperatureInput.min);
-            const max = parseFloat(this.temperatureInput.max);
-            const inRange = Number.isFinite(value) &&
-                !(Number.isFinite(min) && value < min) &&
-                !(Number.isFinite(max) && value > max);
-            if (inRange && this.filmSelect.value && this.developerSelect.value) {
-                temperatureCalcTimer = setTimeout(() => {
-                    temperatureCalcTimer = null;
-                    this.calculate();
-                }, 350);
-            }
         });
         this.agitationMethodSelect.addEventListener('change', () => this.setAgitationMethod(this.agitationMethodSelect.value));
         this.rotaryCompensationInput.addEventListener('change', () => this.setRotaryCompensation(this.rotaryCompensationInput.value));
         this.kitTempToggle.addEventListener('click', () => this.toggleKitTempOverride());
         this.rollsInput.addEventListener('change', () => this.setRollsDeveloped(this.rollsInput.value));
+        this.runsInput.addEventListener('change', () => this.calculate());
         this.rollsReset.addEventListener('click', () => this.setRollsDeveloped(0));
+        if (this.filmFormatSelect) {
+            this.filmFormatSelect.addEventListener('change', () => {
+                this.filmFormat = this.filmFormatSelect.value;
+                if (this.filmSelect.value && this.developerSelect.value) this.calculate();
+            });
+        }
+        if (this.rollsInRunSelect) {
+            this.rollsInRunSelect.addEventListener('change', () => {
+                this.rollsInRun = Math.max(1, parseInt(this.rollsInRunSelect.value, 10) || 1);
+                if (this.filmSelect.value && this.developerSelect.value) this.calculate();
+            });
+        }
+        if (this.editionSelect) {
+            this.editionSelect.addEventListener('change', () => {
+                this.editionId = this.editionSelect.value;
+                this.updateRollsUI();
+                if (this.filmSelect.value && this.developerSelect.value) this.calculate();
+            });
+        }
         if (this.volumeSelect) {
             this.volumeSelect.addEventListener('change', () => this.setWorkingVolume(this.volumeSelect.value));
         }
         if (this.tankVolumeInput) {
             this.tankVolumeInput.addEventListener('change', () => {
-                const v = Math.max(100, Math.min(2000, parseInt(this.tankVolumeInput.value, 10) || 300));
-                this.tankVolumeMl = v;
-                this.tankVolumeInput.value = String(v);
-                try { localStorage.setItem('darkroompro.mixing.tankVolumeMl', String(v)); } catch (e) {}
+                const v = this.tankVolumeInput.valueAsNumber;
+                this.tankVolumeMl = Number.isSafeInteger(v) && v > 0 ? v : null;
+                try {
+                    if (this.tankVolumeMl) localStorage.setItem('darkroompro.mixing.tankVolumeMl', String(v));
+                    else localStorage.removeItem('darkroompro.mixing.tankVolumeMl');
+                } catch (e) {}
                 this.updateMixingUI();
                 if (this.filmSelect.value && this.developerSelect.value) this.calculate();
             });
@@ -266,6 +324,11 @@ class DevelopmentCalculator {
                 this.saveShelfLifeState();
             });
         }
+        if (this.headerDarkroomBtn) {
+            this.headerDarkroomBtn.addEventListener('click', () => {
+                window.developmentTimer?.toggleDarkroom();
+            });
+        }
         if (this.fullKitToggle) {
             this.fullKitToggle.addEventListener('click', () => {
                 this.fullKitSteps = !this.fullKitSteps;
@@ -286,22 +349,34 @@ class DevelopmentCalculator {
         }
         
         this.pushPullSelect.addEventListener('change', () => {
-            const dev = resolveDeveloper(this.developerSelect.value);
-            const shift = dev?.temperature_shift_stops?.[this.pushPullSelect.value];
-            if (shift && shift.temperature_c != null) {
-                this.temperatureInput.value = String(shift.temperature_c);
-                this.updateTemperatureDisplay();
-                this.updateRollsUI();
-            } else {
-                this.applyStandardTemperature();
-            }
+            this.applyStandardTemperature();
         });
+        if (this.filmGenerationSelect) {
+            this.filmGenerationSelect.addEventListener('change', () => {
+                this.filmGeneration = this.filmGenerationSelect.value;
+                this.updateCrossProcessNote();
+                if (this.filmSelect.value && this.developerSelect.value) this.calculate();
+            });
+        }
+        if (this.crossProcessOptIn) {
+            this.crossProcessOptIn.addEventListener('change', () => {
+                this.crossProcessOptInChecked = this.crossProcessOptIn.checked;
+                this.updateCrossProcessNote();
+                if (this.filmSelect.value && this.developerSelect.value) this.calculate();
+            });
+        }
 
         // Auto-calculate when inputs change
         [this.filmSelect, this.developerSelect, this.temperatureInput, this.pushPullSelect].forEach(element => {
             element.addEventListener('change', () => {
+                if (element === this.temperatureInput) {
+                    this.updateTemperatureDisplay();
+                    this.updateRollsUI();
+                }
                 if (this.filmSelect.value && this.developerSelect.value) {
                     this.calculate();
+                } else {
+                    this.clearResult();
                 }
             });
         });
@@ -378,6 +453,85 @@ class DevelopmentCalculator {
 
     }
 
+    openRecipePanel(active) {
+        for (const button of this.panelButtons) {
+            const expanded = button === active;
+            button.setAttribute('aria-expanded', String(expanded));
+            document.getElementById(button.getAttribute('aria-controls')).hidden = !expanded;
+        }
+    }
+
+    bindFilmSearch() {
+        const dialog = document.getElementById('film-picker');
+        const search = document.getElementById('search-film');
+        if (typeof dialog.showModal !== 'function') {
+            search.hidden = true;
+            return;
+        }
+        const query = document.getElementById('film-query');
+        const list = document.getElementById('film-matches');
+        const normalize = text => text.toLowerCase().replace(/[-\s]/g, '');
+        const render = () => {
+            const terms = query.value.trim().split(/\s+/).map(normalize);
+            list.replaceChildren();
+            for (const option of this.filmSelect.options) {
+                if (!option.value) continue;
+                const film = filmDatabase[option.value];
+                const process = { black_white: 'B&W', color_negative: 'C-41', slide: 'E-6' }[film.type];
+                const keywords = normalize([option.text, process, ...(film.alternative_names || [])].join(' '));
+                if (!terms.every(term => keywords.includes(term))) continue;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = film.name;
+                const meta = document.createElement('small');
+                meta.textContent = `${process} · ISO ${film.iso}`;
+                button.append(meta);
+                button.addEventListener('click', () => {
+                    dialog.close();
+                    this.filmSelect.value = option.value;
+                    this.filmSelect.dispatchEvent(new Event('change'));
+                    this.developerSelect.focus();
+                });
+                list.append(button);
+            }
+            if (!list.children.length) list.textContent = 'No matching films. Try a name, ISO or process.';
+            list.scrollTop = 0;
+        };
+        search.addEventListener('click', () => {
+            query.value = '';
+            render();
+            dialog.showModal();
+            query.focus();
+        });
+        query.addEventListener('input', render);
+        dialog.addEventListener('keydown', event => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                dialog.close();
+                search.focus();
+                return;
+            }
+            if (event.key === 'Enter' && event.target === query) {
+                event.preventDefault();
+                list.firstElementChild?.click();
+            }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                const fields = [query, ...list.children];
+                const next = fields.indexOf(event.target) + (event.key === 'ArrowDown' ? 1 : -1);
+                fields[next]?.focus();
+            }
+        });
+    }
+
+    clearResult() {
+        this.calculationId++;
+        this.showError('');
+        this.processWorkspace.hidden = true;
+        this.recipeStatus.textContent = '';
+    }
+
     updateFilmInfo() {
         const filmKey = this.filmSelect.value;
         if (filmKey && filmKey === this.lastFilmInfoKey) return;
@@ -393,6 +547,7 @@ class DevelopmentCalculator {
             this.lastCalculationResult = null;
             this.updateDeveloperOptions([]);
             this.updateDeveloperInfo();
+            this.updateCrossProcessUI();
             this.updateRotaryCompensationUI();
             return;
         }
@@ -402,6 +557,7 @@ class DevelopmentCalculator {
             this.filmDetailsElement.textContent = 'Film information not available';
             this.updateDeveloperOptions([]);
             this.updateDeveloperInfo();
+            this.updateCrossProcessUI();
             this.updateRotaryCompensationUI();
             return;
         }
@@ -468,8 +624,8 @@ class DevelopmentCalculator {
         // Update available developers
         const availableDevelopers = Object.keys(film.developers || {});
         this.updateDeveloperOptions(availableDevelopers);
-        this.applyStandardTemperature();
         this.updateDeveloperInfo();
+        this.updateCrossProcessUI();
         this.updatePushPullOptions();
         this.updateRotaryCompensationUI();
     }
@@ -493,7 +649,8 @@ class DevelopmentCalculator {
         this.developerSelect.innerHTML = '<option value="">Select Developer...</option>';
 
         if (availableDevelopers.length === 0) {
-            this.developerSelect.innerHTML = '<option value="">Select film first...</option>';
+            this.developerSelect.disabled = true;
+            this.developerSelect.innerHTML = '<option value="">Choose film first</option>';
             return;
         }
 
@@ -531,20 +688,44 @@ class DevelopmentCalculator {
 
     updateDeveloperInfo() {
         const developerKey = this.developerSelect.value;
-        if (developerKey && developerKey === this.lastDeveloperInfoKey) return;
-        this.lastDeveloperInfoKey = developerKey || null;
         this.kitTempOverride = false;
         this.rollsDeveloped = developerKey ? (this.rollsByDeveloper[developerKey] || 0) : 0;
+        this.runsInput.value = '';
         const selectedDev = developerKey ? resolveDeveloper(developerKey) : null;
+        const film = filmDatabase[this.filmSelect.value];
+        const combo = film?.developers?.[developerKey];
+        this.updateCrossProcessUI();
+        const schedule = resolveExactSchedule(selectedDev, combo);
+        const manualOnly = !!schedule?.methods && !schedule.methods.rotary;
+        const rotaryOnly = !!schedule?.methods && !schedule.methods.manual;
+        this.agitationMethodSelect.querySelector('[value="rotary"]').disabled = manualOnly;
+        this.agitationMethodSelect.querySelector('[value="inversion"]').disabled = rotaryOnly;
+        if (manualOnly) this.rotary = false;
+        else if (rotaryOnly) this.rotary = true;
+        else this.rotary = this.preferredRotary;
+        this.agitationMethodSelect.value = this.rotary ? 'rotary' : 'inversion';
+        if (!getEffectiveRollRule(selectedDev, this.volumeMl, combo)) this.rollsDeveloped = 0;
+        document.getElementById('recipe-tools').hidden = !developerKey;
+        if (!developerKey) this.openRecipePanel(null);
+        document.getElementById('developer-label').textContent = film && film.type !== 'black_white' ? 'Processing kit' : 'Developer & dilution';
+        this.agitationMethodSelect.disabled = !developerKey;
+        this.pushPullSelect.disabled = !developerKey;
+        this.temperatureInput.value = String(getScheduleDefaultTemperature(selectedDev, this.rotary, combo) ?? this.getStandardTemperature() ?? 20);
         this.volumeMl = selectedDev?.volume_rules
             ? (this.volumeByDeveloper[developerKey] || selectedDev.default_volume_ml || 1000)
             : null;
+        this.rollsInRun = 1;
+        this.filmFormat = selectedDev?.load_rules?.formats?.[0]?.id || '135-36';
+        this.editionId = selectedDev?.edition_rules?.default || null;
         this.updateVolumeUI();
+        this.updateLoadUI();
+        this.updateEditionUI();
         this.updateMixingUI();
         this.loadShelfLifeState();
         this.applyStandardTemperature();
         this.updatePushPullOptions();
         if (!developerKey) {
+            this.temperatureInput.disabled = true;
             this.developerDetailsElement.textContent = 'Select a developer to see details';
             return;
         }
@@ -575,7 +756,11 @@ class DevelopmentCalculator {
             : [];
         const kit = developer.kit_mixing;
         const capacityValue = kit
-            ? `${kit.capacity_rolls} rolls per ${kit.volume_ml / 1000} L kit`
+            ? kit.capacity_note || `${kit.capacity_rolls} rolls per ${kit.volume_ml / 1000} L`
+            : developer.capacity_note
+            ? developer.capacity_note
+            : developer.minimum_concentrate?.tank_capacity_per_litre?.[developerKey]
+            ? `${developer.minimum_concentrate.tank_capacity_per_litre[developerKey]} roll equivalents/L (unreplenished tank)`
             : `${developer.capacity_rolls_per_liter || 'N/A'} rolls/L`;
         const alternativeNames = (developer.alternative_names || []).map(name => escapeHtml(name)).join(', ');
         this.developerDetailsElement.innerHTML = `
@@ -634,13 +819,15 @@ class DevelopmentCalculator {
                     ` : ''}
                     <div class="char-item">
                         <span class="char-label">Shelf Life:</span>
-                        <span class="char-value">Stock: ${escapeHtml(developer.stock_life_months || 'N/A')} months, Working: ${escapeHtml(developer.working_life_hours || 'N/A')} hours</span>
+                        <span class="char-value">${escapeHtml(developer.shelf_life?.note || `Stock: ${developer.stock_life_months || 'N/A'} months, working: ${developer.working_life_hours || 'N/A'} hours`)}</span>
                     </div>
                 </div>
                 
                 ${developer.safety_notes ? `
                     <div class="safety-warning">
-                        <span class="safety-icon">⚠️</span>
+                        <svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Safety warning">
+                            <path d="M12 3 2 21h20L12 3ZM12 9v5m0 3v.1"/>
+                        </svg>
                         <span class="safety-text">${escapeHtml(developer.safety_notes)}</span>
                     </div>
                 ` : ''}
@@ -655,16 +842,29 @@ class DevelopmentCalculator {
         `;
     }
 
-        updateTemperatureDisplay() {
+    updateTemperatureDisplay() {
         const temp = parseFloat(this.temperatureInput.value);
-        this.tempDisplayElement.textContent = `${temp}°C`;
+        this.tempDisplayElement.textContent = Number.isFinite(temp) ? `${temp}°C` : '—';
 
         const film = filmDatabase[this.filmSelect.value];
         const developer = resolveDeveloper(this.developerSelect.value);
         const combo = film && film.developers ? film.developers[this.developerSelect.value] : null;
         const exactRoot = resolveExactSchedule(developer, combo);
+        const shift = developer?.temperature_shift_stops?.[this.pushPullSelect.value];
+        const choices = shift ? [] : getScheduleTemperatures(developer, this.rotary, combo);
+        this.scheduleTemperature.hidden = choices.length < 2;
+        this.temperatureInput.hidden = !this.scheduleTemperature.hidden;
+        document.querySelector('label[for="temperature"],label[for="schedule-temperature"]').htmlFor =
+            this.scheduleTemperature.hidden ? 'temperature' : 'schedule-temperature';
+        this.scheduleTemperature.replaceChildren(...choices.map(value => new Option(`${value}°C`, String(value))));
+        this.scheduleTemperature.value = String(temp);
+        if (shift) {
+            this.tempNoteElement.textContent = shift.note || `First Developer: ${shift.temperature_c}°C`;
+            this.tempNoteElement.style.color = 'var(--success)';
+            return;
+        }
         if (exactRoot) {
-            const temps = getScheduleTemperatures(developer, this.rotary, combo);
+            const temps = choices;
             if (temps.length > 0) {
                 const listed = temps.join(', ');
                 const onGrid = temps.some(t => Math.abs(t - temp) < 1e-9);
@@ -723,6 +923,7 @@ class DevelopmentCalculator {
 
     setAgitationMethod(value) {
         this.rotary = value === 'rotary';
+        this.preferredRotary = this.rotary;
         try {
             localStorage.setItem('darkroompro.process.rotary', this.rotary ? 'rotary' : 'inversion');
         } catch (error) {
@@ -781,33 +982,102 @@ class DevelopmentCalculator {
         }
     }
 
+    updateCrossProcessUI() {
+        if (!this.crossProcessGroup) return;
+        const filmKey = this.filmSelect.value;
+        const film = filmDatabase[filmKey];
+        const policy = film && film.cross_process;
+        if (!policy) {
+            this.crossProcessFilmKey = null;
+            this.filmGeneration = '';
+            this.crossProcessOptInChecked = false;
+            if (this.filmGenerationSelect) this.filmGenerationSelect.value = '';
+            if (this.crossProcessOptIn) this.crossProcessOptIn.checked = false;
+            this.crossProcessGroup.hidden = true;
+            this.crossProcessGroup.style.display = 'none';
+            this.updateCrossProcessNote();
+            return;
+        }
+        if (this.crossProcessFilmKey !== filmKey) {
+            this.crossProcessFilmKey = filmKey;
+            this.filmGeneration = '';
+            this.crossProcessOptInChecked = false;
+            if (this.filmGenerationSelect) {
+                const generations = Array.isArray(policy.generations) ? policy.generations : [];
+                this.filmGenerationSelect.innerHTML = '<option value="">Select generation / backing…</option>' +
+                    generations.map(entry => `<option value="${escapeHtml(entry.id)}">${escapeHtml(entry.label || entry.id)}</option>`).join('');
+                this.filmGenerationSelect.value = '';
+            }
+            if (this.crossProcessOptIn) this.crossProcessOptIn.checked = false;
+        }
+        if (this.crossProcessOptInLabel && policy.opt_in_label) {
+            this.crossProcessOptInLabel.textContent = policy.opt_in_label;
+        }
+        this.crossProcessGroup.hidden = false;
+        this.crossProcessGroup.style.display = '';
+        this.updateCrossProcessNote();
+    }
+
+    updateCrossProcessNote() {
+        if (!this.crossProcessNote) return;
+        const film = filmDatabase[this.filmSelect.value];
+        const policy = film && film.cross_process;
+        if (!policy) {
+            this.crossProcessNote.textContent = '';
+            return;
+        }
+        const generation = Array.isArray(policy.generations)
+            ? policy.generations.find(entry => entry && entry.id === this.filmGeneration)
+            : null;
+        const allowed = !!generation && generation.allowed !== false;
+        if (this.crossProcessOptIn) {
+            this.crossProcessOptIn.disabled = !allowed;
+            if (!allowed) this.crossProcessOptIn.checked = false;
+            this.crossProcessOptInChecked = this.crossProcessOptIn.checked;
+        }
+        if (!this.filmGeneration) {
+            this.crossProcessNote.textContent = policy.generation_prompt || 'Select the stock generation/backing before calculating.';
+        } else if (generation && generation.allowed === false) {
+            this.crossProcessNote.textContent = generation.reason || 'This stock generation is not allowed in standard C-41 baths.';
+        } else if (generation) {
+            const parts = [];
+            if (generation.note) parts.push(generation.note);
+            if (policy.requires_opt_in && !this.crossProcessOptInChecked) {
+                parts.push(policy.opt_in_prompt || 'Confirm cross-processing before calculating.');
+            }
+            this.crossProcessNote.textContent = parts.join(' ');
+        } else {
+            this.crossProcessNote.textContent = '';
+        }
+    }
+
     updatePushPullOptions() {
         const film = filmDatabase[this.filmSelect.value];
         const combo = film && film.developers ? film.developers[this.developerSelect.value] : null;
-        const isBlackWhite = !!film && film.type === 'black_white';
-        const isColor = !!film && !isBlackWhite;
-        const fields = film && film.type === 'color_negative'
-            ? { '1': 'push_1_stop_dev_time', '2': 'push_2_stop_dev_time', '3': 'push_3_stop_dev_time', '-1': 'pull_1_stop_dev_time', '-2': 'pull_2_stop_dev_time' }
-            : { '1': 'push_1_stop_first_dev_time', '2': 'push_2_stop_first_dev_time', '3': 'push_3_stop_first_dev_time', '-1': 'pull_1_stop_first_dev_time', '-2': 'pull_2_stop_first_dev_time' };
-
+        const developer = resolveDeveloper(this.developerSelect.value);
+        const exact = resolveExactSchedule(developer, combo);
+        const temperature = Number(this.temperatureInput.value);
+        // Keep the selected stop visible on a conflict so changing temperature
+        // or method never silently changes the exposure index.
         [...this.pushPullSelect.options].forEach(option => {
             const baseLabel = this.pushPullLabels[option.value] || option.textContent;
             const value = parseInt(option.value, 10);
-            if (!isColor || value === 0 || !combo) {
-                option.disabled = false;
-                option.textContent = baseLabel;
+            if (value > 0 && film?.push_restriction) {
+                option.disabled = true;
+                option.textContent = `${baseLabel} — not recommended`;
                 return;
             }
-            const field = fields[option.value];
-            const available = !!field && combo[field] != null;
+            if (getMethodPushRestriction(developer, value, this.rotary)) {
+                option.disabled = true;
+                option.textContent = `${baseLabel} — not published for ${this.rotary ? 'rotary' : 'inversion'}`;
+                return;
+            }
+            const available = !combo || developer?.temperature_shift_stops?.[option.value] || (exact
+                ? !getExactScheduleTime(developer, temperature, value, this.rotary, combo)?.error
+                : !resolveBaseTime(film, combo, developer, value).error);
             option.disabled = !available;
             option.textContent = available ? baseLabel : `${baseLabel} — not published`;
         });
-
-        const selected = this.pushPullSelect.selectedOptions[0];
-        if (selected && selected.disabled) {
-            this.pushPullSelect.value = '0';
-        }
     }
 
     getAgitationAdjustment(film, developer) {
@@ -826,6 +1096,7 @@ class DevelopmentCalculator {
         const combo = film && film.developers ? film.developers[this.developerSelect.value] : null;
         const exactRoot = resolveExactSchedule(developer, combo);
         const notes = [];
+        if (film?.push_restriction) notes.push(film.push_restriction);
 
         if (film && film.type === 'black_white' && this.rotary) {
             if (exactRoot?.methods?.rotary) {
@@ -859,7 +1130,10 @@ class DevelopmentCalculator {
             notes.push("Using the kit's published temperature table.");
         }
 
-        this.processNote.textContent = notes.join(' ');
+        if (!exactRoot && combo?.source) notes.push(`Source: ${combo.source}`);
+        if (combo?.special_notes) notes.push(combo.special_notes);
+        if (film?.process_note) notes.push(film.process_note);
+        this.processNote.textContent = combo ? notes.join(' ') : '';
     }
 
     setWorkingVolume(value) {
@@ -874,15 +1148,63 @@ class DevelopmentCalculator {
                 // persistence is optional
             }
         }
-        const developer = resolveDeveloper(this.developerSelect.value);
-        const rule = getEffectiveRollRule(developer, this.volumeMl);
-        if (rule && this.rollsDeveloped > Math.max(0, (rule.max_rolls || 30) - 1)) {
-            this.rollsDeveloped = Math.max(0, (rule.max_rolls || 30) - 1);
-        }
+        this.updateLoadUI();
         this.updateRollsUI();
         if (this.filmSelect.value && this.developerSelect.value) {
             this.calculate();
         }
+    }
+
+    updateLoadUI() {
+        if (!this.colourLoadRow) return;
+        const developer = resolveDeveloper(this.developerSelect.value);
+        const rules = developer && developer.load_rules;
+        if (!rules) {
+            this.colourLoadRow.hidden = true;
+            this.colourLoadRow.style.display = 'none';
+            return;
+        }
+        const formats = Array.isArray(rules.formats) ? rules.formats : [];
+        if (this.filmFormatSelect && formats.length > 0) {
+            if (!formats.some(entry => entry.id === this.filmFormat)) {
+                this.filmFormat = formats[0].id;
+            }
+            this.filmFormatSelect.innerHTML = formats
+                .map(entry => `<option value="${escapeHtml(entry.id)}">${escapeHtml(entry.label || entry.id)}</option>`)
+                .join('');
+            this.filmFormatSelect.value = this.filmFormat;
+        }
+        if (this.rollsInRunSelect) {
+            const volKey = String(this.volumeMl ?? developer.default_volume_ml ?? 1000);
+            const maxRun = Math.max(1, Number((rules.max_rolls_in_run_by_volume && rules.max_rolls_in_run_by_volume[volKey]) ?? rules.max_rolls_in_run ?? 1));
+            if (!Number.isInteger(this.rollsInRun) || this.rollsInRun < 1 || this.rollsInRun > maxRun) this.rollsInRun = 1;
+            this.rollsInRunSelect.innerHTML = Array.from({ length: maxRun }, (_, index) =>
+                `<option value="${index + 1}">${index + 1} roll${index === 0 ? '' : 's'}</option>`).join('');
+            this.rollsInRunSelect.value = String(this.rollsInRun);
+        }
+        this.colourLoadRow.hidden = false;
+        this.colourLoadRow.style.display = 'grid';
+    }
+
+    updateEditionUI() {
+        if (!this.editionRow || !this.editionSelect) return;
+        const developer = resolveDeveloper(this.developerSelect.value);
+        const rules = developer && developer.edition_rules;
+        const editions = rules && Array.isArray(rules.editions) ? rules.editions : [];
+        if (editions.length === 0) {
+            this.editionRow.hidden = true;
+            this.editionRow.style.display = 'none';
+            return;
+        }
+        if (!editions.some(entry => entry.id === this.editionId)) {
+            this.editionId = rules.default || editions[0].id;
+        }
+        this.editionSelect.innerHTML = editions
+            .map(entry => `<option value="${escapeHtml(entry.id)}">${escapeHtml(entry.label || entry.id)}</option>`)
+            .join('');
+        this.editionSelect.value = this.editionId;
+        this.editionRow.hidden = false;
+        this.editionRow.style.display = 'grid';
     }
 
     saveShelfLifeState() {
@@ -905,7 +1227,11 @@ class DevelopmentCalculator {
         const key = this.developerSelect.value;
         const entry = key ? this.mixedByDeveloper[key] : null;
         if (this.mixedDateInput) this.mixedDateInput.value = (entry && entry.date) || '';
-        if (this.bottleStateSelect) this.bottleStateSelect.value = (entry && entry.state) || 'full';
+        if (this.bottleStateSelect) {
+            const nitrogen = this.bottleStateSelect.querySelector('[value="nitrogen"]');
+            nitrogen.hidden = nitrogen.disabled = !resolveDeveloper(key)?.shelf_life?.nitrogen_weeks;
+            this.bottleStateSelect.value = entry?.state === 'nitrogen' && nitrogen.disabled ? 'full' : entry?.state || 'full';
+        }
         this.updateShelfLifeUI();
     }
 
@@ -916,14 +1242,53 @@ class DevelopmentCalculator {
         const date = this.mixedDateInput ? this.mixedDateInput.value : '';
         const state = this.bottleStateSelect ? this.bottleStateSelect.value : 'full';
         if (this.mixedDateClear) this.mixedDateClear.style.display = date ? 'inline-block' : 'none';
-        const info = getShelfLifeStatus(developer, date, state);
+        const info = getShelfLifeStatus(developer, date, state, new Date(), this.rollsDeveloped);
         if (!info) {
             this.shelfLifeNote.textContent = '';
             this.shelfLifeNote.className = 'shelf-life-note';
+            this.updateDrawerSummary();
             return;
         }
-        this.shelfLifeNote.textContent = info.message ? `${info.label} — ${info.message}` : info.label;
+        this.shelfLifeNote.textContent = info.label;
         this.shelfLifeNote.className = `shelf-life-note ${info.status}`;
+        this.updateDrawerSummary();
+    }
+
+    updateDrawerSummary() {
+        if (!this.drawerSummary) return;
+        const film = filmDatabase[this.filmSelect.value];
+        const developerKey = this.developerSelect.value;
+        const developer = resolveDeveloper(developerKey);
+        const combo = film && film.developers ? film.developers[developerKey] : null;
+        const parts = [];
+        let tier = '';
+        if (film && film.type === 'black_white' && developer) {
+            const mix = computeDilutionMix({ developer, developerKey, combo, tankVolumeMl: this.tankVolumeMl, rollsInTank: this.rollsInTank });
+            if (mix) {
+                parts.push(`${mix.totalMl} mL · ${mix.rollsInTank} roll${mix.rollsInTank === 1 ? '' : 's'}`);
+                if (mix.warnings.length > 0) tier = 'warn';
+            }
+        }
+        if (this.rollsDeveloped > 0) {
+            if (developer?.volume_rules) parts.push(`${this.volumeMl} mL`);
+            parts.push(`${this.rollsDeveloped} used`);
+        }
+        const info = getShelfLifeStatus(developer, this.mixedDateInput?.value || '', this.bottleStateSelect?.value || 'full', new Date(), this.rollsDeveloped);
+        if (info) {
+            if (info.status === 'expired') {
+                parts.push('Expired');
+                tier = 'expired';
+            } else if (info.status === 'soon') {
+                parts.push('Use soon');
+                if (tier !== 'expired') tier = 'soon';
+            } else if (info.status === 'fresh') {
+                parts.push('Fresh');
+                if (!tier) tier = 'fresh';
+            }
+        }
+        this.drawerSummary.hidden = !parts.length;
+        this.drawerSummary.textContent = parts.join(' · ');
+        this.drawerSummary.className = tier ? `drawer-summary-pill ${tier}` : 'drawer-summary-pill';
     }
 
     updateMixingUI() {
@@ -933,7 +1298,7 @@ class DevelopmentCalculator {
         const developer = resolveDeveloper(developerKey);
         const combo = film && film.developers ? film.developers[developerKey] : null;
         const isBw = !!(film && film.type === 'black_white' && developer);
-        this.bwMixingRow.style.display = isBw ? 'flex' : 'none';
+        this.bwMixingRow.style.display = isBw ? 'grid' : 'none';
         if (!isBw) {
             this.mixingNote.textContent = '';
             this.mixingNote.className = 'mixing-note';
@@ -949,15 +1314,15 @@ class DevelopmentCalculator {
         if (!mix) {
             this.mixingNote.textContent = '';
             this.mixingNote.className = 'mixing-note';
+            this.updateDrawerSummary();
             return null;
         }
         const baseText = mix.isStock
-            ? `Mix: ${mix.totalMl} mL stock (full strength, ${mix.rollsInTank} roll${mix.rollsInTank === 1 ? '' : 's'}).`
-            : `Mix: ${mix.concentrateMl} mL concentrate + ${mix.waterMl} mL water = ${mix.totalMl} mL (${mix.ratioLabel}).`;
-        this.mixingNote.textContent = mix.warnings.length > 0
-            ? `${baseText} ${mix.warnings.join(' ')}`
-            : baseText;
+            ? `${mix.totalMl} mL stock`
+            : `${mix.concentrateMl} mL ${developer.type === 'powder' ? 'stock' : 'concentrate'} + ${mix.waterMl} mL water`;
+        this.mixingNote.textContent = baseText;
         this.mixingNote.className = mix.warnings.length > 0 ? 'mixing-note warn' : 'mixing-note';
+        this.updateDrawerSummary();
         return mix;
     }
 
@@ -975,8 +1340,7 @@ class DevelopmentCalculator {
         keys.forEach(ml => {
             const option = document.createElement('option');
             option.value = String(ml);
-            const label = rules[String(ml)].label ? ` — ${rules[String(ml)].label}` : '';
-            option.textContent = (ml >= 1000 ? `${ml / 1000} L` : `${ml} mL`) + label;
+            option.textContent = this.formatVolume(ml);
             this.volumeSelect.appendChild(option);
         });
         const chosen = this.volumeMl && keys.includes(this.volumeMl)
@@ -984,12 +1348,12 @@ class DevelopmentCalculator {
             : (developer.default_volume_ml || keys[0]);
         this.volumeMl = chosen;
         this.volumeSelect.value = String(chosen);
-        this.volumeGroup.style.display = 'block';
+        this.volumeGroup.style.display = this.rollsDeveloped > 0 ? 'block' : 'none';
     }
 
     setRollsDeveloped(value) {
         const film = filmDatabase[this.filmSelect.value];
-        const developer = resolveDeveloper(this.developerSelect.value);
+        const developer = getDeveloperEdition(resolveDeveloper(this.developerSelect.value), this.editionId);
         const combo = film && film.developers ? film.developers[this.developerSelect.value] : null;
         const rule = getEffectiveRollRule(developer, this.volumeMl, combo);
         if (!rule) {
@@ -998,9 +1362,14 @@ class DevelopmentCalculator {
             return;
         }
 
-        const max = Math.max(0, (rule.max_rolls || 30) - 1);
-        const rolls = Math.max(0, Math.min(max, parseInt(value, 10) || 0));
+        const rolls = Number(value);
+        if (!Number.isSafeInteger(rolls) || rolls < 0) {
+            this.showError('Enter a whole number of previous rolls.');
+            return;
+        }
+        if (rolls !== this.rollsDeveloped) this.runsInput.value = '';
         this.rollsDeveloped = rolls;
+        this.updateShelfLifeUI();
 
         if (this.developerSelect.value) {
             this.rollsByDeveloper[this.developerSelect.value] = rolls;
@@ -1018,40 +1387,63 @@ class DevelopmentCalculator {
     }
 
     getRollCompensation(developer, temperature, baseData = null) {
-        return getRollCompensationFor(developer, this.rollsDeveloped, temperature, this.volumeMl, baseData);
+        return getRollCompensationFor(getDeveloperEdition(developer, this.editionId), this.rollsDeveloped, temperature, this.volumeMl, baseData, this.runsInput.valueAsNumber, this.loadBandIndex);
+    }
+
+    formatVolume(ml) {
+        const value = Number(ml);
+        if (value === 3785) return '1 US gal (3.785 L)';
+        return value >= 1000 ? `${value / 1000} L` : `${value} mL`;
     }
 
     applyRollCompensation(minutes, developer, temperature, baseData = null) {
-        return applyRollCompensationFor(minutes, developer, this.rollsDeveloped, temperature, this.volumeMl, baseData);
+        return applyRollCompensationFor(minutes, getDeveloperEdition(developer, this.editionId), this.rollsDeveloped, temperature, this.volumeMl, baseData, this.runsInput.valueAsNumber, this.loadBandIndex);
     }
 
     updateRollsUI() {
         if (!this.rollsInput) return;
 
         const film = filmDatabase[this.filmSelect.value];
-        const developer = resolveDeveloper(this.developerSelect.value);
+        const baseDeveloper = resolveDeveloper(this.developerSelect.value);
+        const developer = getDeveloperEdition(baseDeveloper, this.editionId);
         const combo = film && film.developers ? film.developers[this.developerSelect.value] : null;
-        const rule = getEffectiveRollRule(developer, this.volumeMl, combo);
+        const pushPull = Number(this.pushPullSelect.value);
+        const rule = getEffectiveRollRule(developer, this.volumeMl, combo, pushPull);
         const temp = parseFloat(this.temperatureInput.value);
         const key = String(Math.round(temp * 10) / 10);
         const byTemp = rule && rule.seconds_by_temperature ? rule.seconds_by_temperature : null;
         const hasTempRule = !!(byTemp && (byTemp[key] !== undefined || byTemp[String(Math.round(temp))] !== undefined));
         const hasRollTable = !!(rule && rule.type === 'seconds_by_roll_index' &&
             (rule.temperature_c == null || Math.abs(Number(rule.temperature_c) - temp) < 1e-9));
-        const supported = !!rule && (rule.type === 'percent_per_roll' || rule.type === 'compound_percent_per_block' || hasTempRule || hasRollTable);
+        const perRun = rule?.type === 'compound_percent_per_run';
+        const supported = !!rule && (rule.type === 'percent_per_roll' || rule.type === 'percent_per_block' || rule.type === 'linear_seconds_per_block' || perRun || hasTempRule || hasRollTable);
+        this.runsInput.parentElement.hidden = !perRun || !this.rollsDeveloped;
+        this.runsInput.disabled = this.runsInput.parentElement.hidden;
+        this.runsInput.max = String(this.rollsDeveloped || 1);
 
-        this.rollsInput.disabled = !supported;
+        this.hasReuseRule = supported;
+        const drawerTitle = document.getElementById('chemistry-title');
+        drawerTitle.textContent = [film?.type === 'black_white' && 'Mixing', (supported || this.rollsDeveloped > 0) && 'Reuse', developer?.load_rules && 'Load', 'Shelf life']
+            .filter(Boolean).join(' · ');
+        document.getElementById('reuse-row').hidden = !supported && !this.rollsDeveloped;
+        this.batchCapacity.parentElement.hidden = !supported;
+        this.volumeGroup.style.display = developer?.volume_rules && rule?.volume_ml != null && (this.rollsDeveloped > 0 || developer.push_pull_sheet || developer.load_rules) ? 'block' : 'none';
+        this.rollsInput.disabled = !supported && !this.rollsDeveloped;
         this.rollsInput.max = String(rule ? Math.max(0, (rule.max_rolls || 30) - 1) : 0);
-        this.rollsInput.value = supported ? String(this.rollsDeveloped) : '0';
-        this.rollsReset.style.display = supported && this.rollsDeveloped > 0 ? 'inline-block' : 'none';
+        this.rollsInput.value = String(this.rollsDeveloped);
+        this.rollsReset.style.display = this.rollsDeveloped > 0 ? 'inline-block' : 'none';
         const kit = developer && developer.kit_mixing;
-        const volText = rule && rule.volume_ml ? (rule.volume_ml >= 1000 ? `${rule.volume_ml / 1000} L` : `${rule.volume_ml} mL`) : 'L';
-        if (rule && rule.rated_rolls && rule.max_rolls && rule.rated_rolls !== rule.max_rolls) {
+        const volText = rule && rule.volume_ml ? this.formatVolume(rule.volume_ml) : '1 L';
+        if (rule?.reuseError) {
+            this.batchCapacity.textContent = 'Fresh only';
+        } else if (perRun) {
+            this.batchCapacity.textContent = `${rule.max_rolls} rolls per 960 mL`;
+        } else if (rule && rule.rated_rolls && rule.max_rolls && rule.rated_rolls !== rule.max_rolls) {
             this.batchCapacity.textContent = `${rule.rated_rolls} rated, ${rule.max_rolls} max per ${volText}`;
         } else if (rule && rule.max_rolls) {
             this.batchCapacity.textContent = `${rule.max_rolls} rolls per ${volText}`;
         } else if (kit) {
-            this.batchCapacity.textContent = `${kit.capacity_rolls} rolls per ${kit.volume_ml / 1000} L kit`;
+            this.batchCapacity.textContent = kit.capacity_note || `${kit.capacity_rolls} rolls per ${kit.volume_ml / 1000} L`;
         } else {
             this.batchCapacity.textContent = developer && developer.capacity_rolls_per_liter
                 ? `${developer.capacity_rolls_per_liter} rolls/L`
@@ -1059,29 +1451,50 @@ class DevelopmentCalculator {
         }
 
         let note = '';
-        if (developer && !rule) {
-            note = 'No published roll-count compensation for this developer; use it one-shot or follow its replenishment guidance.';
-        } else if (developer && !supported) {
+        if (rule?.reuseError) {
+            note = rule.reuseError;
+        } else if (rule && !supported) {
             note = `No roll compensation is published for ${temp}°C for this kit.`;
         } else if (rule) {
             const rate = rule.type === 'percent_per_roll'
                 ? `+${rule.value}% per roll already developed`
-                : rule.type === 'compound_percent_per_block'
-                    ? `+${rule.value}% (compounded) per ${rule.block} rolls already developed`
-                    : rule.type === 'seconds_by_roll_index'
-                        ? `Printed per-roll time table (${rule.temperature_c || 20}°C)`
-                        : `+${(byTemp[key] !== undefined ? byTemp[key] : byTemp[String(Math.round(temp))])}s per ${rule.block} rolls already developed`;
+                : rule.type === 'percent_per_block'
+                    ? `${rule.compounding ? 'compounded ' : ''}+${rule.value}% per ${rule.block} rolls already developed`
+                    : rule.type === 'linear_seconds_per_block'
+                        ? `+${rule.seconds_per_block}s after every ${rule.block} rolls already developed`
+                        : perRun
+                            ? `+${rule.value}% compounded per previous run`
+                            : rule.type === 'seconds_by_roll_index'
+                                ? `Printed per-roll time table (${rule.temperature_c || 20}°C)`
+                                : `+${(byTemp[key] !== undefined ? byTemp[key] : byTemp[String(Math.round(temp))])}s per ${rule.block} rolls already developed`;
             const rated = rule.rated_rolls ? ` Rated ${rule.rated_rolls} rolls` : '';
             const max = rule.max_rolls && rule.max_rolls !== rule.rated_rolls
                 ? ` (up to ${rule.max_rolls} with added time)`
                 : '';
             note = `${rate}.${rated}${max}. ${rule.note || ''}`;
+            if (developer.volume_rules && rule.volume_ml != null) {
+                const how = rule.type === 'percent_per_roll'
+                    ? `Add ${rule.value}% per previous roll.`
+                    : rule.type === 'linear_seconds_per_block'
+                        ? `Add ${rule.seconds_per_block} s after every ${rule.block} rolls.`
+                        : rule.type === 'percent_per_block'
+                            ? `Add ${rule.value}% after every ${rule.block} rolls.`
+                            : `Add ${byTemp[key] !== undefined ? byTemp[key] : byTemp[String(Math.round(temp))]} s after every ${rule.block} rolls.`;
+                note = this.rollsDeveloped > 0
+                    ? `Roll ${this.rollsDeveloped + 1} in ${volText}. ${how} Use the volume of solution you are reusing.`
+                    : 'Fresh solution. Enter the rolls already processed in this solution to adjust for reuse.';
+                if (this.developerSelect.value === 'tetenal_c41_kit') {
+                    note += ' For mostly ISO 400 or faster films, Tetenal recommends only three runs per litre. One run may include multiple rolls.';
+                }
+                if (rule.push_capacity_500ml) {
+                    note += ` Push ${pushPull}: up to ${rule.push_capacity_500ml} rolls of 135-36 per 500 mL of First Developer.`;
+                }
+                if (developer.push_pull_sheet) note += ` ${rule.note}`;
+            }
         }
-        const minConc = getMinimumConcentrateNote(developer, this.developerSelect.value);
-        if (minConc) {
-            note = note ? `${note} ${minConc}` : minConc;
-        }
+        document.getElementById('volume-guidance').textContent = getMinimumConcentrateNote(developer, this.developerSelect.value) || '';
         this.rollsNote.textContent = note;
+        this.updateDrawerSummary();
     }
 
     applyStandardTemperature() {
@@ -1090,6 +1503,17 @@ class DevelopmentCalculator {
         const developer = resolveDeveloper(this.developerSelect.value);
         const combo = film && film.developers ? film.developers[this.developerSelect.value] : null;
         const exactRoot = resolveExactSchedule(developer, combo);
+        const shift = developer?.temperature_shift_stops?.[this.pushPullSelect.value];
+        if (shift) {
+            this.temperatureInput.value = String(shift.temperature_c);
+            this.temperatureInput.min = this.temperatureInput.max = this.temperatureInput.value;
+            this.temperatureInput.disabled = true;
+            this.kitTempToggle.style.display = 'none';
+            this.updateTemperatureDisplay();
+            this.updateProcessNote();
+            this.updateRollsUI();
+            return;
+        }
 
         if (exactRoot) {
             const temps = getScheduleTemperatures(developer, this.rotary, combo);
@@ -1117,7 +1541,7 @@ class DevelopmentCalculator {
             const table = (developer && developer.temperature_compensation)
                 ? Object.keys(developer.temperature_compensation).map(Number).filter(Number.isFinite)
                 : [];
-            const hasTable = table.length > 0;
+            const hasTable = table.length > 1;
 
             if (this.kitTempToggle) {
                 this.kitTempToggle.style.display = hasTable ? 'inline-block' : 'none';
@@ -1171,6 +1595,9 @@ class DevelopmentCalculator {
     }
 
     async calculate() {
+        if (window.developmentTimer?.isAgitationLocked()) return;
+        const requestId = ++this.calculationId;
+        this.updatePushPullOptions();
         const filmKey = this.filmSelect.value;
         const developerKey = this.developerSelect.value;
         const temperature = parseFloat(this.temperatureInput.value);
@@ -1182,6 +1609,12 @@ class DevelopmentCalculator {
             return;
         }
 
+        const crossProcess = getCrossProcessGate(filmForType, this.filmGeneration, this.crossProcessOptInChecked);
+        if (crossProcess.error) {
+            this.showError(crossProcess.error);
+            return;
+        }
+
         if (!Number.isFinite(temperature) || !Number.isInteger(pushPull)) {
             this.showError('Enter a valid temperature and whole-stop push/pull value.');
             return;
@@ -1189,6 +1622,35 @@ class DevelopmentCalculator {
 
         const developerForMode = resolveDeveloper(developerKey);
         const comboForMode = filmForType && filmForType.developers ? filmForType.developers[developerKey] : null;
+        const loadState = getKitLoadState(developerForMode, {
+            volumeMl: this.volumeMl,
+            rollsDeveloped: this.rollsDeveloped,
+            rollsInRun: developerForMode?.load_rules ? this.rollsInRun : 1,
+            filmFormat: developerForMode?.load_rules ? this.filmFormat : null,
+        });
+        if (loadState.error) {
+            this.showError(loadState.error);
+            return;
+        }
+        this.loadBandIndex = loadState.required ? loadState.bandIndex : null;
+        const rule = getEffectiveRollRule(developerForMode, this.volumeMl, comboForMode, pushPull);
+        const invalidReuse = reuseError(rule, this.rollsDeveloped, this.runsInput.valueAsNumber, pushPull);
+        if (invalidReuse || (pushPull > 0 && filmForType?.push_restriction)) {
+            this.showError(invalidReuse || filmForType.push_restriction);
+            return;
+        }
+        if (filmForType?.type === 'black_white' && !this.tankVolumeInput.validity.valid) {
+            this.showError('Enter the total mixed developer in whole mL or clear the field.');
+            return;
+        }
+        if (this.rollsDeveloped > 0 && !this.hasReuseRule) {
+            this.showError(`No reuse time at ${temperature}°C. Choose another temperature or reset the batch with fresh solution.`);
+            return;
+        }
+        if (!this.rollsInput.validity.valid) {
+            this.showError(`Check previous rolls. This batch supports up to ${Number(this.rollsInput.max) + 1} rolls including the next roll.`);
+            return;
+        }
         const exactRootForMode = resolveExactSchedule(developerForMode, comboForMode);
         if (filmForType && filmForType.type === 'black_white' && !exactRootForMode && Math.abs(temperature - 20) > 1e-9) {
             this.showError('No source-verified temperature table for this black & white combination. Choose 20°C or verify the manufacturer datasheet.');
@@ -1199,12 +1661,15 @@ class DevelopmentCalculator {
         if (window.rustBridge?.isRustBackendAvailable()) {
             try {
                 const rustResult = await window.rustBridge.calculateDevelopmentEnhanced(
-                    filmKey, developerKey, temperature, pushPull, this.rotary
+                    filmKey, developerKey, temperature, pushPull, this.rotary,
+                    this.filmGeneration || null, this.crossProcessOptInChecked
                 );
+                if (requestId !== this.calculationId || window.developmentTimer?.isAgitationLocked()) return;
 
                 if (rustResult) {
                     const developerForAdjust = resolveDeveloper(developerKey);
-                    if (this.rollsDeveloped > 0 && pushPull !== 0 && developerForAdjust?.roll_compensation?.not_recommended_with_push) {
+                    const ruleForPush = getEffectiveRollRule(developerForAdjust, this.volumeMl, comboForMode, pushPull);
+                    if (this.rollsDeveloped > 0 && pushPull !== 0 && (ruleForPush?.not_recommended_with_push || developerForAdjust?.roll_compensation?.not_recommended_with_push)) {
                         this.showError(`${developerForAdjust.name} does not recommend reused/weakened developer with push processing. Use fresh developer or reset the previous-roll count.`);
                         return;
                     }
@@ -1218,19 +1683,19 @@ class DevelopmentCalculator {
                         adjustedRustTime = Math.max(0.1, adjustedRustTime * (1 - this.rotaryCompensation / 100));
                     }
                     const mixInfo = this.updateMixingUI();
-                    if (mixInfo?.d76TwoRollBoost) {
+                    if (mixInfo?.d76Boost) {
                         adjustedRustTime *= 1.1;
-                        rustResult.warning = rustResult.warning
-                            ? `${rustResult.warning} Kodak J-78: +10% applied for 2 rolls in ~473 mL D-76 1+1.`
-                            : 'Kodak J-78: +10% applied for 2 rolls in ~473 mL D-76 1+1.';
                     }
-                    const shelfInfo = getShelfLifeStatus(developerForAdjust, this.mixedDateInput?.value || '', this.bottleStateSelect?.value || 'full');
-                    if (shelfInfo && (shelfInfo.status === 'soon' || shelfInfo.status === 'expired')) {
+                    const shelfInfo = getShelfLifeStatus(developerForAdjust, this.mixedDateInput?.value || '', this.bottleStateSelect?.value || 'full', new Date(), this.rollsDeveloped);
+                    if (shelfInfo?.message) {
                         rustResult.shelfLifeWarning = shelfInfo.message;
                     }
                     const highIsoWarn = getHighIsoReuseWarning(filmForType, developerForAdjust, this.rollsDeveloped, this.volumeMl);
                     if (highIsoWarn) {
                         rustResult.warning = rustResult.warning ? `${rustResult.warning} ${highIsoWarn}` : highIsoWarn;
+                    }
+                    if (loadState.note) {
+                        rustResult.warning = rustResult.warning ? `${rustResult.warning} ${loadState.note}` : loadState.note;
                     }
                     rustResult.time = adjustedRustTime;
                     rustResult.timeFormatted = this.formatMinutes(adjustedRustTime);
@@ -1241,7 +1706,7 @@ class DevelopmentCalculator {
                     rustResult.rollCompensation = roll.comp ? roll.comp.label : null;
                     rustResult.kitTemperature = this.getStandardTemperature();
                     rustResult.eiCaveat = comboForMode?.ei_caveat || null;
-                    rustResult.volumeNote = getMinimumConcentrateNote(developerForAdjust, developerKey);
+                    rustResult.volumeNote = this.volumeAdvice(mixInfo);
                     rustResult.shortTimeTip = getShortTimeTip(filmForType, developerKey, adjustedRustTime);
                     const special = filmForType?.developers?.[developerKey]?.special_notes;
                     if (special) rustResult.specialNotes = [special];
@@ -1281,24 +1746,29 @@ class DevelopmentCalculator {
             rotary: this.rotary,
             rotaryCompensation: this.rotaryCompensation,
             rollsDeveloped: this.rollsDeveloped,
+            previousRuns: this.runsInput.valueAsNumber,
             volumeMl: this.volumeMl,
             globalTemperatureTable: temperatureCompensation,
             allowEstimated: false,
+            filmGeneration: this.filmGeneration || null,
+            crossProcessOptIn: this.crossProcessOptInChecked,
+            rollsInRun: developer?.load_rules ? this.rollsInRun : 1,
+            filmFormat: developer?.load_rules ? this.filmFormat : null,
+            editionId: developer?.edition_rules ? this.editionId : null,
         });
         if (computed.error) {
             this.showError(computed.error);
             return;
         }
+        this.loadBandIndex = computed.load ? computed.load.bandIndex : null;
 
         let jsFinalTime = computed.time;
-        let jsWarning = computed.warning || null;
+        const jsWarning = computed.warning || null;
         const mixInfoJs = this.updateMixingUI();
-        if (mixInfoJs?.d76TwoRollBoost) {
+        if (mixInfoJs?.d76Boost) {
             jsFinalTime *= 1.1;
-            const d76Note = 'Kodak J-78: +10% applied for 2 rolls in ~473 mL D-76 1+1.';
-            jsWarning = jsWarning ? `${jsWarning} ${d76Note}` : d76Note;
         }
-        const shelfInfoJs = getShelfLifeStatus(developer, this.mixedDateInput?.value || '', this.bottleStateSelect?.value || 'full');
+        const shelfInfoJs = getShelfLifeStatus(developer, this.mixedDateInput?.value || '', this.bottleStateSelect?.value || 'full', new Date(), this.rollsDeveloped);
 
         this.updateResults({
             time: jsFinalTime,
@@ -1317,9 +1787,9 @@ class DevelopmentCalculator {
             basis: computed.basis || null,
             provenance: computed.source || null,
             eiCaveat: computed.eiCaveat || null,
-            volumeNote: getMinimumConcentrateNote(developer, developerKey),
+            volumeNote: this.volumeAdvice(mixInfoJs),
             shortTimeTip: getShortTimeTip(film, developerKey, jsFinalTime),
-            shelfLifeWarning: (shelfInfoJs && (shelfInfoJs.status === 'soon' || shelfInfoJs.status === 'expired')) ? shelfInfoJs.message : null,
+            shelfLifeWarning: shelfInfoJs?.message || null,
             warning: jsWarning,
             specialNotes: film.developers[developerKey]?.special_notes ? [film.developers[developerKey].special_notes] : []
         });
@@ -1328,6 +1798,10 @@ class DevelopmentCalculator {
         this.timerSection.style.display = 'block';
 
         this.updateProcessTimer(filmKey, developerKey, jsFinalTime, temperature);
+    }
+
+    volumeAdvice(mix) {
+        return mix?.adjustmentNote || mix?.warnings.join(' ') || null;
     }
 
     updateProcessTimer(filmKey, developerKey, developerMinutes, temperature) {
@@ -1347,29 +1821,26 @@ class DevelopmentCalculator {
         if (this.fullKitToggle) {
             this.fullKitToggle.style.display = hasKitSteps ? 'inline-block' : 'none';
             this.fullKitToggle.classList.toggle('active', hasKitSteps && this.fullKitSteps);
-            this.fullKitToggle.textContent = film.type === 'black_white'
-                ? (this.fullKitSteps ? 'Full bath sequence: ON' : 'Developer only')
-                : (this.fullKitSteps ? 'Full kit baths: ON' : 'Developer only');
+            this.fullKitToggle.textContent = this.fullKitSteps ? 'Full process' : 'Dev only';
+            this.fullKitToggle.setAttribute('aria-pressed', String(this.fullKitSteps));
         }
-        const useFullKit = hasKitSteps && this.fullKitSteps && typeof window.processSteps.buildKitProcessSteps === 'function';
-        const steps = useFullKit
-            ? window.processSteps.buildKitProcessSteps(film, developer, combo, developerMinutes, {
-                temperature: actualTemperature,
-                rotary: this.rotary,
-                rollsDeveloped: this.rollsDeveloped,
-                volumeMl: this.volumeMl,
-                includeBwBaths: film.type === 'black_white',
-            })
-            : window.processSteps.buildPresetSteps(film, combo, developerMinutes);
+        const useFullKit = hasKitSteps && this.fullKitSteps;
+        // Dev only must keep the same kit-specific agitation and drain as the full run.
+        const process = window.processSteps.buildKitProcessSteps(film, developer, combo, developerMinutes, {
+            temperature: actualTemperature,
+            rotary: this.rotary,
+            rollsDeveloped: this.rollsDeveloped,
+            volumeMl: this.volumeMl,
+            includeBwBaths: useFullKit && film.type === 'black_white',
+            loadBandIndex: this.loadBandIndex,
+        });
+        const steps = useFullKit ? process : process.filter(step => step.kind === 'developer').slice(0, 1);
         if (steps.length > 0 && actualTemperature != null) {
             const devStep = steps.find(step => step.kind === 'developer') || steps[0];
             devStep.temperature_c = actualTemperature;
-            const exactRoot = resolveExactSchedule(developer, combo);
             const scheduleAgitation = getScheduleAgitation(developer, actualTemperature, this.rotary, combo);
             if (scheduleAgitation) {
                 devStep.agitation = scheduleAgitation;
-            } else if (exactRoot && !useFullKit) {
-                delete devStep.agitation;
             }
             const drainSeconds = getScheduleDrainSeconds(developer, this.rotary, combo);
             if (drainSeconds > 0) devStep.drain_seconds = drainSeconds;
@@ -1377,6 +1848,7 @@ class DevelopmentCalculator {
         window.developmentTimer.setSteps(steps, {
             filmKey,
             developerKey,
+            fullKit: useFullKit,
             temperature: actualTemperature != null ? actualTemperature : 20,
             presetAgitation: window.processSteps.agitationFromCombo(combo),
             rotary: this.rotary
@@ -1393,25 +1865,19 @@ class DevelopmentCalculator {
         results.timeFormatted = timeString;
         
         this.devTimeElement.textContent = timeString;
+        this.processWorkspace.hidden = false;
+        document.getElementById('dev-summary').hidden = false;
+        this.recipeStatus.textContent = '';
         
         // Update time note based on film type and adjustments
-        let timeNote = `${results.filmName} in ${results.developerName}`;
-        const colorLabel = results.filmType === 'color_negative'
-            ? 'C-41 Developer'
-            : results.filmType === 'slide' ? 'E-6 First Developer' : null;
-        if (colorLabel) {
-            timeNote += ` (${colorLabel} @ ${results.temperature}°C)`;
-        }
-
+        const developerLabel = this.developerSelect.selectedOptions[0]?.textContent || results.developerName;
+        let timeNote = `${results.filmName} · ${developerLabel}`;
         const adjustments = [];
-        if (results.filmType === 'black_white' && results.temperature !== 20) {
-            adjustments.push(`${results.temperature}°C`);
-        }
         if (results.pushPull !== 0) {
             const pushPullText = results.pushPull > 0 ? `+${results.pushPull}` : results.pushPull;
             adjustments.push(`${pushPullText} stops`);
         }
-        if (results.rotaryAdjusted) {
+        if (results.rotaryAdjusted && results.rotaryPercent) {
             adjustments.push(`rotary −${results.rotaryPercent}%`);
         }
         if (results.rollCompensation) {
@@ -1425,36 +1891,42 @@ class DevelopmentCalculator {
         }
         this.timeNoteElement.textContent = timeNote;
         
-        // Add animation to updated cards
-        document.querySelectorAll('.result-card').forEach(card => {
-            card.classList.add('updated');
-            setTimeout(() => card.classList.remove('updated'), 500);
-        });
-        
+        const developer = resolveDeveloper(this.developerSelect.value);
+        const cautions = [results.warning, developer?.temperature_shift_stops?.[results.pushPull]?.note];
+        if (this.developerSelect.value === 'kodak_e6_kit') {
+            cautions.push(results.pushPull === 1
+                ? 'E100 EI 200: 8:00 is a First Developer starting point only. Confirm subsequent baths for your processor before starting.'
+                : 'TI2443 First Developer: 6:00 is the low end of the 6:00–7:00 starting range.');
+        }
+        if (developer?.push_pull_sheet && this.volumeMl === 250) cautions.push('250 mL: one 135-36 roll at a time only. Two together require the second-use schedule.');
+        if (developer?.roll_compensation?.type === 'compound_percent_per_run' && this.rollsDeveloped) cautions.push(developer.roll_compensation.note);
+        results.warning = cautions.filter(Boolean).join(' ') || null;
         results.notes = collectExportNotes(results);
+        if (results.volumeNote && !results.notes.includes(results.volumeNote)) results.notes.push(results.volumeNote);
         if (results.provenance) {
             const srcNote = `Source (${results.basis || 'verified'}): ${results.provenance}`;
             if (!results.notes.includes(srcNote)) results.notes.push(srcNote);
         }
         if (results.warning && !results.notes.includes(results.warning)) {
             results.notes.push(results.warning);
-            if (this.timeNoteElement) this.timeNoteElement.textContent += ` — ${results.warning}`;
         } else if (results.filmType === 'black_white' && Number.isFinite(results.time) && results.time < 5) {
             const shortWarning = 'Short development time: manufacturer sources caution that times under 5 minutes may give uneven development. Monitor and verify uniformity.';
             if (!results.notes.includes(shortWarning)) results.notes.push(shortWarning);
-            if (this.timeNoteElement) this.timeNoteElement.textContent += ` — ${shortWarning}`;
+            if (!results.warning) results.warning = shortWarning;
         }
-        const specialNotes = results.specialNotes || results.special_notes || [];
+        const specialNotes = [...(results.specialNotes || results.special_notes || [])];
+        const processNote = filmDatabase[this.filmSelect.value]?.process_note;
+        if (processNote && !specialNotes.includes(processNote)) specialNotes.push(processNote);
         if (Array.isArray(specialNotes) && specialNotes.length > 0) {
             for (const note of specialNotes) {
                 if (!results.notes.includes(note)) results.notes.push(note);
             }
-            if (this.timeNoteElement) this.timeNoteElement.textContent += ` — ${specialNotes.join(' ')}`;
+            if (this.timeNoteElement && !this.safetyCallout) this.timeNoteElement.textContent += ` — ${specialNotes.join(' ')}`;
         }
 
         // Update provenance trust badge
         if (this.provenanceBadge) {
-            const badge = getProvenanceBadge(results.basis);
+            const badge = getProvenanceBadge(results.basis, results.filmType);
             this.provenanceBadge.textContent = badge.label;
             this.provenanceBadge.className = `provenance-badge ${badge.tier}`;
             this.provenanceBadge.style.display = 'inline-block';
@@ -1463,11 +1935,16 @@ class DevelopmentCalculator {
         // Update prominent safety/EI/volume callout banner
         if (this.safetyCallout) {
             const items = [];
-            if (results.eiCaveat) items.push(`EI Caveat: ${results.eiCaveat}`);
+            if (results.eiCaveat) items.push(results.eiCaveat);
             if (results.shelfLifeWarning) items.push(`Shelf life: ${results.shelfLifeWarning}`);
             if (results.warning) items.push(`Caution: ${results.warning}`);
             if (results.shortTimeTip) items.push(`Tip: ${results.shortTimeTip}`);
-            if (results.volumeNote) items.push(`Volume: ${results.volumeNote}`);
+            if (results.volumeNote) items.push(results.volumeNote);
+            if (results.filmType !== 'slide') {
+                for (const note of specialNotes) items.push(note);
+            } else if (results.pushPull && specialNotes.some(note => /Velvia/i.test(note))) {
+                items.push('Pushing Velvia can shift colours.');
+            }
             if (items.length > 0) {
                 this.safetyCallout.innerHTML = items
                     .map(text => `<div class="safety-callout-item">${escapeHtml(text)}</div>`)
@@ -1480,7 +1957,7 @@ class DevelopmentCalculator {
         }
 
         // Show export section and store results for export
-        this.exportSection.style.display = 'block';
+        this.exportSection.style.display = 'flex';
         this.lastCalculationResult = results;
     }
 
@@ -1528,6 +2005,10 @@ class DevelopmentCalculator {
     }
 
     showError(message) {
+        this.recipeStatus.textContent = '';
+        this.processWorkspace.hidden = !message;
+        document.getElementById('dev-summary').hidden = true;
+        window.developmentTimer?.setSteps([], null);
         this.devTimeElement.textContent = 'Error';
         this.timeNoteElement.textContent = message;
         if (this.provenanceBadge) this.provenanceBadge.style.display = 'none';

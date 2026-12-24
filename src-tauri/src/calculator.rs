@@ -31,7 +31,13 @@ pub enum CalculationError {
     },
     #[error("Calculated B&W development time is under 1 minute; this is an unsafe extrapolation")]
     BwTimeTooShort,
-    #[error("Invalid push/pull value: {0} (must be between -2 and +3)")]
+    #[error("{0}")]
+    FilmPushRestriction(String),
+    #[error("{0}")]
+    MethodPushRestriction(String),
+    #[error("{0}")]
+    CrossProcessNotAllowed(String),
+    #[error("Invalid push/pull value: {0} (must be between -3 and +3)")]
     InvalidPushPull(i32),
     #[error("No published push/pull time for {film} in {developer} at {push_pull} stops")]
     PushPullNotPublished {
@@ -105,6 +111,7 @@ impl CalculationEngine {
 
         // Validate inputs (temperature range depends on film type and schedule)
         self.validate_inputs(&request, film, developer, dev_data)?;
+        let cross_process_warning = self.validate_cross_process(film, &request)?;
 
         if request.push_pull != 0
             && !developer.allowed_push_temperatures_c.is_empty()
@@ -219,6 +226,9 @@ impl CalculationEngine {
         let notes = self.generate_notes(film, developer, request.temperature, request.push_pull);
 
         let mut warnings: Vec<String> = Vec::new();
+        if let Some(w) = cross_process_warning {
+            warnings.push(w);
+        }
         if matches!(film.film_type, FilmType::BlackWhite) && adjusted_time < Decimal::from(5) {
             warnings.push("Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.".to_string());
         }
@@ -268,11 +278,154 @@ impl CalculationEngine {
             ));
         }
 
-        if request.push_pull < -2 || request.push_pull > 3 {
+        if request.push_pull < -3 || request.push_pull > 3 {
             return Err(CalculationError::InvalidPushPull(request.push_pull));
+        }
+        if request.push_pull > 0 {
+            if let Some(reason) = &film.push_restriction {
+                return Err(CalculationError::FilmPushRestriction(reason.clone()));
+            }
+        }
+        if request.push_pull != 0 {
+            if let Some(restrictions) = developer
+                .method_restrictions
+                .as_ref()
+                .and_then(|v| v.as_array())
+            {
+                let method = if request.rotary {
+                    "rotary"
+                } else {
+                    "inversion"
+                };
+                let push = request.push_pull as i64;
+                for entry in restrictions {
+                    let entry_method = entry
+                        .get("method")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("rotary");
+                    let matches =
+                        entry_method == method || (entry_method == "manual" && !request.rotary);
+                    if !matches {
+                        continue;
+                    }
+                    if let Some(min) = entry.get("when_push_pull_min").and_then(|v| v.as_i64()) {
+                        if push < min {
+                            continue;
+                        }
+                    }
+                    if let Some(max) = entry.get("when_push_pull_max").and_then(|v| v.as_i64()) {
+                        if push > max {
+                            continue;
+                        }
+                    }
+                    if let Some(message) = entry.get("message").and_then(|v| v.as_str()) {
+                        return Err(CalculationError::MethodPushRestriction(message.to_string()));
+                    }
+                }
+            }
         }
 
         Ok(())
+    }
+
+    // Mirrors getCrossProcessGate in calculation.js. A film with a cross_process
+    // policy (e.g. Kodak VISION3 in C-41 kits) requires a declared generation and
+    // explicit opt-in; disallowed generations (unstripped rem-jet) are refused.
+    fn validate_cross_process(
+        &self,
+        film: &Film,
+        request: &CalculationRequest,
+    ) -> Result<Option<String>, CalculationError> {
+        let Some(policy) = film.cross_process.as_ref() else {
+            return Ok(None);
+        };
+        let generations = policy
+            .get("generations")
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        let requires_generation = policy
+            .get("requires_generation")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+        let generation_id = request
+            .film_generation
+            .as_deref()
+            .map(str::trim)
+            .unwrap_or("");
+        if requires_generation && generation_id.is_empty() {
+            let message = policy
+                .get("generation_prompt")
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    format!(
+                        "Declare {}'s stock generation/backing before calculating.",
+                        film.name
+                    )
+                });
+            return Err(CalculationError::CrossProcessNotAllowed(message));
+        }
+        let selected = if generation_id.is_empty() {
+            None
+        } else {
+            generations
+                .iter()
+                .find(|entry| entry.get("id").and_then(|v| v.as_str()) == Some(generation_id))
+        };
+        if requires_generation && selected.is_none() {
+            return Err(CalculationError::CrossProcessNotAllowed(format!(
+                "{}: unknown stock generation/backing selection.",
+                film.name
+            )));
+        }
+        let mut warnings = Vec::new();
+        if let Some(entry) = selected {
+            let allowed = entry
+                .get("allowed")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
+            if !allowed {
+                let message = entry
+                    .get("reason")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string)
+                    .unwrap_or_else(|| {
+                        format!(
+                            "{}: this stock generation is not allowed in standard C-41 baths.",
+                            film.name
+                        )
+                    });
+                return Err(CalculationError::CrossProcessNotAllowed(message));
+            }
+            if let Some(note) = entry.get("note").and_then(|v| v.as_str()) {
+                if !note.is_empty() {
+                    warnings.push(note.to_string());
+                }
+            }
+        }
+        let requires_opt_in = policy
+            .get("requires_opt_in")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        if requires_opt_in && !request.cross_process_opt_in {
+            let message = policy
+                .get("opt_in_prompt")
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    format!(
+                        "Confirm cross-processing for {} before calculating.",
+                        film.name
+                    )
+                });
+            return Err(CalculationError::CrossProcessNotAllowed(message));
+        }
+        Ok(if warnings.is_empty() {
+            None
+        } else {
+            Some(warnings.join(" "))
+        })
     }
 
     fn find_developer<'a>(
@@ -763,6 +916,8 @@ mod tests {
                 temperature: Decimal::from(temp),
                 push_pull,
                 rotary: false,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
         };
 
@@ -814,6 +969,8 @@ mod tests {
                 temperature: Decimal::from(20),
                 push_pull: 0,
                 rotary: true,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .unwrap();
         assert_eq!(rod_r.time_minutes, Decimal::from(5));
@@ -841,6 +998,8 @@ mod tests {
                 temperature: Decimal::from(20),
                 push_pull: 0,
                 rotary: true,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .unwrap();
         assert_eq!(tm100_r.time_minutes, Decimal::new(625, 2));
@@ -851,6 +1010,8 @@ mod tests {
                 temperature: Decimal::from(20),
                 push_pull: 0,
                 rotary: true,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .is_err());
         // T-Max P3200 F-4001 at 27C and D-76 EI 6400 ceiling
@@ -869,6 +1030,8 @@ mod tests {
                 temperature: Decimal::new(267, 1),
                 push_pull: 0,
                 rotary: true,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .unwrap();
         assert_eq!(ue6_r.time_minutes, Decimal::new(205, 1));
@@ -886,6 +1049,8 @@ mod tests {
                 temperature: Decimal::new(378, 1),
                 push_pull: 2,
                 rotary: false,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .unwrap();
         assert_eq!(p800.time_minutes, Decimal::new(425, 2));
@@ -898,9 +1063,38 @@ mod tests {
                 temperature: Decimal::new(378, 1),
                 push_pull: 1,
                 rotary: false,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .unwrap();
         assert_eq!(e100.time_minutes, Decimal::from(8));
+        assert_eq!(
+            calc("kodak_ektachrome_e100", "kodak_e6_kit", 38, 0)
+                .unwrap()
+                .time_minutes,
+            Decimal::from(6)
+        );
+        // Kodak E-6: E100 EI 200 (Push 1) has an 8:00 First Developer starting
+        // point, but no rotary downstream sequence is published (Z-119 §10).
+        assert!(calc("kodak_ektachrome_e100", "kodak_e6_kit", 38, 1).is_ok());
+        let e100_rotary_push = CalculationRequest {
+            film_key: "kodak_ektachrome_e100".to_string(),
+            developer_key: "kodak_e6_kit".to_string(),
+            temperature: Decimal::from(38),
+            push_pull: 1,
+            rotary: true,
+            film_generation: None,
+            cross_process_opt_in: false,
+        };
+        assert!(matches!(
+            engine.calculate_development(e100_rotary_push),
+            Err(CalculationError::MethodPushRestriction(_))
+        ));
+        assert!(matches!(
+            calc("harman_phoenix_200", "cinestill_c41_kit", 39, 1),
+            Err(CalculationError::FilmPushRestriction(_))
+        ));
+        assert!(calc("harman_phoenix_200", "cinestill_c41_kit", 39, 0).is_ok());
         assert!(engine
             .calculate_development(CalculationRequest {
                 film_key: "fuji_velvia_50".to_string(),
@@ -908,6 +1102,8 @@ mod tests {
                 temperature: Decimal::new(378, 1),
                 push_pull: 1,
                 rotary: false,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .is_err());
         assert!(calc("fuji_velvia_50", "kodak_e6_kit", 38, -1).is_err());
@@ -931,10 +1127,22 @@ mod tests {
         assert!(calc("fomapan_100", "kodak_d76_1_3", 20, 1).is_err());
 
         // Tetenal C-41 current manual: push documented at 38C only; 45C one-shot value.
-        let t38 = calc("kodak_portra_400", "tetenal_c41_kit", 38, 1).unwrap();
+        let tetenal = |temp: i64, push_pull| {
+            engine.calculate_development(CalculationRequest {
+                film_key: "kodak_portra_400".to_string(),
+                developer_key: "tetenal_c41_kit".to_string(),
+                temperature: Decimal::from(temp),
+                push_pull,
+                rotary: true,
+                film_generation: None,
+                cross_process_opt_in: false,
+            })
+        };
+        assert!(calc("kodak_portra_400", "tetenal_c41_kit", 38, 0).is_err());
+        let t38 = tetenal(38, 1).unwrap();
         assert_eq!(t38.time_minutes, Decimal::new(375, 2));
-        assert!(calc("kodak_portra_400", "tetenal_c41_kit", 30, 1).is_err());
-        let t45 = calc("kodak_portra_400", "tetenal_c41_kit", 45, 0).unwrap();
+        assert!(tetenal(30, 1).is_err());
+        let t45 = tetenal(45, 0).unwrap();
         assert_eq!(t45.time_minutes, Decimal::from(2));
 
         // Unicolor K-2 C-41 method-specific exact schedules (Rust parity path = manual).
@@ -947,6 +1155,8 @@ mod tests {
                 temperature: Decimal::new(389, 1),
                 push_pull: 0,
                 rotary: false,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .unwrap();
         assert_eq!(u_manual.time_minutes, Decimal::new(35, 1));
@@ -957,6 +1167,8 @@ mod tests {
                 temperature: Decimal::new(389, 1),
                 push_pull: 1,
                 rotary: false,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .unwrap();
         assert_eq!(u_push.time_minutes, Decimal::new(44, 1));
@@ -967,6 +1179,8 @@ mod tests {
                 temperature: Decimal::new(267, 1),
                 push_pull: 0,
                 rotary: true,
+                film_generation: None,
+                cross_process_opt_in: false,
             })
             .unwrap();
         assert_eq!(u_rotary.time_minutes, Decimal::new(1425, 2));
@@ -977,6 +1191,14 @@ mod tests {
         let tp2 = calc("fuji_velvia_50", "tetenal_e6_kit", 31, -2).unwrap();
         assert_eq!(tp2.time_minutes, Decimal::new(625, 2));
         assert!(calc("fuji_velvia_50", "tetenal_e6_kit", 38, -2).is_err());
+        assert_eq!(
+            calc("fuji_velvia_50", "tetenal_e6_kit", 29, -3)
+                .unwrap()
+                .time_minutes,
+            Decimal::new(625, 2)
+        );
+        assert!(calc("fuji_velvia_50", "tetenal_e6_kit", 31, -3).is_err());
+        assert!(calc("fuji_velvia_50", "kodak_e6_kit", 38, -3).is_err());
         let foma30 = calc("fomapan_100", "kodak_d76_stock", 30, 0).unwrap();
         assert_eq!(foma30.time_minutes, Decimal::from(3));
         assert!(calc("fomapan_100", "kodak_d76_stock", 25, 0).is_err());
@@ -992,6 +1214,54 @@ mod tests {
         ] {
             let result = calc("kodak_tmax_400", combo, 20, 0).unwrap();
             assert_eq!(result.time_minutes, expected, "T-Max 400 {}", combo);
+        }
+    }
+
+    #[test]
+    fn vision3_cross_process_requires_generation_and_opt_in() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../complete_database.json");
+        let content = std::fs::read_to_string(path).expect("bundled database readable");
+        let database: Database = serde_json::from_str(&content).expect("bundled database parses");
+        let mut engine = CalculationEngine::new();
+        engine.load_database(database);
+
+        let request = |film: &str, generation: Option<&str>, opt_in: bool| CalculationRequest {
+            film_key: film.to_string(),
+            developer_key: "tetenal_c41_kit".to_string(),
+            temperature: Decimal::from(38),
+            push_pull: 0,
+            rotary: true,
+            film_generation: generation.map(str::to_string),
+            cross_process_opt_in: opt_in,
+        };
+
+        for film in [
+            "kodak_vision3_50d",
+            "kodak_vision3_250d",
+            "kodak_vision3_500t",
+        ] {
+            assert!(matches!(
+                engine.calculate_development(request(film, None, true)),
+                Err(CalculationError::CrossProcessNotAllowed(_))
+            ));
+            assert!(matches!(
+                engine.calculate_development(request(film, Some("remjet"), true)),
+                Err(CalculationError::CrossProcessNotAllowed(_))
+            ));
+            assert!(matches!(
+                engine.calculate_development(request(film, Some("ahu"), false)),
+                Err(CalculationError::CrossProcessNotAllowed(_))
+            ));
+            let ok = engine
+                .calculate_development(request(film, Some("ahu"), true))
+                .unwrap();
+            assert_eq!(ok.time_minutes, Decimal::new(325, 2));
+            let warning = ok.warning.expect("AHU cross-process warning");
+            assert!(warning.contains("Full bleach is mandatory"), "{}", warning);
+            let removed = engine
+                .calculate_development(request(film, Some("remjet_removed"), true))
+                .unwrap();
+            assert!(removed.warning.unwrap().contains("C-41 cross-processing"));
         }
     }
 }

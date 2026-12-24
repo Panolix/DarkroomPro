@@ -134,8 +134,10 @@ impl ExportManager {
                     y = 277.0;
                 }
 
-                ops.push(Op::SetTextCursor {
-                    pos: Point::new(Mm(20.0), Mm(y)),
+                // These are absolute page coordinates. Relative cursor moves
+                // accumulate and put every line after the title off the page.
+                ops.push(Op::SetTextMatrix {
+                    matrix: TextMatrix::Translate(Mm(20.0).into(), Mm(y).into()),
                 });
                 ops.push(Op::ShowText {
                     items: vec![TextItem::Text(wrapped)],
@@ -356,6 +358,25 @@ mod tests {
 
         let bytes = fs::read(&path).expect("pdf should be readable");
         assert!(bytes.starts_with(b"%PDF"), "file should be a real PDF");
+        let pdf = PdfDocument::parse(&bytes, &PdfParseOptions::default(), &mut Vec::new())
+            .expect("exported report should parse");
+        let mut rows = 0;
+        for page in &pdf.pages {
+            let mut previous_y = Pt::from(Mm(297.0)).0;
+            for op in &page.ops {
+                if let Op::SetTextMatrix { matrix } = op {
+                    let [_, _, _, _, x, y] = matrix.as_array();
+                    assert!((x - Pt::from(Mm(20.0)).0).abs() < 0.01);
+                    assert!(
+                        y > 0.0 && y < previous_y,
+                        "line outside page or out of order"
+                    );
+                    previous_y = y;
+                    rows += 1;
+                }
+            }
+        }
+        assert!(rows > 20, "the report body must be positioned on the page");
 
         let _ = fs::remove_file(&path);
     }

@@ -1,7 +1,7 @@
 // Process step builder - pure functions shared by the UI and the CI tests.
 // Steps: { name, kind, time_minutes (null = untimed prompt), temperature_c, agitation? }
-// Only the developer step is timed by the app; every other step starts untimed
-// and its duration is entered by the user.
+// Kit baths use their own published timings and agitation. A blank custom
+// duration is an untimed prompt.
 
 const STEP_LIBRARY = {
     developer: { name: 'Developer', kind: 'developer', time: null },
@@ -91,6 +91,7 @@ function summarizeSteps(steps) {
 
 function describeAgitation(agitation) {
     if (!agitation) return null;
+    if (agitation.initialOnly) return `Agitate for the first ${agitation.initialSeconds}s only`;
     const frequency = agitation.frequencyMinutes;
     const every = frequency < 1
         ? `${Math.round(frequency * 60)}s`
@@ -98,9 +99,11 @@ function describeAgitation(agitation) {
     const initial = agitation.initialSeconds > 0
         ? `Agitate ${agitation.initialSeconds}s at start, then `
         : 'Agitate ';
-    const amount = agitation.repeatInversions != null
-        ? `${agitation.repeatInversions} inversions (${agitation.intervalSeconds}s)`
-        : `${agitation.intervalSeconds}s`;
+    let amount = `${agitation.intervalSeconds}s`;
+    if (agitation.repeatInversions != null) {
+        amount = `${agitation.repeatInversions} inversion${agitation.repeatInversions === 1 ? '' : 's'}`;
+        if (agitation.intervalSeconds) amount += ` (${agitation.intervalSeconds}s)`;
+    }
     return `${initial}${amount} every ${every}`;
 }
 
@@ -118,14 +121,14 @@ function buildAgitationCues(step) {
     const activeEnd = stepSeconds - drainSeconds;
     if (activeEnd <= 0) return cues;
 
-    const frequencySeconds = Math.round(agitation.frequencyMinutes * 60);
-    if (!(frequencySeconds > 0)) return cues;
     const initial = Math.max(0, Math.min(activeEnd, Number(agitation.initialSeconds) || 0));
-    const interval = Math.max(1, Math.min(frequencySeconds, Number(agitation.intervalSeconds) || 1));
-
     if (initial > 0) {
         cues.push({ startSeconds: 0, durationSeconds: initial, initial: true });
     }
+    const frequencySeconds = Math.round(agitation.frequencyMinutes * 60);
+    if (agitation.initialOnly || !(frequencySeconds > 0)) return cues;
+    // A count-only instruction gets a one-tick reminder, not a prescribed duration.
+    const interval = Math.max(1, Math.min(frequencySeconds, Number(agitation.intervalSeconds) || 1));
 
     let start = initial > 0 ? Math.ceil(initial / frequencySeconds) * frequencySeconds : 0;
     while (start < activeEnd) {
@@ -141,7 +144,7 @@ const BW_BATH_PROFILES = {
         preRinseNote: 'Ilford/HARMAN: pre-rinse not recommended (may cause uneven processing).',
         steps: [
             { name: 'Stop Bath (Ilfostop 1+19)', kind: 'stop', time_minutes: 0.5, note: '10–30 s per sheet (15 rolls/L unreplenished).' },
-            { name: 'Rapid Fixer (1+4)', kind: 'fixer', time_minutes: 3.5, note: '2–5 min (2× clearing time; 24 rolls/L). Agitate first 30 s then periodically.' },
+            { name: 'Rapid Fixer (1+4)', kind: 'fixer', time_minutes: 5.0, note: 'Ilford Rapid Fixer/Hypam sheet: 2–5 min at 20°C depending on film (timer set to the 5:00 top of the range), or fix for 2× the clearing time; 24 × 135-36/L. Agitate 4 inversions in the first 10 s, repeated in the first 10 s of each minute.' },
             { name: 'Wash', kind: 'wash', time_minutes: 5.0, note: '5–10 min running water, OR Ilford water-saver: fill, 5 inv → dump → 10 inv → dump → 20 inv.' },
             { name: 'Final Rinse (Ilfotol 1+200)', kind: 'stabilizer', time_minutes: 0.5, note: 'Wetting agent rinse (within ±5°C); remove excess and hang to dry.' },
         ],
@@ -199,7 +202,7 @@ function resolveBwBathProfile(film) {
 // Build a full verified multi-bath timer sequence from developer.process_steps
 // (Bellini 4-bath, CS41, Flexicolor, Tetenal 38/30/45°C, Unicolor C-41/E-6,
 // Kodak TI2443 6-bath) or brand-matched B&W baths when includeBwBaths is true.
-function buildKitProcessSteps(film, developer, combo, developerMinutes, { temperature = null, rotary = false, rollsDeveloped = 0, volumeMl = null, includeBwBaths = false } = {}) {
+function buildKitProcessSteps(film, developer, combo, developerMinutes, { temperature = null, rotary = false, rollsDeveloped = 0, volumeMl = null, includeBwBaths = false, loadBandIndex = null } = {}) {
     if (film && film.type === 'black_white') {
         if (!includeBwBaths) {
             return buildPresetSteps(film, combo, developerMinutes);
@@ -250,16 +253,23 @@ function buildKitProcessSteps(film, developer, combo, developerMinutes, { temper
     const bandSize = (volOverride && Number(volOverride.block))
         || (developer.roll_compensation && Number(developer.roll_compensation.block))
         || 4;
-    const bandIndex = Math.max(0, Math.floor((Number(rollsDeveloped) || 0) / bandSize));
+    const computedBand = Math.max(0, Math.floor((Number(rollsDeveloped) || 0) / bandSize));
+    const bandIndex = loadBandIndex != null && Number.isFinite(Number(loadBandIndex))
+        ? Math.max(0, Number(loadBandIndex))
+        : computedBand;
     const useIndex = bandIndex;
     let primaryDevReplaced = false;
 
+    const processTemp = temperature ?? developer.exact_schedule?.methods?.[rotary ? 'rotary' : 'manual']?.default_temperature_c;
     return template.map(entry => {
         const isPrimaryDev = !primaryDevReplaced && entry.kind === 'developer';
         let minutes = entry.time_minutes != null ? Number(entry.time_minutes) : null;
         if (isPrimaryDev) {
             primaryDevReplaced = true;
             minutes = developerMinutes;
+        } else if (entry.minutes_by_process_temperature_c) {
+            // Match the exact published column. Never substitute a warmer bath on an unknown setting.
+            minutes = entry.minutes_by_process_temperature_c[processTemp] ?? null;
         } else if (Array.isArray(entry.band_times_minutes) && entry.band_times_minutes.length > 0) {
             const idx = Math.min(bandIndex, entry.band_times_minutes.length - 1);
             minutes = Number(entry.band_times_minutes[idx]);
@@ -268,8 +278,8 @@ function buildKitProcessSteps(film, developer, combo, developerMinutes, { temper
             minutes = Number(entry.use_times_minutes[idx]);
         }
 
-        const temp = isPrimaryDev && temperature != null
-            ? temperature
+        const temp = (isPrimaryDev || entry.at_process_temperature || entry.minutes_by_process_temperature_c) && processTemp != null
+            ? processTemp
             : (entry.temperature_c != null ? Number(entry.temperature_c) : null);
 
         const step = {
@@ -279,10 +289,14 @@ function buildKitProcessSteps(film, developer, combo, developerMinutes, { temper
             temperature_c: temp,
         };
         if (entry.note) step.note = entry.note;
+        if (entry.confirm_before_next) step.confirm_before_next = true;
+        if (entry.temperature_range_c && temp == null) {
+            step.note = [`${entry.temperature_range_c.join('–')}°C`, entry.note].filter(Boolean).join('. ');
+        }
         if (entry.drain_seconds != null && Number(entry.drain_seconds) > 0) {
             step.drain_seconds = Number(entry.drain_seconds);
         }
-        if (entry.agitation) {
+        if (entry.agitation && !rotary) {
             step.agitation = { ...entry.agitation };
         } else if (isPrimaryDev && !rotary) {
             withAgitation(step, combo);

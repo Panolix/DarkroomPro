@@ -163,7 +163,11 @@ export function getScheduleForMethod(developer, rotary = false, baseData = null)
 export function getScheduleTemperatures(developer, rotary = false, baseData = null) {
     const schedule = getScheduleForMethod(developer, rotary, baseData);
     if (!schedule || !Array.isArray(schedule.temperatures_c)) return [];
-    return schedule.temperatures_c.map(Number).filter(value => Number.isFinite(value));
+    // Some source tables include whole columns of X/NR cells. Keep a
+    // temperature if any stop is usable, even when Normal is excluded.
+    const rows = Object.values(schedule.times_minutes || {});
+    return schedule.temperatures_c.map(Number).filter((temp, i) =>
+        Number.isFinite(temp) && rows.some(row => Number.isFinite(row?.[i]) && row[i] > 0));
 }
 
 export function getScheduleDefaultTemperature(developer, rotary = false, baseData = null) {
@@ -282,20 +286,48 @@ export function getTemperatureCompensation(table, temperature) {
     return lo + (hi - lo) * factor;
 }
 
-export function getEffectiveRollRule(developer, volumeMl = null, baseData = null) {
+export function getEffectiveRollRule(developer, volumeMl = null, baseData = null, pushPull = 0) {
     const base = (baseData && baseData.roll_compensation) || (developer && developer.roll_compensation);
     if (!base) return null;
     if (baseData && baseData.roll_compensation) return base;
+    // A developer-level reuse rule may be limited to one dilution (e.g. D-76
+    // stock, XTOL stock, T-Max Developer 1+4); diluted one-shot mixes must not inherit it.
+    if (base.dilution && (!baseData || baseData.dilution !== base.dilution)) return null;
     const volumes = developer && developer.volume_rules;
     if (!volumes || typeof volumes !== 'object') return base;
-    const key = volumeMl != null ? String(volumeMl) : String(developer.default_volume_ml || '1000');
-    const override = volumes[key] || volumes[String(developer.default_volume_ml || '1000')];
-    return override ? { ...base, ...override, volume_ml: Number(key) } : base;
+    const key = volumeMl ?? developer.default_volume_ml ?? 1000;
+    if (!volumes[key]) return { ...base, reuseError: 'Choose a listed solution volume before calculating reuse.' };
+    const rule = { ...base, ...volumes[key], volume_ml: Number(key) };
+    // Tetenal E-6 p.6 rates the First Developer per 500 mL of working solution.
+    const per500 = developer.push_pull_sheet?.push_capacity_500ml?.[`push_${pushPull}_rolls`];
+    if (per500 > 0) {
+        if (rule.volume_ml !== 500) {
+            rule.reuseError = 'Tetenal E-6 push capacity is documented for 500 mL only. Use fresh solution or verify the batch volume.';
+            return rule;
+        }
+        rule.max_rolls = Math.min(rule.max_rolls, per500);
+        rule.rated_rolls = Math.min(rule.rated_rolls, rule.max_rolls);
+        rule.push_capacity_500ml = per500;
+    }
+    return rule;
 }
 
-export function getRollCompensation(developer, rollsDeveloped, temperature, volumeMl = null, baseData = null) {
+// Reuse is applied by the frontend after both JS and desktop base-time lookups.
+export function reuseError(rule, rollsDeveloped, previousRuns, pushPull) {
+    if (!rollsDeveloped) return null;
+    if (rule?.reuseError) return rule.reuseError;
+    if (rule?.max_rolls && rollsDeveloped >= rule.max_rolls) return `This batch supports up to ${rule.max_rolls} rolls including the next roll.`;
+    if (rule?.push_reuse_unverified && pushPull > 0) return 'Push times are only supported with fresh solution for this kit.';
+    if (rule?.type === 'compound_percent_per_run' && (!Number.isSafeInteger(previousRuns) || previousRuns < 1 || previousRuns > rollsDeveloped)) {
+        return `Enter previous runs (1–${rollsDeveloped}) in Reuse. Rolls processed together count as one run.`;
+    }
+    return null;
+}
+
+export function getRollCompensation(developer, rollsDeveloped, temperature, volumeMl = null, baseData = null, previousRuns = null, bandIndexOverride = null) {
     const rule = getEffectiveRollRule(developer, volumeMl, baseData);
-    if (!rule || !(rollsDeveloped > 0)) return null;
+    if (!rule) return null;
+    if (!(rollsDeveloped > 0) && !(bandIndexOverride != null && Number(bandIndexOverride) > 0)) return null;
 
     if (rule.type === 'seconds_by_roll_index') {
         if (rule.temperature_c != null && Math.abs(Number(rule.temperature_c) - temperature) > 1e-9) {
@@ -314,18 +346,43 @@ export function getRollCompensation(developer, rollsDeveloped, temperature, volu
     if (rule.type === 'percent_per_roll') {
         const percent = rule.value * rollsDeveloped;
         const volLabel = rule.volume_ml ? ` (${rule.volume_ml} mL)` : '';
-        return { percent, label: `+${percent}% for ${rollsDeveloped} rolls${volLabel}` };
+        return { percent, label: `+${percent}% for ${rollsDeveloped} roll${rollsDeveloped === 1 ? '' : 's'}${volLabel}` };
     }
 
-    if (rule.type === 'compound_percent_per_block') {
-        const block = rule.block || 1;
+    if (rule.type === 'percent_per_block') {
+        const block = Math.max(1, Math.floor(Number(rule.block) || 1));
         const blocks = Math.floor(rollsDeveloped / block);
-        if (blocks < 1) return null;
-        const factor = Math.pow(1 + (rule.value / 100), blocks);
+        const per = Number(rule.value) || 0;
+        if (blocks < 1 || per <= 0) return null;
+        const factor = rule.compounding ? Math.pow(1 + per / 100, blocks) : 1 + (per * blocks) / 100;
+        if (!Number.isFinite(factor) || factor <= 1) return null;
         const percent = Math.round((factor - 1) * 1000) / 10;
+        const volLabel = rule.volume_ml ? ` (${rule.volume_ml} mL)` : '';
         return {
             factor,
-            label: `+${percent}% (×${factor.toFixed(3)}) for ${rollsDeveloped} rolls (${blocks} × ${block}-roll batch${blocks === 1 ? '' : 'es'})`,
+            percent,
+            label: `+${percent}% for ${rollsDeveloped} prior roll${rollsDeveloped === 1 ? '' : 's'}${volLabel}`,
+        };
+    }
+
+    if (rule.type === 'linear_seconds_per_block') {
+        const block = Math.max(1, Math.floor(Number(rule.block) || 1));
+        const blocks = Math.floor(rollsDeveloped / block);
+        const perBlockSeconds = Number(rule.seconds_per_block) || 0;
+        if (blocks < 1 || perBlockSeconds <= 0) return null;
+        const volLabel = rule.volume_ml ? ` (${rule.volume_ml} mL)` : '';
+        return {
+            seconds: blocks * perBlockSeconds,
+            label: `+${blocks * perBlockSeconds}s for ${rollsDeveloped} prior rolls${volLabel}`,
+        };
+    }
+
+    if (rule.type === 'compound_percent_per_run') {
+        if (reuseError(rule, rollsDeveloped, previousRuns, 0)) return null;
+        const factor = Math.pow(1 + (rule.value / 100), previousRuns);
+        return {
+            factor,
+            label: `+${rule.value}% compounded for ${previousRuns} prior run${previousRuns === 1 ? '' : 's'} (${rollsDeveloped} rolls)`,
         };
     }
 
@@ -337,20 +394,22 @@ export function getRollCompensation(developer, rollsDeveloped, temperature, volu
             : byTemp[String(Math.round(temperature))];
         if (seconds == null) return null;
         const block = rule.block || 1;
-        const blocks = Math.floor(rollsDeveloped / block);
-        if (blocks < 1) return null;
+        const blocks = bandIndexOverride != null ? Number(bandIndexOverride) : Math.floor(rollsDeveloped / block);
+        if (!Number.isFinite(blocks) || blocks < 1) return null;
         const volLabel = rule.volume_ml ? ` (${rule.volume_ml} mL)` : '';
         return {
             seconds: blocks * seconds,
-            label: `+${blocks * seconds}s for ${rollsDeveloped} rolls${volLabel}`,
+            label: bandIndexOverride != null
+                ? `+${blocks * seconds}s for use ${blocks + 1}${volLabel}`
+                : `+${blocks * seconds}s for ${rollsDeveloped} rolls${volLabel}`,
         };
     }
 
     return null;
 }
 
-export function applyRollCompensation(minutes, developer, rollsDeveloped, temperature, volumeMl = null, baseData = null) {
-    const comp = getRollCompensation(developer, rollsDeveloped, temperature, volumeMl, baseData);
+export function applyRollCompensation(minutes, developer, rollsDeveloped, temperature, volumeMl = null, baseData = null, previousRuns = null, bandIndexOverride = null) {
+    const comp = getRollCompensation(developer, rollsDeveloped, temperature, volumeMl, baseData, previousRuns, bandIndexOverride);
     if (!comp) return { time: minutes, comp: null };
     if (comp.factor != null) {
         return { time: minutes * comp.factor, comp };
@@ -362,7 +421,12 @@ export function applyRollCompensation(minutes, developer, rollsDeveloped, temper
 }
 
 export function getMinimumConcentrateNote(developer, developerKey) {
+    if (developerKey === 'kodak_d76_1_1') {
+        return 'D-76 1+1 is single-use. For 135-36 film, Kodak J-78 p. 2 specifies +10% for one roll in 237 mL or two in 473 mL.';
+    }
     const mc = developer && developer.minimum_concentrate;
+    const capacity = mc?.tank_capacity_per_litre?.[developerKey];
+    if (capacity) return `${mc.source}: ${capacity} roll equivalents per litre. Check your formulation and tank fill.`;
     if (!mc || !mc.by_suffix || !developerKey) return null;
     for (const [suffix, note] of Object.entries(mc.by_suffix)) {
         if (developerKey === suffix || developerKey.endsWith(`_${suffix}`)) {
@@ -375,12 +439,11 @@ export function getMinimumConcentrateNote(developer, developerKey) {
 export function getHighIsoReuseWarning(film, developer, rollsDeveloped, volumeMl = null) {
     if (!film || !developer || !(rollsDeveloped > 0)) return null;
     const rule = getEffectiveRollRule(developer, volumeMl);
-    if (!rule || rule.high_iso_max_rolls == null) return null;
+    if (!rule?.high_iso_runs_per_litre) return null;
     const threshold = Number(rule.high_iso_threshold) || 400;
     const iso = Number(film.iso) || 0;
-    if (iso >= threshold && rollsDeveloped >= Number(rule.high_iso_max_rolls)) {
-        const volText = rule.volume_ml ? (rule.volume_ml >= 1000 ? `${rule.volume_ml / 1000} L` : `${rule.volume_ml} mL`) : 'L';
-        return `${developer.name} recommends a max of ${rule.high_iso_max_rolls} rolls per ${volText} for ISO ${threshold}+ films (${film.name} is ISO ${iso}).`;
+    if (iso >= threshold) {
+        return `For mostly ISO ${threshold}+ film, Tetenal recommends ${rule.high_iso_runs_per_litre} development runs per litre. Check prior runs separately; one run can include multiple rolls.`;
     }
     return null;
 }
@@ -398,14 +461,182 @@ export function getShortTimeTip(film, developerKey, finalTimeMinutes) {
     return null;
 }
 
-export function getProvenanceBadge(basis) {
-    if (basis === 'exact_schedule') {
-        return { tier: 'primary', label: 'Manufacturer PDF' };
-    }
+export function getProvenanceBadge(basis, filmType) {
+    // A matrix can contain chart conversions or range selections. Its shape cannot certify a source.
+    if (basis === 'exact_schedule') return { tier: 'primary', label: 'Schedule table' };
+    if (basis === 'stored_time' && ['slide', 'color_negative'].includes(filmType)) return { tier: 'primary', label: 'Kit starting point' };
     if (basis === 'estimated') {
         return { tier: 'estimated', label: 'Estimated' };
     }
     return { tier: 'community', label: 'Community Starting Point' };
+}
+
+// Cross-processing gate (e.g. VISION3 cinema stocks in C-41 kits). Kodak does
+// not authorize C-41 for these films, so the user must declare the backing and
+// explicitly opt in before any time is shown. Unstripped rem-jet is withheld.
+// Simultaneous-load / film-format rules for kit use tables (e.g. Tetenal E-6
+// p.5, 135-36 only). Loads that would span two use tiers are withheld unless
+// the sheet explicitly publishes the together-at-once combination.
+// Apply a kit-edition override (e.g. Bellini KITC41/1 16x135-24 vs 12x135-36
+// sheets with 4- vs 3-roll bands). Returns a shallow copy with adjusted roll rules.
+export function getDeveloperEdition(developer, editionId = null) {
+    const rules = developer && developer.edition_rules;
+    if (!rules || !Array.isArray(rules.editions) || rules.editions.length === 0) return developer;
+    const edition = rules.editions.find(entry => entry && entry.id === editionId)
+        || rules.editions.find(entry => entry && entry.id === rules.default)
+        || rules.editions[0];
+    if (!edition) return developer;
+    if (!developer.roll_compensation) return { ...developer, edition };
+    const base = developer.roll_compensation;
+    const block = edition.block != null ? edition.block : base.block;
+    return {
+      ...developer,
+      edition,
+      roll_compensation: {
+        ...base,
+        block,
+        rated_rolls: edition.rated_rolls != null ? edition.rated_rolls : base.rated_rolls,
+        max_rolls: edition.max_rolls != null ? edition.max_rolls : base.max_rolls,
+        source: edition.source || base.source,
+        source_url: edition.source_url || base.source_url,
+        note: edition.note || `Selected edition: ${edition.label || edition.id}. Add the step increase after each completed ${block}-roll band.`,
+      },
+    };
+}
+
+export function getKitLoadState(developer, { volumeMl = null, rollsDeveloped = 0, rollsInRun = 1, filmFormat = null } = {}) {
+    const rules = developer && developer.load_rules;
+    if (!rules) {
+        if (Number(rollsInRun) !== 1) {
+            return { required: false, error: `${developer?.name || 'This developer'} does not publish simultaneous-load time rules. Use one roll at a time.`, bandIndex: null };
+        }
+        return { required: false, error: null, bandIndex: null, rollsInRun: 1, format: null, note: null };
+    }
+    let selectedFormat = null;
+    if (Array.isArray(rules.formats) && rules.formats.length > 0) {
+        const formatId = filmFormat || rules.formats[0].id;
+        selectedFormat = rules.formats.find(entry => entry && entry.id === formatId) || null;
+        if (!selectedFormat) return { required: true, error: `${developer.name}: unknown film format.`, bandIndex: null };
+        if (selectedFormat.supported === false) {
+            return { required: true, error: selectedFormat.error || `${developer.name} does not publish a use table for ${selectedFormat.label || selectedFormat.id}.`, bandIndex: null, format: selectedFormat };
+        }
+    }
+    const rolls = Number(rollsInRun);
+    if (!Number.isSafeInteger(rolls) || rolls < 1) {
+        return { required: true, error: 'Enter a whole number of rolls in this run.', bandIndex: null };
+    }
+    if (rules.simultaneous === false && rolls > 1) {
+        return { required: true, error: `${developer.name} does not publish simultaneous-load time rules. Use one roll at a time.`, bandIndex: null };
+    }
+    const prior = Number.isSafeInteger(Number(rollsDeveloped)) && Number(rollsDeveloped) >= 0 ? Number(rollsDeveloped) : 0;
+    const volKey = String(volumeMl ?? developer.default_volume_ml ?? 1000);
+    const volRule = (developer.volume_rules && developer.volume_rules[volKey]) || {};
+    const maxRolls = Number(volRule.max_rolls ?? developer.roll_compensation?.max_rolls ?? rules.max_rolls ?? 0);
+    const maxRun = Math.max(1, Number((rules.max_rolls_in_run_by_volume && rules.max_rolls_in_run_by_volume[volKey]) ?? rules.max_rolls_in_run ?? 1));
+    if (rolls > maxRun) {
+        return { required: true, error: `${developer.name} at ${volKey} mL: at most ${maxRun} roll${maxRun === 1 ? '' : 's'} at a time in the published use table.`, bandIndex: null, volumeMl: Number(volKey) };
+    }
+    if (maxRolls > 0 && prior + rolls > maxRolls) {
+        return { required: true, error: `${developer.name} at ${volKey} mL supports up to ${maxRolls} roll films in total; ${prior} previous + ${rolls} now exceeds that.`, bandIndex: null, volumeMl: Number(volKey), maxRolls };
+    }
+    const block = Math.max(1, Number(volRule.block ?? developer.roll_compensation?.block) || 1);
+    const firstBand = Math.floor(prior / block);
+    const lastBand = Math.floor((prior + rolls - 1) / block);
+    let bandIndex = firstBand;
+    let note = null;
+    if (firstBand !== lastBand) {
+        const exceptions = (rules.together_exceptions && Array.isArray(rules.together_exceptions[volKey])) ? rules.together_exceptions[volKey] : [];
+        const exception = exceptions.find(entry => entry && Number(entry.prior_rolls) === prior && Number(entry.rolls_in_run) === rolls);
+        if (!exception) {
+            return {
+                required: true,
+                error: `${developer.name}: ${prior + rolls} rolls would span use tier ${firstBand + 1} to ${lastBand + 1} at ${volKey} mL. The instruction sheet publishes no time for a load spanning tiers; develop fewer rolls at a time or start a fresh batch.`,
+                bandIndex: null,
+                volumeMl: Number(volKey),
+            };
+        }
+        bandIndex = Number(exception.band_index);
+        note = exception.note || null;
+    }
+    return {
+        required: true,
+        error: null,
+        bandIndex,
+        block,
+        priorRolls: prior,
+        rollsInRun: rolls,
+        volumeMl: Number(volKey),
+        maxRolls,
+        format: selectedFormat,
+        note,
+    };
+}
+
+export function getMethodPushRestriction(developer, pushPull, rotary = false) {
+    const restrictions = developer && developer.method_restrictions;
+    if (!Array.isArray(restrictions) || !Number.isInteger(pushPull)) return null;
+    const method = rotary ? 'rotary' : 'inversion';
+    for (const entry of restrictions) {
+        if (!entry || typeof entry !== 'object') continue;
+        const entryMethod = entry.method || 'rotary';
+        const matches = entryMethod === method || (entryMethod === 'manual' && !rotary);
+        if (!matches) continue;
+        const minimum = Number(entry.when_push_pull_min);
+        if (Number.isFinite(minimum) && pushPull < minimum) continue;
+        const maximum = Number(entry.when_push_pull_max);
+        if (Number.isFinite(maximum) && pushPull > maximum) continue;
+        if (entry.message) return entry;
+    }
+    return null;
+}
+
+export function getCrossProcessGate(film, generationId = null, optIn = false) {
+    const policy = film && film.cross_process;
+    if (!policy) return { required: false, error: null, warning: null, generation: null };
+    const generations = Array.isArray(policy.generations) ? policy.generations : [];
+    const requiresGeneration = policy.requires_generation !== false;
+    const id = typeof generationId === 'string' ? generationId.trim() : '';
+    if (requiresGeneration && !id) {
+        return {
+            required: true,
+            error: policy.generation_prompt || `Declare ${film.name}'s stock generation/backing before calculating.`,
+            warning: null,
+            generation: null,
+        };
+    }
+    const selected = id ? generations.find(entry => entry && entry.id === id) : null;
+    if (id && !selected) {
+        return {
+            required: true,
+            error: `${film.name}: unknown stock generation/backing selection.`,
+            warning: null,
+            generation: null,
+        };
+    }
+    if (selected && selected.allowed === false) {
+        return {
+            required: true,
+            error: selected.reason || `${film.name}: this stock generation is not allowed in standard C-41 baths.`,
+            warning: null,
+            generation: selected,
+        };
+    }
+    if (policy.requires_opt_in && !optIn) {
+        return {
+            required: true,
+            error: policy.opt_in_prompt || `Confirm cross-processing for ${film.name} before calculating.`,
+            warning: null,
+            generation: selected,
+        };
+    }
+    const warnings = [];
+    if (selected && selected.note) warnings.push(selected.note);
+    return {
+        required: true,
+        error: null,
+        warning: warnings.join(' ') || null,
+        generation: selected,
+    };
 }
 
 export function parseDilutionRatio(ratioStr) {
@@ -427,45 +658,37 @@ export function parseDilutionRatio(ratioStr) {
     };
 }
 
-export function computeDilutionMix({ developer, developerKey, combo = null, tankVolumeMl = 300, rollsInTank = 1 }) {
-    if (!developer) return null;
-    const totalMl = Math.max(50, Math.round(Number(tankVolumeMl) || 300));
+export function computeDilutionMix({ developer, developerKey, combo = null, tankVolumeMl, rollsInTank = 1 }) {
+    const totalMl = Number(tankVolumeMl);
+    if (!developer || !Number.isSafeInteger(totalMl) || totalMl <= 0) return null;
     const rolls = Math.max(1, Math.min(10, Math.round(Number(rollsInTank) || 1)));
     const ratioStr = (combo && combo.dilution) || 'stock';
     const parsed = parseDilutionRatio(ratioStr);
     const warnings = [];
 
-    let concentrateMl = parsed.isStock ? totalMl : (totalMl * parsed.concParts) / parsed.totalParts;
-    let waterMl = totalMl - concentrateMl;
-    let roundedUp = false;
+    const concentrateMl = parsed.isStock ? totalMl : (totalMl * parsed.concParts) / parsed.totalParts;
+    const waterMl = totalMl - concentrateMl;
 
     const mc = developer.minimum_concentrate;
+    const capacity = mc?.tank_capacity_per_litre?.[developerKey];
+    if (capacity && totalMl * capacity < rolls * 1000) {
+        const required = Math.ceil(rolls * 1000 / capacity);
+        warnings.push(`Below the J-24 unreplenished tank capacity estimate: ${capacity} roll equivalents/L implies at least ${required} mL for this load. Check your HC-110 formulation.`);
+    }
     const minPerRoll = mc && Number(mc.concentrate_ml_per_roll) > 0 ? Number(mc.concentrate_ml_per_roll) : 0;
     const minConcentrateMl = minPerRoll > 0 ? minPerRoll * rolls : 0;
 
     if (minConcentrateMl > 0 && concentrateMl + 1e-9 < minConcentrateMl) {
-        const deficit = minConcentrateMl - concentrateMl;
-        // Small deficit (< 15%): round concentrate safely up inside the same tank volume (classic Rodinal 250 mL -> 5 mL + 245 mL).
-        if (deficit <= Math.max(1, minConcentrateMl * 0.15) && totalMl >= minConcentrateMl) {
-            concentrateMl = minConcentrateMl;
-            waterMl = totalMl - concentrateMl;
-            roundedUp = true;
-            warnings.push(`Rounded concentrate up to ${minConcentrateMl} mL minimum (${minPerRoll} mL/roll × ${rolls}).`);
-        } else {
-            const neededTotalMl = Math.ceil((minConcentrateMl * parsed.totalParts) / parsed.concParts);
-            warnings.push(
-                `Under minimum strength for ${rolls} roll${rolls === 1 ? '' : 's'}: need ≥ ${minConcentrateMl} mL conc (${minPerRoll} mL/roll). Use ≥ ${neededTotalMl} mL tank or stronger dilution.`
-            );
-        }
+        // Increasing concentrate alone would change the dilution the time is based on.
+        const neededTotalMl = Math.ceil((minConcentrateMl * parsed.totalParts) / parsed.concParts);
+        warnings.push(`Under minimum for ${rolls} roll${rolls === 1 ? '' : 's'}. At ${parsed.ratioLabel}, use at least ${neededTotalMl} mL (${minConcentrateMl} mL developer + ${neededTotalMl - minConcentrateMl} mL water) or reduce the load.`);
     }
 
-    // Kodak J-78 p.2: 2 × 135-36 rolls in ~473 mL (16 oz) of D-76 1:1 requires +10% time.
+    // J-78 p. 2 specifies the two rounded US tank sizes independently.
     const isD76OneToOne = developerKey === 'kodak_d76_1_1';
-    const d76TwoRollBoost = isD76OneToOne && rolls >= 2 && totalMl >= 450 && totalMl <= 550;
-    if (isD76OneToOne && totalMl < rolls * 237) {
-        warnings.push(`Kodak J-78 requires ≥ ${rolls * 237} mL diluted D-76 1:1 for ${rolls} roll${rolls === 1 ? '' : 's'}.`);
-    } else if (d76TwoRollBoost) {
-        warnings.push('Kodak J-78 p.2: developing 2 rolls together in ~473 mL (16 oz) of D-76 1+1 — +10% time applied.');
+    const d76Boost = isD76OneToOne && ((rolls === 1 && totalMl === 237) || (rolls === 2 && totalMl === 473));
+    if (isD76OneToOne && !d76Boost && totalMl < rolls * 473) {
+        warnings.push('This fill and load are outside the listed J-78 examples. Check capacity before starting; no small-tank adjustment applied.');
     }
 
     const round1 = n => Math.round(n * 10) / 10;
@@ -477,13 +700,13 @@ export function computeDilutionMix({ developer, developerKey, combo = null, tank
         concentrateMl: round1(concentrateMl),
         waterMl: round1(waterMl),
         minConcentrateMl,
-        roundedUp,
-        d76TwoRollBoost,
+        d76Boost,
+        adjustmentNote: d76Boost ? `Kodak J-78: +10% for ${rolls} × 135-36 in ${totalMl} mL of D-76 1+1.` : null,
         warnings,
     };
 }
 
-export function getShelfLifeStatus(developer, mixedDateIso, bottleState = 'full', nowDate = new Date()) {
+export function getShelfLifeStatus(developer, mixedDateIso, bottleState = 'full', nowDate = new Date(), rollsDeveloped = 0) {
     if (!developer || !developer.shelf_life || !mixedDateIso) return null;
     const mixed = new Date(`${mixedDateIso}T00:00:00`);
     if (Number.isNaN(mixed.getTime())) return null;
@@ -494,12 +717,22 @@ export function getShelfLifeStatus(developer, mixedDateIso, bottleState = 'full'
     if (ageDays < 0) return { status: 'fresh', ageDays: 0, limitDays: null, label: 'Future date entered', message: null, source: developer.shelf_life.source || null };
 
     const sl = developer.shelf_life;
-    const limitWeeks = bottleState === 'half' ? Number(sl.half_weeks) : Number(sl.full_weeks);
+    const used = rollsDeveloped > 0 && sl.used_full_weeks;
+    if (sl.nitrogen_weeks && bottleState === 'full') {
+        const message = 'TI2443 specifies four weeks only under nitrogen. Confirm storage conditions.';
+        return { status: 'unknown', ageDays, limitDays: null, label: message, message, source: sl.source };
+    }
+    const limitWeeks = bottleState === 'nitrogen' ? Number(sl.nitrogen_weeks)
+        : bottleState === 'half' ? Number(sl.half_weeks) : Number(used || sl.full_weeks);
+    if (bottleState === 'half' && sl.used_full_weeks && !sl.half_weeks) {
+        const message = 'Storage limit unknown. Tetenal specifies completely full bottles.';
+        return { status: 'unknown', ageDays, limitDays: null, label: message, message, source: sl.source };
+    }
     if (!Number.isFinite(limitWeeks) || limitWeeks <= 0) return null;
     const limitDays = Math.round(limitWeeks * 7);
     const ageLabel = ageDays < 14 ? `${ageDays} d` : `${Math.round((ageDays / 7) * 10) / 10} wk`;
     const limitLabel = limitWeeks >= 52 ? `${Math.round((limitWeeks / 52) * 10) / 10} yr` : `${limitWeeks} wk`;
-    const stateLabel = bottleState === 'half' ? 'half-full' : 'full bottle';
+    const stateLabel = bottleState === 'nitrogen' ? 'under nitrogen' : bottleState === 'half' ? 'half-full' : used ? 'used, from mixing' : 'full bottle';
 
     if (ageDays > limitDays) {
         return {
@@ -622,19 +855,33 @@ export function computeDevelopmentTime({
     rotary = false,
     rotaryCompensation = 0,
     rollsDeveloped = 0,
+    previousRuns = null,
     volumeMl = null,
     globalTemperatureTable = null,
     allowEstimated = false,
+    filmGeneration = null,
+    crossProcessOptIn = false,
+    rollsInRun = 1,
+    filmFormat = null,
+    editionId = null,
 }) {
     if (!film || !developer || !baseData) {
         return { error: 'Film, developer and developer data are required.' };
     }
+    const crossProcess = getCrossProcessGate(film, filmGeneration, crossProcessOptIn);
+    if (crossProcess.error) return { error: crossProcess.error };
+    const load = getKitLoadState(developer, { volumeMl, rollsDeveloped, rollsInRun, filmFormat });
+    if (load.error) return { error: load.error };
+    const activeDeveloper = getDeveloperEdition(developer, editionId);
     if (typeof temperature !== 'number' || !Number.isFinite(temperature)) {
         return { error: 'Temperature must be a finite number.' };
     }
-    if (!Number.isInteger(pushPull) || pushPull < -2 || pushPull > 3) {
-        return { error: 'Push/pull must be a whole number between -2 and +3 stops.' };
+    if (!Number.isInteger(pushPull) || pushPull < -3 || pushPull > 3) {
+        return { error: 'Push/pull must be a whole number between -3 and +3 stops.' };
     }
+    if (pushPull > 0 && film.push_restriction) return { error: film.push_restriction };
+    const methodRestriction = getMethodPushRestriction(developer, pushPull, rotary);
+    if (methodRestriction) return { error: methodRestriction.message };
     const exactSchedule = resolveExactSchedule(developer, baseData);
     if (film.type === 'black_white' && !exactSchedule && Math.abs(temperature - 20) > 1e-9) {
         return {
@@ -649,7 +896,8 @@ export function computeDevelopmentTime({
         };
     }
 
-    if (pushPull !== 0 && Array.isArray(developer.allowed_push_temperatures_c)) {
+    // Rust serializes an unspecified temperature restriction as an empty list.
+    if (pushPull !== 0 && developer.allowed_push_temperatures_c?.length) {
         const allowed = developer.allowed_push_temperatures_c.map(Number);
         if (!allowed.some(value => Math.abs(value - temperature) < 1e-9)) {
             return {
@@ -666,7 +914,10 @@ export function computeDevelopmentTime({
         }
     }
 
-    const exact = getExactScheduleTime(developer, temperature, pushPull, rotary, baseData);
+    const rule = getEffectiveRollRule(activeDeveloper, volumeMl, baseData, pushPull);
+    const invalidReuse = reuseError(rule, rollsDeveloped, previousRuns, pushPull);
+    if (invalidReuse) return { error: invalidReuse };
+    const exact = getExactScheduleTime(activeDeveloper, temperature, pushPull, rotary, baseData);
     let base;
     let tempCompensation = 1.0;
     if (shiftStop) {
@@ -707,15 +958,15 @@ export function computeDevelopmentTime({
         }
     }
 
-    if (rollsDeveloped > 0 && pushPull !== 0 && developer.roll_compensation?.not_recommended_with_push) {
+    if (rollsDeveloped > 0 && pushPull !== 0 && (rule?.not_recommended_with_push || activeDeveloper.roll_compensation?.not_recommended_with_push)) {
         return {
-            error: `${developer.name} does not recommend reused/weakened developer with push processing. Use fresh developer or reset the previous-roll count.`,
+            error: `${activeDeveloper.name} does not recommend reused/weakened developer with push processing. Use fresh developer or reset the previous-roll count.`,
         };
     }
 
     const adjustedTime = base.time * tempCompensation;
-    const roll = applyRollCompensation(adjustedTime, developer, rollsDeveloped, temperature, volumeMl, baseData);
-    const agitation = applyAgitationAdjustment(roll.time, film, developer, rotary);
+    const roll = applyRollCompensation(adjustedTime, activeDeveloper, rollsDeveloped, temperature, volumeMl, baseData, previousRuns, load.required ? load.bandIndex : null);
+    const agitation = applyAgitationAdjustment(roll.time, film, activeDeveloper, rotary);
     // Do NOT stack a custom rotary % on top of a published rotary exact schedule.
     const usesPublishedRotary = rotary && !!exact?.hasMethodSchedule;
     const rotaryAdjusted = rotary && film.type === 'black_white' && !usesPublishedRotary;
@@ -730,11 +981,13 @@ export function computeDevelopmentTime({
     }
 
     const warnings = [];
+    if (crossProcess.warning) warnings.push(crossProcess.warning);
+    if (load.note) warnings.push(load.note);
     if (film.type === 'black_white' && finalTime < 5) {
         warnings.push('Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.');
     }
     if (exact?.warning) warnings.push(exact.warning);
-    const highIsoWarn = getHighIsoReuseWarning(film, developer, rollsDeveloped, volumeMl);
+    const highIsoWarn = getHighIsoReuseWarning(film, activeDeveloper, rollsDeveloped, volumeMl);
     if (highIsoWarn) warnings.push(highIsoWarn);
 
     return {
@@ -752,5 +1005,7 @@ export function computeDevelopmentTime({
         sourceUrl: exact?.sourceUrl || baseData.source_url || null,
         eiCaveat: baseData.ei_caveat || null,
         warning: warnings.length > 0 ? warnings.join(' ') : null,
+        load: load.required ? load : null,
+        edition: activeDeveloper.edition || null,
     };
 }

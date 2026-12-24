@@ -49,7 +49,7 @@ const ids = [
     'timer-display', 'start-timer', 'pause-timer', 'reset-timer', 'skip-timer', 'extend-timer',
     'progress-bar', 'timer-step-label', 'timer-step-name', 'timer-next', 'timer-stepper',
     'timer-progress-segments', 'buffer-seconds', 'toggle-custom', 'custom-badge', 'timer-editor',
-    'darkroom-toggle', 'darkroom-options', 'darkroom-focus', 'darkroom-chimes', 'darkroom-sleep',
+    'header-darkroom-btn', 'darkroom-options', 'darkroom-focus', 'open-focus', 'darkroom-sleep',
     'focus-overlay', 'focus-step-label', 'focus-step-name', 'focus-time', 'focus-next',
     'focus-pause', 'focus-skip', 'focus-exit', 'agitation-toggle', 'agitation-summary',
     'agitation-chime', 'agitation-options', 'agitation-initial', 'agitation-every', 'agitation-duration',
@@ -99,7 +99,7 @@ globalThis.setTimeout = (fn, ms) => { const id = nextTimerId++; scheduled.set(id
 globalThis.clearTimeout = id => { scheduled.delete(id); };
 
 await import('../steps.js');
-const { DevelopmentTimer } = await import('../timer.js');
+const { DevelopmentTimer, parseStepTime } = await import('../timer.js');
 
 let failures = 0;
 function check(name, condition, detail) {
@@ -122,6 +122,65 @@ function twoSteps() {
         { name: 'Developer', kind: 'developer', time_minutes: 1, temperature_c: 20 },
         { name: 'Blix', kind: 'blix', time_minutes: 1, temperature_c: 38 },
     ];
+}
+
+console.log('First-run defaults and per-step cues');
+{
+    const timer = makeTimer();
+    check('manual by default, no custom agitation', timer.transitionMode === 'manual' && !timer.customAgitation);
+    timer.setSteps([
+        { name: 'Pre-heat', kind: 'wash', time_minutes: 1, temperature_c: 38 },
+        { name: 'Developer', kind: 'developer', time_minutes: 3.25, temperature_c: 38,
+            agitation: { initialSeconds: 10, intervalSeconds: 5, frequencyMinutes: 0.5 } },
+    ], twoStepContext());
+    check('pre-heat shows no developer cue', !timer.agitationSummary.textContent);
+    timer.start();
+    timer.skip();
+    check('manual skip waits before starting next bath', timer.state === 'awaiting');
+    check('next developer displays its cue', timer.agitationSummary.textContent.includes('10s'));
+    timer.reset();
+}
+
+console.log('Bath-specific guidance');
+{
+    const timer = makeTimer();
+    const context = { ...twoStepContext(), presetAgitation: { initialSeconds: 30, intervalSeconds: 5, frequencyMinutes: 1 } };
+    const dev = { name: 'First Developer', kind: 'developer', time_minutes: 2 };
+    timer.setSteps([dev, { ...dev, name: 'Color Developer' }], context);
+    timer.moveStep(1, -1);
+    check('moving a second developer first does not transfer cues', !timer.effectiveAgitation(timer.steps[0]) && timer.effectiveAgitation(timer.steps[1]) === context.presetAgitation);
+    timer.removeStep(1);
+    check('deleting first developer does not transfer cues', !timer.effectiveAgitation(timer.steps[0]));
+    timer.resetCustom();
+    timer.setSteps([{ ...dev, agitation: { initialSeconds: 15, frequencyMinutes: 0.25, repeatInversions: 1 } }], context);
+    timer.start();
+    now += 15_000;
+    timer.tick();
+    check('count-only reminder does not prescribe a duration', timer.nextElement.textContent === 'Invert once now');
+    timer.reset();
+    timer.customAgitation = true;
+    timer.setSteps([{ name: 'Final rinse', kind: 'stabilizer', time_minutes: 1, agitation: { initialSeconds: 15, initialOnly: true } }], context);
+    check('custom developer override does not relabel final rinse', timer.agitationSummary.textContent === 'Agitate for the first 15s only');
+}
+
+console.log('Legacy and mixed saved steps');
+{
+    const timer = makeTimer();
+    const ctx = twoStepContext();
+    const preset = twoSteps();
+    timer.setSteps(preset, ctx);
+    const key = timer.customKey();
+    const old = [{ ...preset[0], name: 'Saved', time_minutes: 8 }, { ...preset[1], time_minutes: 3 }];
+    store.set(key, JSON.stringify(old));
+    timer.setSteps(preset, ctx);
+    check('old primary gets calculated duration and keeps label', timer.steps[0].name === 'Saved' && timer.steps[0].time_minutes === 1);
+    check('old bath keeps time and review warning', timer.steps[1].time_minutes === 3 && timer.customBadge.textContent === 'Review saved times');
+    store.set(key, JSON.stringify([timer.steps[0], old[1], { ...old[0], presetIndex: null }]));
+    timer.setSteps(preset, ctx);
+    check('mixed saves distinguish old baths from new custom steps', timer.steps[1].legacy && !timer.steps[2].legacy && timer.steps[2].time_minutes === 8);
+    const saved = store.get(key);
+    timer.setSteps(preset, ctx);
+    check('reloading migrated steps is stable', store.get(key) === saved);
 }
 
 console.log('Buffer transition');
@@ -243,17 +302,41 @@ console.log('Extend + trailing untimed steps');
     timer.reset();
 }
 
+for (const mode of ['manual', 'buffer', 'auto']) {
+    const timer = makeTimer();
+    timer.setSteps([
+        { name: 'First Developer', kind: 'developer', time_minutes: 1 },
+        { name: 'Fill 7 times', kind: 'wash', time_minutes: null, confirm_before_next: true },
+        { name: 'Color Developer', kind: 'developer', time_minutes: 4.5 },
+    ], twoStepContext());
+    timer.setTransitionMode(mode);
+    timer.start();
+    now += 60_000;
+    timer.tick();
+    check(`${mode}: count-only wash waits for confirmation`, timer.state === 'awaiting' && timer.stepNameElement.textContent === 'Fill 7 times' && timer.pendingIndex === 2);
+    timer.start();
+    check(`${mode}: starts color developer after wash`, timer.state === 'running' && timer.currentIndex === 2);
+    timer.reset();
+}
+
 console.log('Editor locks and stepper keyboard access');
 {
     const timer = makeTimer();
     timer.setSteps(twoSteps(), twoStepContext());
     timer.toggleEditor();
-    const firstRow = timer.editorElement.children[0].children[0];
+    const firstRow = timer.editorElement.children.find(el => el.className === 'timer-editor-list').children[0];
     check('editor editable while idle', firstRow.children[0].disabled === false);
+    check('editor uses clock time', firstRow.children[1].value === '01:00');
+    check('editor supports mm:ss and decimal minutes', parseStepTime('9:45') === 9.75 && parseStepTime('9,75') === 9.75);
+    check('blank is untimed, invalid durations rejected', parseStepTime('') === null && ['2:60','0:00','-1','foo'].every(v => Number.isNaN(parseStepTime(v))));
     timer.start();
-    const lockedRow = timer.editorElement.children[0].children[0];
+    const lockedRow = timer.editorElement.children.find(el => el.className === 'timer-editor-list').children[0];
     check('editor inputs locked while running', lockedRow.children[0].disabled === true && lockedRow.children[1].disabled === true);
+    check('recipe and sequence locked during a run', element('recipe').disabled && element('toggle-full-kit').disabled);
+    timer.pause();
+    check('recipe stays locked while paused', element('recipe').disabled && element('toggle-full-kit').disabled);
     timer.reset();
+    check('recipe unlocked after reset', !element('recipe').disabled && !element('toggle-full-kit').disabled);
     timer.toggleEditor();
     const chip = timer.stepperElement.children[0];
     check('stepper chip is keyboard focusable', chip.tabIndex === 0 && chip.role === 'button');
@@ -264,6 +347,28 @@ console.log('Editor locks and stepper keyboard access');
     const secondChip = timer.stepperElement.children[1];
     secondChip.dispatch('keydown', { key: ' ', preventDefault() {} });
     check('Space selects second step via keyboard', timer.currentIndex === 1 && timer.remaining === 60, `${timer.currentIndex}/${timer.remaining}`);
+}
+
+console.log('Saved sequences track the active schedule');
+{
+    const timer = makeTimer();
+    const context = { ...twoStepContext(), fullKit: true };
+    timer.setSteps(twoSteps(), context);
+    timer.addStep('custom');
+    timer.moveStep(2, -1);
+    const changed = twoSteps();
+    changed[1].time_minutes = 6;
+    changed[1].temperature_c = 30;
+    timer.setSteps(changed, context);
+    check('unmodified secondary bath updates after custom insertion', timer.steps[2].time_minutes === 6 && timer.steps[2].temperature_c === 30);
+    timer.steps[2].time_minutes = 7;
+    timer.onCustomEdit(timer.steps[2], 'time_minutes');
+    timer.setSteps(twoSteps(), context);
+    check('explicit overrides stay put, unedited temperature follows recipe', timer.steps[2].time_minutes === 7 && timer.steps[2].temperature_c === 38);
+    timer.setSteps([twoSteps()[0]], { ...context, fullKit: false });
+    check('dev-only switch loads a separate sequence', timer.steps.length === 1);
+    timer.setSteps(twoSteps(), context);
+    check('return to full process restores edits', timer.steps[1].kind === 'custom' && timer.steps[2].time_minutes === 7);
 }
 
 if (failures > 0) {

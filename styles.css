@@ -115,22 +115,41 @@ label {
 
 select, input {
     width: 100%;
-    padding: 15px 20px;
-    background: var(--input-bg);
+    height: 52px;
+    padding: 0 20px;
+    background-color: var(--input-bg);
     border: 1px solid var(--border);
     border-radius: 0;
     color: var(--text-color);
     font-size: 1rem;
     font-weight: 300;
+    line-height: 1.4;
     transition: var(--fast-transition);
     font-family: inherit;
+    box-sizing: border-box;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+    /* Normalize both light and dark native glyphs before tinting. */
+    filter: brightness(0) invert(1);
+    opacity: 0.85;
+    cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+}
+
+body.darkroom input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: brightness(0) invert(52%) sepia(85%) saturate(3000%) hue-rotate(325deg) brightness(110%);
+    opacity: 0.9;
 }
 
 select:focus, input:focus {
     outline: none;
     border-color: var(--accent-color);
     box-shadow: 0 0 0 2px var(--shadow);
-    background: var(--surface);
+    background-color: var(--surface);
 }
 
 .calculate-btn {
@@ -161,7 +180,7 @@ select:focus, input:focus {
 
 .results-section {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
 }
 
@@ -859,111 +878,28 @@ select:focus, input:focus {
 }
 
 
-/* Force Inter font on ALL elements */
-*, *::before, *::after {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+/* Native controls follow the surrounding Inter type scale. */
+button, input, textarea, select, option, optgroup, dialog {
+    font-family: inherit;
 }
 
-/* Timer display override */
-.timer-display, #timer-display {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-weight: 300 !important;
-    color: #ffffff !important;
-    letter-spacing: 2px !important;
+option, optgroup {
+    font-size: inherit;
+    font-weight: 400;
+    letter-spacing: normal;
+    background: var(--input-bg);
+    color: var(--text-color);
 }
 
-/* Dropdown menus override */
-select, option {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-weight: 300 !important;
-}
-
-/* Enhanced dropdown styling for consistency */
-select {
-    font-size: 1rem !important;
-    letter-spacing: 0.01em !important;
-    color: #ffffff !important;
-    background-color: #0d0d0d !important;
-}
-
-option {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-size: 1rem !important;
-    font-weight: 300 !important;
-    letter-spacing: 0.01em !important;
-    color: #ffffff !important;
-    background-color: #0d0d0d !important;
-    padding: 8px 12px !important;
-}
-
-/* Force dropdown options to use Inter font - nuclear approach */
-select option, 
-select optgroup,
-#film-stock option,
-#film-stock optgroup,
-#developer option,
-#push-pull option,
-option[value] {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-weight: 300 !important;
-    font-size: 1rem !important;
-    letter-spacing: 0.01em !important;
-}
-
-/* Browser-specific dropdown font fixes */
-select::-webkit-option {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-weight: 300 !important;
-}
-
-select::-moz-option {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-weight: 300 !important;
-}
-
-optgroup {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-weight: 400 !important;
-    font-size: 0.95rem !important;
-    color: #cccccc !important;
-    background-color: #1a1a1a !important;
-    letter-spacing: 0.02em !important;
-}
-
-/* Input fields override */
-input, textarea {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-weight: 300 !important;
-}
-
-/* NUCLEAR FONT FIX - Override everything */
-* {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-}
-
-.timer-display {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    font-weight: 300 !important;
-}
-
-select {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-}
-
-option {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-}
-
-input {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-}
+optgroup { font-weight: 600; }
+option:disabled { color: var(--dark-gray); }
 
 /* Darkroom mode toggles */
 .darkroom-row {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: 8px;
     margin-top: 12px;
     flex-wrap: wrap;
 }
@@ -971,11 +907,6 @@ input {
 .darkroom-toggle.active {
     color: var(--film-amber);
     border-color: var(--film-amber);
-}
-
-.darkroom-options {
-    display: inline-flex;
-    gap: 8px;
 }
 
 .timer-card.agitating #timer-next {
@@ -1425,7 +1356,13 @@ input,
    leaving one card alone in a second row. */
 @media (min-width: 769px) {
     .results-section {
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .results-section {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -1489,7 +1426,9 @@ input,
     color: var(--dark-gray);
     font-size: 0.8rem;
     letter-spacing: 0.02em;
-    max-width: 28rem;
+    text-align: center;
+    margin-top: 8px;
+    min-height: 1.2em;
 }
 
 .agitation-options {
@@ -1542,13 +1481,18 @@ input,
    and buttons no longer move under the pointer.
    ========================================================================== */
 select {
-    -webkit-appearance: none;
-    appearance: none;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
     padding-right: 48px !important;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' fill='none' stroke='%239a9a9a' stroke-width='1.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 18px center;
     background-size: 12px 8px;
+}
+
+select::-ms-expand {
+    display: none;
 }
 
 body.darkroom select {
@@ -1664,19 +1608,23 @@ select:disabled {
 /* Read-only batch capacity and the per-batch roll compensation note. */
 .static-field {
     width: 100%;
-    padding: 15px 20px;
+    height: 52px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
     background: var(--input-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-control);
     color: var(--dark-gray);
     font-size: 1rem;
     line-height: 1.4;
+    box-sizing: border-box;
 }
 
 .rolls-note {
     margin-top: 8px;
     color: var(--dark-gray);
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     line-height: 1.5;
 }
 
@@ -1687,46 +1635,51 @@ select:disabled {
 .result-card-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 10px;
     flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.result-card-header h3 {
+    margin-bottom: 0;
 }
 
 .provenance-badge {
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    padding: 3px 9px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    padding: 3px 10px;
     border-radius: 999px;
     border: 1px solid var(--border);
     white-space: nowrap;
 }
 
 .provenance-badge.primary {
-    color: #16a34a;
-    border-color: rgba(22, 163, 74, 0.35);
-    background: rgba(22, 163, 74, 0.1);
+    color: var(--success);
+    border-color: rgba(76, 175, 80, 0.4);
+    background: rgba(76, 175, 80, 0.12);
 }
 
 .provenance-badge.community {
-    color: #d97706;
-    border-color: rgba(217, 119, 6, 0.35);
-    background: rgba(217, 119, 6, 0.1);
+    color: var(--warning);
+    border-color: rgba(255, 152, 0, 0.4);
+    background: rgba(255, 152, 0, 0.12);
 }
 
 .provenance-badge.estimated {
-    color: #dc2626;
-    border-color: rgba(220, 38, 38, 0.35);
-    background: rgba(220, 38, 38, 0.1);
+    color: var(--error);
+    border-color: rgba(244, 67, 54, 0.4);
+    background: rgba(244, 67, 54, 0.12);
 }
 
 .safety-callout {
     grid-column: 1 / -1;
-    padding: 10px 14px;
+    padding: 12px 16px;
     border-radius: var(--radius-control);
-    border: 1px solid rgba(217, 119, 6, 0.35);
-    background: rgba(217, 119, 6, 0.08);
-    color: var(--text-color, inherit);
+    border: 1px solid rgba(255, 152, 0, 0.4);
+    background: rgba(255, 152, 0, 0.08);
+    color: var(--text-color);
     font-size: 0.82rem;
     line-height: 1.5;
 }
@@ -1736,14 +1689,14 @@ select:disabled {
 }
 
 .mixing-note {
-    margin-top: 8px;
-    padding: 8px 12px;
+    margin: -8px 0 22px;
+    padding: 10px 14px;
     border-radius: var(--radius-control);
     border: 1px solid var(--border);
     background: var(--input-bg);
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: var(--text-color, inherit);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--dark-gray);
 }
 
 .mixing-note:empty {
@@ -1751,15 +1704,16 @@ select:disabled {
 }
 
 .mixing-note.warn {
-    border-color: rgba(217, 119, 6, 0.45);
-    background: rgba(217, 119, 6, 0.08);
+    border-color: rgba(255, 152, 0, 0.45);
+    background: rgba(255, 152, 0, 0.08);
+    color: var(--text-color);
 }
 
 .shelf-life-note {
-    margin-top: 6px;
+    margin: -8px 0 12px;
     font-size: 0.78rem;
-    font-weight: 600;
-    line-height: 1.45;
+    font-weight: 400;
+    line-height: 1.5;
 }
 
 .shelf-life-note:empty {
@@ -1767,15 +1721,337 @@ select:disabled {
 }
 
 .shelf-life-note.fresh {
-    color: #16a34a;
+    color: var(--success);
 }
 
 .shelf-life-note.soon {
-    color: #d97706;
+    color: var(--warning);
+    font-weight: 500;
 }
 
 .shelf-life-note.expired {
-    color: #dc2626;
+    color: var(--error);
+    font-weight: 500;
+}
+
+/* Red safelight overrides so status pills never clash in Darkroom Mode */
+body.darkroom .provenance-badge.primary,
+body.darkroom .provenance-badge.community,
+body.darkroom .provenance-badge.estimated {
+    color: #ff6b6b;
+    border-color: rgba(204, 0, 0, 0.5);
+    background: rgba(204, 0, 0, 0.14);
+}
+
+body.darkroom .safety-callout,
+body.darkroom .mixing-note.warn {
+    border-color: rgba(204, 0, 0, 0.5);
+    background: rgba(204, 0, 0, 0.1);
+}
+
+body.darkroom .shelf-life-note.fresh {
+    color: #cf5b52;
+}
+
+body.darkroom .shelf-life-note.soon,
+body.darkroom .shelf-life-note.expired {
+    color: #ff6b6b;
+}
+
+/* ==========================================================================
+   v1.2.1 UI Consolidation — compact header, collapsible drawer, action bar,
+   monochrome card icons, unified timer toolbar, crisp select alignment.
+   ========================================================================== */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    padding: 20px 28px !important;
+    margin-bottom: 24px !important;
+    gap: 16px;
+}
+
+.header-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.header-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header h1 {
+    font-size: 1.9rem !important;
+    margin-bottom: 0 !important;
+}
+
+.header p {
+    font-size: 0.72rem !important;
+    letter-spacing: 0.18em !important;
+}
+
+.version-pill {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--dark-gray);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.header-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--dark-gray);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: var(--fast-transition);
+}
+
+.header-icon-btn:hover {
+    color: var(--accent-color);
+    border-color: var(--accent-color);
+}
+
+body.darkroom .header-icon-btn {
+    color: #ff6b6b;
+    border-color: rgba(204, 0, 0, 0.6);
+    background: rgba(204, 0, 0, 0.14);
+}
+
+.input-section {
+    padding: 28px 32px !important;
+}
+
+.process-drawer {
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: rgba(255, 255, 255, 0.02);
+    overflow: hidden;
+}
+
+.process-drawer-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent-color);
+    user-select: none;
+}
+
+.process-drawer-summary::-webkit-details-marker {
+    display: none;
+}
+
+.process-drawer-summary::before {
+    content: '▸';
+    display: inline-block;
+    margin-right: 8px;
+    color: var(--dark-gray);
+    transition: transform 0.15s ease;
+}
+
+.process-drawer[open] .process-drawer-summary::before {
+    transform: rotate(90deg);
+}
+
+.process-drawer-summary > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    flex: 1;
+}
+
+.process-drawer-body {
+    padding: 16px 16px 12px;
+    border-top: 1px solid var(--border);
+}
+
+.drawer-summary-pill {
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--dark-gray);
+    white-space: nowrap;
+}
+
+.drawer-summary-pill.fresh {
+    color: var(--success);
+    border-color: rgba(76, 175, 80, 0.35);
+    background: rgba(76, 175, 80, 0.1);
+}
+
+.drawer-summary-pill.warn,
+.drawer-summary-pill.soon {
+    color: var(--warning);
+    border-color: rgba(255, 152, 0, 0.4);
+    background: rgba(255, 152, 0, 0.12);
+}
+
+.drawer-summary-pill.expired {
+    color: var(--error);
+    border-color: rgba(244, 67, 54, 0.4);
+    background: rgba(244, 67, 54, 0.12);
+}
+
+body.darkroom .drawer-summary-pill.fresh,
+body.darkroom .drawer-summary-pill.warn,
+body.darkroom .drawer-summary-pill.soon,
+body.darkroom .drawer-summary-pill.expired {
+    color: #ff6b6b;
+    border-color: rgba(204, 0, 0, 0.5);
+    background: rgba(204, 0, 0, 0.14);
+}
+
+.action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
+
+.action-bar .calculate-btn {
+    width: auto !important;
+    min-width: 170px;
+    margin-top: 0 !important;
+    padding: 12px 22px !important;
+    font-size: 0.92rem !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+#export-section {
+    margin-top: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#export-section .export-label {
+    margin-bottom: 0;
+    white-space: nowrap;
+}
+
+#export-section .export-format-select {
+    width: 112px !important;
+    height: 42px !important;
+    line-height: 40px !important;
+    padding: 0 38px 0 12px !important;
+    font-size: 0.85rem !important;
+    background-position: right 12px center !important;
+}
+
+#export-section .export-btn {
+    width: auto !important;
+    margin-top: 0 !important;
+    padding: 10px 18px !important;
+    height: 42px;
+    font-size: 0.85rem !important;
+    white-space: nowrap;
+}
+
+.result-card-header h3 {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.card-icon {
+    opacity: 0.78;
+    flex-shrink: 0;
+}
+
+.timer-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.timer-toolbar .timer-btn {
+    height: 36px;
+    padding: 0 14px !important;
+    font-size: 0.74rem !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.header-icon-btn.active {
+    color: var(--accent-color);
+    border-color: var(--accent-color);
+}
+
+select {
+    line-height: 50px;
+    vertical-align: middle;
+}
+
+.timer-editor-add select {
+    height: 40px !important;
+    line-height: 38px !important;
+    padding: 0 38px 0 12px !important;
+    background-position: right 12px center !important;
+}
+
+.film-info,
+.developer-info {
+    padding: 20px 24px !important;
+}
+
+@media (max-width: 640px) {
+    .header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .action-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .action-bar .calculate-btn,
+    #export-section {
+        width: 100%;
+    }
+
+    #export-section {
+        justify-content: space-between;
+    }
 }
 
 /* Respect users who prefer reduced motion (no flashing/animated cues). */

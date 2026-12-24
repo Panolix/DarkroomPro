@@ -51,9 +51,8 @@ export function buildExportCalculation(calculationResult, steps = [], describeAg
             kind: step.kind || '',
             time_minutes: step.time_minutes != null ? step.time_minutes : null,
             temperature_c: step.temperature_c != null ? step.temperature_c : null,
-            note: step.note != null
-                ? step.note
-                : ((describeAgitation && step.agitation) ? describeAgitation(step.agitation) : null),
+            note: [step.note, describeAgitation && step.agitation && describeAgitation(step.agitation)]
+                .filter(Boolean).join(' · ') || null,
         })),
     };
 }

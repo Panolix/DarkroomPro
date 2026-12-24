@@ -44,6 +44,8 @@ check('push_pull 0 is preserved (not dropped)', exportCalc.push_pull === 0 && 'p
 check('snake_case names mapped', exportCalc.film_name === 'Kodak Tri-X 400' && exportCalc.developer_name === 'Kodak D-76');
 check('notes preserved', exportCalc.notes.length === 2);
 check('step note built from agitation', exportCalc.steps[0].note === 'Agitate 30s at start, then 10s every 1 min');
+const annotated = buildExportCalculation(result, [{ ...steps[0], note: 'Reuse limit' }], () => 'Invert once every 15s');
+check('bath notes and agitation both exported', annotated.steps[0].note === 'Reuse limit · Invert once every 15s');
 check('untimed step keeps null time', exportCalc.steps[1].time_minutes === null);
 check('JSON round-trip keeps push_pull', JSON.parse(JSON.stringify(exportCalc)).push_pull === 0);
 

@@ -564,6 +564,15 @@
                 ]
               }
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -696,6 +705,15 @@
               "24": "Some stop settings at 24°C fall below 5:00 — risk of uneven development; verify agitation and temperature control.",
               "26": "Some stop settings at 26°C fall below 5:00 — risk of uneven development; verify agitation and temperature control."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_microphen_1_1": {
@@ -718,7 +736,16 @@
           "agitation_frequency_minutes": 1,
           "source": "Massive Dev Chart (Neopan 400)",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fuji%20Neopan%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
+          }
         },
         "ilford_perceptol_1_1": {
           "dilution": "1:1",
@@ -1336,6 +1363,15 @@
               "24": "Some stop settings at 24°C fall below 5:00 — risk of uneven development; verify agitation and temperature control.",
               "26": "Some stop settings at 26°C fall below 5:00 — risk of uneven development; verify agitation and temperature control."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "kodak_d76_1_1": {
@@ -1592,6 +1628,15 @@
               "24": "Some stop settings at 24°C fall below 5:00 — risk of uneven development; verify agitation and temperature control.",
               "26": "Some stop settings at 26°C fall below 5:00 — risk of uneven development; verify agitation and temperature control."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -2504,7 +2549,16 @@
           "push_3_stop_minutes": 11,
           "source": "Massive Dev Chart (digitaltruth.com)",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
+          }
         },
         "ilford_id11_1_1": {
           "dilution": "1:1",
@@ -2651,9 +2705,115 @@
           "agitation_frequency_minutes": 1,
           "push_1_stop_minutes": 9,
           "push_2_stop_minutes": 11.5,
-          "source": "Massive Dev Chart (digitaltruth.com)",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Ilford ILFOTEC DD-X Technical Information H19 (Aug 2019) p.4, Other Manufacturers Films table: Kodak 100 Tmax (T-Max 100) in 1+4 at 20°C and 24°C — EI 100/21 = 7:00 at 20°C / 5:00 at 24°C; EI 200/24 = 9:00 at 20°C / 7:00 at 24°C.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2019/08/ILFOTEC-DDX-AUG19.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-DDX-H19-2019",
+            "source": "Ilford ILFOTEC DD-X Technical Information H19 (Aug 2019) p.4, Other Manufacturers Films table: Kodak 100 Tmax (T-Max 100) in 1+4 at 20°C and 24°C — EI 100/21 = 7:00 at 20°C / 5:00 at 24°C; EI 200/24 = 9:00 at 20°C / 7:00 at 24°C.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2019/08/ILFOTEC-DDX-AUG19.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                7,
+                5
+              ],
+              "1": [
+                9,
+                7
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank: 4 inversions in first 10 s, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
+        },
+        "ilford_ilfosol_3_1_9": {
+          "dilution": "1:9",
+          "time_minutes": 5.5,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 100 Tmax EI 80/20 in 1+9 = 5:30 at 20°C and 4:30 at 24°C.",
+          "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-ILFOSOL3-2024-09",
+            "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 100 Tmax EI 80/20 in 1+9 = 5:30 at 20°C and 4:30 at 24°C.",
+            "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                5.5,
+                4.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          },
+          "ei_caveat": "Ilford ILFOSOL 3 sheet rates Kodak 100 Tmax at EI 80/20, not ISO 100 box speed."
+        },
+        "ilford_ilfosol_3_1_14": {
+          "dilution": "1:14",
+          "time_minutes": 9,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 100 Tmax EI 80/20 in 1+14 = 9:00 at 20°C and 7:00 at 24°C.",
+          "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-ILFOSOL3-2024-09",
+            "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 100 Tmax EI 80/20 in 1+14 = 9:00 at 20°C and 7:00 at 24°C.",
+            "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                9,
+                7
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          },
+          "ei_caveat": "Ilford ILFOSOL 3 sheet rates Kodak 100 Tmax at EI 80/20, not ISO 100 box speed."
         }
       }
     },
@@ -3323,7 +3483,16 @@
           "push_3_stop_minutes": 12,
           "source": "Massive Dev Chart (digitaltruth.com)",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
+          }
         },
         "ilford_id11_1_1": {
           "dilution": "1:1",
@@ -3473,9 +3642,137 @@
           "push_1_stop_minutes": 10,
           "push_2_stop_minutes": 13,
           "pull_1_stop_minutes": 7,
-          "source": "Massive Dev Chart (digitaltruth.com)",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Ilford ILFOTEC DD-X Technical Information H19 (Aug 2019) p.4, Other Manufacturers Films table: Kodak 400 Tmax (T-Max 400) in 1+4 at 20°C and 24°C — EI 200 = 7:00/5:00; EI 400 = 8:00/6:00; EI 800 = 10:00/8:00; EI 1600 = 13:00/10:00 (20°C/24°C).",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2019/08/ILFOTEC-DDX-AUG19.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-DDX-H19-2019",
+            "source": "Ilford ILFOTEC DD-X Technical Information H19 (Aug 2019) p.4, Other Manufacturers Films table: Kodak 400 Tmax (T-Max 400) in 1+4 at 20°C and 24°C — EI 200 = 7:00/5:00; EI 400 = 8:00/6:00; EI 800 = 10:00/8:00; EI 1600 = 13:00/10:00 (20°C/24°C).",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2019/08/ILFOTEC-DDX-AUG19.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                8,
+                6
+              ],
+              "1": [
+                10,
+                8
+              ],
+              "2": [
+                13,
+                10
+              ],
+              "-1": [
+                7,
+                5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank: 4 inversions in first 10 s, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
+        },
+        "ilford_ilfosol_3_1_9": {
+          "dilution": "1:9",
+          "time_minutes": 6,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 400 Tmax in 1+9 — EI 200 = 5:30/4:00, EI 400 = 6:00/5:00, EI 800 = 8:30/6:30 (20°C/24°C).",
+          "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-ILFOSOL3-2024-09",
+            "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 400 Tmax in 1+9 — EI 200 = 5:30/4:00, EI 400 = 6:00/5:00, EI 800 = 8:30/6:30 (20°C/24°C).",
+            "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                6,
+                5
+              ],
+              "1": [
+                8.5,
+                6.5
+              ],
+              "-1": [
+                5.5,
+                4
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
+        },
+        "ilford_ilfosol_3_1_14": {
+          "dilution": "1:14",
+          "time_minutes": 10,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 400 Tmax in 1+14 — EI 200 = 7:30/5:30, EI 400 = 10:00/7:30, EI 800 = 14:00/10:00 (20°C/24°C).",
+          "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-ILFOSOL3-2024-09",
+            "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 400 Tmax in 1+14 — EI 200 = 7:30/5:30, EI 400 = 10:00/7:30, EI 800 = 14:00/10:00 (20°C/24°C).",
+            "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                10,
+                7.5
+              ],
+              "1": [
+                14,
+                10
+              ],
+              "-1": [
+                7.5,
+                5.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
         }
       }
     },
@@ -4094,7 +4391,16 @@
           "push_3_stop_minutes": 11,
           "source": "Massive Dev Chart (digitaltruth.com)",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20Tri-X%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
+          }
         },
         "ilford_ddx_1_4": {
           "dilution": "1:4",
@@ -4106,9 +4412,47 @@
           "push_1_stop_minutes": 10,
           "push_2_stop_minutes": 14,
           "pull_1_stop_minutes": 6.5,
-          "source": "Massive Dev Chart (digitaltruth.com)",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20Tri-X%20400&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Ilford ILFOTEC DD-X Technical Information H19 (Aug 2019) p.4, Other Manufacturers Films table: Kodak 400 Tx (Tri-X 400) in 1+4 at 20°C and 24°C — EI 200 = 6:30/4:30; EI 400 = 8:00/6:00; EI 800 = 10:00/8:00; EI 1600 = 14:00/11:00 (20°C/24°C).",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2019/08/ILFOTEC-DDX-AUG19.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-DDX-H19-2019",
+            "source": "Ilford ILFOTEC DD-X Technical Information H19 (Aug 2019) p.4, Other Manufacturers Films table: Kodak 400 Tx (Tri-X 400) in 1+4 at 20°C and 24°C — EI 200 = 6:30/4:30; EI 400 = 8:00/6:00; EI 800 = 10:00/8:00; EI 1600 = 14:00/11:00 (20°C/24°C).",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2019/08/ILFOTEC-DDX-AUG19.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                8,
+                6
+              ],
+              "1": [
+                10,
+                8
+              ],
+              "2": [
+                14,
+                11
+              ],
+              "-1": [
+                6.5,
+                4.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank: 4 inversions in first 10 s, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
         },
         "adox_rodinal_1_25": {
           "dilution": "1:25",
@@ -4357,6 +4701,96 @@
                 "note": "Published Kodak rotary-tube processing table; follow processor agitation recommendations."
               }
             }
+          }
+        },
+        "ilford_ilfosol_3_1_9": {
+          "dilution": "1:9",
+          "time_minutes": 7.5,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 400 Tx in 1+9 — EI 200 = 5:30/4:30, EI 400 = 7:30/6:30, EI 800 = 10:30/8:30 (20°C/24°C).",
+          "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-ILFOSOL3-2024-09",
+            "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 400 Tx in 1+9 — EI 200 = 5:30/4:30, EI 400 = 7:30/6:30, EI 800 = 10:30/8:30 (20°C/24°C).",
+            "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                7.5,
+                6.5
+              ],
+              "1": [
+                10.5,
+                8.5
+              ],
+              "-1": [
+                5.5,
+                4.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
+        },
+        "ilford_ilfosol_3_1_14": {
+          "dilution": "1:14",
+          "time_minutes": 12,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 400 Tx in 1+14 — EI 200 = 8:30/6:30, EI 400 = 12:00/9:00, EI 800 = 18:30/13:30 (20°C/24°C).",
+          "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-ILFOSOL3-2024-09",
+            "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 400 Tx in 1+14 — EI 200 = 8:30/6:30, EI 400 = 12:00/9:00, EI 800 = 18:30/13:30 (20°C/24°C).",
+            "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                12,
+                9
+              ],
+              "1": [
+                18.5,
+                13.5
+              ],
+              "-1": [
+                8.5,
+                6.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
           }
         }
       }
@@ -4636,6 +5070,15 @@
               "24": "Some stop settings at 24°C fall below 5:00 — risk of uneven development; verify agitation and temperature control.",
               "26": "Some stop settings at 26°C fall below 5:00 — risk of uneven development; verify agitation and temperature control."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -4854,7 +5297,16 @@
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fuji%20Neopan%20Acros%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
           "verified_date": "2026-09-22",
           "time_minutes": 8,
-          "push_2_stop_minutes": 13
+          "push_2_stop_minutes": 13,
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
+          }
         },
         "ilford_perceptol_stock": {
           "dilution": "stock",
@@ -4901,6 +5353,15 @@
                 ]
               }
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_perceptol_1_1": {
@@ -5118,6 +5579,15 @@
                 ]
               }
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -5262,7 +5732,16 @@
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fuji%20Neopan%20Acros%20II%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
           "verified_date": "2026-09-22",
           "time_minutes": 8,
-          "push_2_stop_minutes": 13
+          "push_2_stop_minutes": 13,
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
+          }
         },
         "ilford_perceptol_stock": {
           "dilution": "stock",
@@ -5273,7 +5752,16 @@
           "source": "Fujifilm / Massive Dev Chart (Acros II)",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fuji%20Neopan%20Acros%20II%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
           "verified_date": "2026-09-22",
-          "time_minutes": 12.5
+          "time_minutes": 12.5,
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
+          }
         },
         "ilford_perceptol_1_1": {
           "dilution": "1:1",
@@ -5383,6 +5871,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_ddx_1_4": {
@@ -5950,6 +6447,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_microphen_1_1": {
@@ -6078,6 +6584,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_perceptol_1_1": {
@@ -6583,6 +7098,76 @@
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
           }
+        },
+        "ilford_microphen_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 14,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: DELTA 100 PROFESSIONAL EI 100/21 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 14:00.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-POWDER-I24-2024",
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: DELTA 100 PROFESSIONAL EI 100/21 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 14:00.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                14
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
+        },
+        "ilford_perceptol_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 22,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: DELTA 100 PROFESSIONAL EI 100/21 in ILFORD PERCEPTOL 1+3, spiral tank 20°C = 22:00.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-POWDER-I24-2024",
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: DELTA 100 PROFESSIONAL EI 100/21 in ILFORD PERCEPTOL 1+3, spiral tank 20°C = 22:00.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                22
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
         }
       }
     },
@@ -6703,6 +7288,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_ddx_1_4": {
@@ -7262,6 +7856,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_ilfosol_3_1_9": {
@@ -7930,6 +8533,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_ddx_1_4": {
@@ -8124,6 +8736,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_perceptol_stock": {
@@ -8199,6 +8820,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_ilfosol_3_1_9": {
@@ -8558,6 +9188,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -8794,6 +9433,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "kodak_d76_stock": {
@@ -9244,7 +9892,16 @@
           "pull_2_stop_minutes": 9,
           "source": "Ilford Film Processing Chart (Dec 2018) notes Perceptol only at EI 320 (13 min @ 20°C); EI 400 entry is unverified MDC",
           "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2018/11/Film-processing-chart-301118-Final-version.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
+          }
         },
         "ilford_perceptol_1_1": {
           "dilution": "1:1",
@@ -9642,6 +10299,41 @@
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
           }
+        },
+        "ilford_microphen_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 23,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: HP5 PLUS EI 400/27 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 23:00.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-POWDER-I24-2024",
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: HP5 PLUS EI 400/27 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 23:00.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                23
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
         }
       }
     },
@@ -9741,6 +10433,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_ddx_1_4": {
@@ -10244,6 +10945,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_microphen_1_1": {
@@ -10372,6 +11082,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_perceptol_1_1": {
@@ -10994,6 +11713,76 @@
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
           }
+        },
+        "ilford_microphen_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 14,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: FP4 PLUS EI 125/22 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 14:00.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-POWDER-I24-2024",
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: FP4 PLUS EI 125/22 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 14:00.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                14
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
+        },
+        "ilford_perceptol_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 21,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: FP4 PLUS EI 125/22 in ILFORD PERCEPTOL 1+3, spiral tank 20°C = 21:00.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-POWDER-I24-2024",
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: FP4 PLUS EI 125/22 in ILFORD PERCEPTOL 1+3, spiral tank 20°C = 21:00.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                21
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
         }
       }
     },
@@ -11084,6 +11873,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_perceptol_stock": {
@@ -11148,6 +11946,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
           }
         },
         "kodak_d76_stock": {
@@ -11585,6 +12392,15 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_microphen_1_1": {
@@ -12087,6 +12903,76 @@
               "25": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development.",
               "27": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          }
+        },
+        "ilford_microphen_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 11,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: PAN F PLUS EI 50/18 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 11:00.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-POWDER-I24-2024",
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: PAN F PLUS EI 50/18 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 11:00.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                11
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
+        },
+        "ilford_perceptol_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 17,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: PAN F PLUS EI 50/18 in ILFORD PERCEPTOL 1+3, spiral tank 20°C = 17:00.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-POWDER-I24-2024",
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: PAN F PLUS EI 50/18 in ILFORD PERCEPTOL 1+3, spiral tank 20°C = 17:00.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                17
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
           }
         }
       }
@@ -13115,7 +14001,7 @@
           "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C.",
           "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-24"
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -13126,10 +14012,10 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
           "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
-          "verified_date": "2026-09-22",
+          "verified_date": "2026-12-24",
           "push_3_stop_dev_time": 4.75
         },
         "unicolor_c41_kit": {
@@ -13141,10 +14027,10 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "Unicolor C-41 powder kit instructions",
           "source_url": "https://www.freestylephoto.com/static/pdf/product_pdfs/unicolor/unicolor-c-41-powder-1-liter-instructions.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-24"
         },
         "cinestill_c41_kit": {
           "developer_time_minutes": 3.5,
@@ -13156,10 +14042,10 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "CineStill CS41 powder kit instructions",
           "source_url": "https://cdn.shopify.com/s/files/1/0339/5113/files/CS41powder_Instructions_Complete.pdf",
-          "verified_date": "2026-09-22",
+          "verified_date": "2026-12-24",
           "push_3_stop_dev_time": 8.75
         },
         "bellini_c41_kit": {
@@ -13171,11 +14057,43 @@
           "agitation_frequency_minutes": 0.5,
           "source": "Bellini C41-RA technical data sheet",
           "source_url": "https://www.freestylephoto.com/static/pdf/product_pdf/bellini/C41_TECH_DATA_SHEET.pdf",
-          "verified_date": "2026-09-22",
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet"
+          "verified_date": "2026-12-24",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B."
         }
       },
-      "process_note": "Native process is ECN-2/ECN-2B motion-picture negative (lab/reference process); C-41 kits listed here are cross-processing, not native. Verify stock generation/backing (rem-jet vs AHU) before lab processing."
+      "process_note": "Native processes are Kodak ECN-2 (legacy rem-jet, H-24 Module 7) and ECN-2B (AHU backing, H-24 Module 7A); Kodak does not authorize C-41 for VISION3. The C-41 kit entries are cross-processing only. Declare the stock generation/backing before calculating: unstripped rem-jet is blocked from C-41 baths, and AHU still requires full bleach.",
+      "cross_process": {
+        "name": "C-41 cross-processing",
+        "native_processes": "Kodak ECN-2 (legacy rem-jet, H-24 Module 7) / ECN-2B (AHU, H-24 Module 7A)",
+        "requires_generation": true,
+        "requires_opt_in": true,
+        "generation_prompt": "Declare this VISION3 roll's generation/backing before calculating. C-41 kit times are cross-processing only.",
+        "opt_in_prompt": "Confirm C-41 cross-processing for this VISION3 roll. Kodak does not publish C-41 times for VISION3; these are C-41 kit times only.",
+        "opt_in_label": "I understand this is C-41 cross-processing, not Kodak ECN-2/ECN-2B",
+        "generations": [
+          {
+            "id": "ahu",
+            "label": "AHU — post-2025, dark brown glossy back",
+            "allowed": true,
+            "note": "AHU-generation VISION3 in C-41 is cross-processing, not native ECN-2B. Full bleach is mandatory: Kodak warns that skip-bleach processing produces significantly elevated densities."
+          },
+          {
+            "id": "remjet_removed",
+            "label": "Legacy rem-jet — already removed / pre-stripped",
+            "allowed": true,
+            "note": "C-41 cross-processing only. Rem-jet must be completely removed before the roll enters C-41 chemistry; any residual carbon contaminates baths and equipment."
+          },
+          {
+            "id": "remjet",
+            "label": "Legacy rem-jet — unstripped (deep black matte back)",
+            "allowed": false,
+            "reason": "Legacy rem-jet VISION3 cannot go into standard C-41 baths: the carbon backing contaminates chemistry and equipment. Its native process is ECN-2, which requires an alkaline pre-bath and mechanical rem-jet removal (not implemented in this app)."
+          }
+        ],
+        "source": "Kodak H-24 Module 7 (Process ECN-2, 2020) and Module 7A (Process ECN-2B, 2026); Kodak AHU talking points / PCN082225; DarkroomPro audit 2026-12-24",
+        "source_url": "https://www.kodak.com/content/pdfs/motion/Processing-KODAK-Motion-Picture-Films-Module-7A.pdf",
+        "verified_date": "2026-12-24"
+      }
     },
     "kodak_vision3_500t": {
       "name": "Kodak Vision3 500T",
@@ -13210,7 +14128,7 @@
           "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C.",
           "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-24"
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -13221,10 +14139,10 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
           "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
-          "verified_date": "2026-09-22",
+          "verified_date": "2026-12-24",
           "push_3_stop_dev_time": 4.75
         },
         "unicolor_c41_kit": {
@@ -13236,10 +14154,10 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "Unicolor C-41 powder kit instructions",
           "source_url": "https://www.freestylephoto.com/static/pdf/product_pdfs/unicolor/unicolor-c-41-powder-1-liter-instructions.pdf",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-12-24"
         },
         "cinestill_c41_kit": {
           "developer_time_minutes": 3.5,
@@ -13251,10 +14169,10 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "CineStill CS41 powder kit instructions",
           "source_url": "https://cdn.shopify.com/s/files/1/0339/5113/files/CS41powder_Instructions_Complete.pdf",
-          "verified_date": "2026-09-22",
+          "verified_date": "2026-12-24",
           "push_3_stop_dev_time": 8.75
         },
         "bellini_c41_kit": {
@@ -13266,11 +14184,43 @@
           "agitation_frequency_minutes": 0.5,
           "source": "Bellini C41-RA technical data sheet",
           "source_url": "https://www.freestylephoto.com/static/pdf/product_pdf/bellini/C41_TECH_DATA_SHEET.pdf",
-          "verified_date": "2026-09-22",
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet"
+          "verified_date": "2026-12-24",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B."
         }
       },
-      "process_note": "Native process is ECN-2/ECN-2B motion-picture negative (lab/reference process); C-41 kits listed here are cross-processing, not native. Verify stock generation/backing (rem-jet vs AHU) before lab processing."
+      "process_note": "Native processes are Kodak ECN-2 (legacy rem-jet, H-24 Module 7) and ECN-2B (AHU backing, H-24 Module 7A); Kodak does not authorize C-41 for VISION3. The C-41 kit entries are cross-processing only. Declare the stock generation/backing before calculating: unstripped rem-jet is blocked from C-41 baths, and AHU still requires full bleach.",
+      "cross_process": {
+        "name": "C-41 cross-processing",
+        "native_processes": "Kodak ECN-2 (legacy rem-jet, H-24 Module 7) / ECN-2B (AHU, H-24 Module 7A)",
+        "requires_generation": true,
+        "requires_opt_in": true,
+        "generation_prompt": "Declare this VISION3 roll's generation/backing before calculating. C-41 kit times are cross-processing only.",
+        "opt_in_prompt": "Confirm C-41 cross-processing for this VISION3 roll. Kodak does not publish C-41 times for VISION3; these are C-41 kit times only.",
+        "opt_in_label": "I understand this is C-41 cross-processing, not Kodak ECN-2/ECN-2B",
+        "generations": [
+          {
+            "id": "ahu",
+            "label": "AHU — post-2025, dark brown glossy back",
+            "allowed": true,
+            "note": "AHU-generation VISION3 in C-41 is cross-processing, not native ECN-2B. Full bleach is mandatory: Kodak warns that skip-bleach processing produces significantly elevated densities."
+          },
+          {
+            "id": "remjet_removed",
+            "label": "Legacy rem-jet — already removed / pre-stripped",
+            "allowed": true,
+            "note": "C-41 cross-processing only. Rem-jet must be completely removed before the roll enters C-41 chemistry; any residual carbon contaminates baths and equipment."
+          },
+          {
+            "id": "remjet",
+            "label": "Legacy rem-jet — unstripped (deep black matte back)",
+            "allowed": false,
+            "reason": "Legacy rem-jet VISION3 cannot go into standard C-41 baths: the carbon backing contaminates chemistry and equipment. Its native process is ECN-2, which requires an alkaline pre-bath and mechanical rem-jet removal (not implemented in this app)."
+          }
+        ],
+        "source": "Kodak H-24 Module 7 (Process ECN-2, 2020) and Module 7A (Process ECN-2B, 2026); Kodak AHU talking points / PCN082225; DarkroomPro audit 2026-12-24",
+        "source_url": "https://www.kodak.com/content/pdfs/motion/Processing-KODAK-Motion-Picture-Films-Module-7A.pdf",
+        "verified_date": "2026-12-24"
+      }
     },
     "kodak_ektachrome_e100": {
       "name": "Kodak Ektachrome E100",
@@ -13297,15 +14247,15 @@
       "developers": {
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
-          "first_dev_temp_c": 37.8,
-          "temperature_tolerance_c": 0.2,
+          "first_dev_temp_c": 38,
+          "temperature_tolerance_c": 0.3,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
-          "agitation_frequency_minutes": 0.3333,
-          "special_notes": "Conservative push processing recommended - Velvia can shift colors with excessive pushing",
-          "source": "Kodak E-4000 p.3 (E100, EI200, Push 1 = 8:00); first developer only",
-          "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22",
+          "agitation_frequency_minutes": 0.5,
+          "special_notes": "TI2443 normal First Developer: 6:00–7:00. E-4000 gives an EI 200 starting point for First Developer only.",
+          "source": "Kodak TI2443 pp.3, 9 (Normal); E-4000 Aug 2018 p.3 (E100 EI 200, 8:00 First Developer starting point)",
+          "source_url": "https://business.kodakmoments.com/sites/default/files/files/products/e4000_ektachrome_100.pdf",
+          "verified_date": "2026-12-23",
           "push_1_stop_first_dev_time": 8.0
         },
         "tetenal_e6_kit": {
@@ -13376,15 +14326,15 @@
       "developers": {
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
-          "first_dev_temp_c": 37.8,
-          "temperature_tolerance_c": 0.2,
+          "first_dev_temp_c": 38,
+          "temperature_tolerance_c": 0.3,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
-          "agitation_frequency_minutes": 0.3333,
+          "agitation_frequency_minutes": 0.5,
           "special_notes": "Kodak E-6 push/pull data is film-specific. No published Kodak push/pull schedule for this stock in the app database.",
-          "source": "Kodak Process E-6; Normal only. No Kodak push/pull schedule published for this stock (E-28 is E200).",
-          "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22"
+          "source": "Kodak TI2443 pp.3, 9: kit-level Normal First Developer 6:00–7:00 at 38 ±0.3°C",
+          "source_url": "https://www.bonavolta.ch/hobby/files/KodakE6En1.pdf",
+          "verified_date": "2026-12-23"
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -13454,15 +14404,15 @@
       "developers": {
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
-          "first_dev_temp_c": 37.8,
-          "temperature_tolerance_c": 0.2,
+          "first_dev_temp_c": 38,
+          "temperature_tolerance_c": 0.3,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
-          "agitation_frequency_minutes": 0.3333,
+          "agitation_frequency_minutes": 0.5,
           "special_notes": "Kodak E-6 push/pull data is film-specific. No published Kodak push/pull schedule for this stock in the app database.",
-          "source": "Kodak Process E-6; Normal only. No Kodak push/pull schedule published for this stock (E-28 is E200).",
-          "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22"
+          "source": "Kodak TI2443 pp.3, 9: kit-level Normal First Developer 6:00–7:00 at 38 ±0.3°C",
+          "source_url": "https://www.bonavolta.ch/hobby/files/KodakE6En1.pdf",
+          "verified_date": "2026-12-23"
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -13532,15 +14482,15 @@
       "developers": {
         "kodak_e6_kit": {
           "first_dev_time_minutes": 6,
-          "first_dev_temp_c": 37.8,
-          "temperature_tolerance_c": 0.2,
+          "first_dev_temp_c": 38,
+          "temperature_tolerance_c": 0.3,
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
-          "agitation_frequency_minutes": 0.3333,
+          "agitation_frequency_minutes": 0.5,
           "special_notes": "Kodak E-6 push/pull data is film-specific. No published Kodak push/pull schedule for this stock in the app database.",
-          "source": "Kodak Process E-6; Normal only. No Kodak push/pull schedule published for this stock (E-28 is E200).",
-          "source_url": "https://125px.com/docs/techpubs/kodak/z119-9.pdf",
-          "verified_date": "2026-09-22"
+          "source": "Kodak TI2443 pp.3, 9: kit-level Normal First Developer 6:00–7:00 at 38 ±0.3°C",
+          "source_url": "https://www.bonavolta.ch/hobby/files/KodakE6En1.pdf",
+          "verified_date": "2026-12-23"
         },
         "tetenal_e6_kit": {
           "first_dev_time_minutes": 6.25,
@@ -13814,6 +14764,15 @@
             "temperature_warnings": {
               "24": "Ilford April 2002 chart: development times below 5 minutes are not recommended due to risk of uneven development."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -14088,6 +15047,15 @@
                 ]
               }
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_3": {
@@ -14370,6 +15338,15 @@
                 ]
               }
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_perceptol_1_1": {
@@ -14429,6 +15406,41 @@
                 ]
               }
             }
+          }
+        },
+        "ilford_microphen_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 14.5,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: KENTMERE PAN 100 EI 100/21 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 14:30.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-POWDER-I24-2024",
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.6: KENTMERE PAN 100 EI 100/21 in ILFORD MICROPHEN 1+3, spiral tank 20°C = 14:30.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2024/09/ILFORD-POWDER-CHEM-190824.pdf",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                14.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
           }
         }
       }
@@ -14629,6 +15641,15 @@
                 ]
               }
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -14891,6 +15912,15 @@
                 ]
               }
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_3": {
@@ -15236,6 +16266,15 @@
             "temperature_warnings": {
               "30": "Foma 30°C high-temperature time is very short; ensure strict temp control and uniform agitation."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -15247,9 +16286,32 @@
           "agitation_frequency_minutes": 1,
           "push_1_stop_minutes": 14,
           "push_2_stop_minutes": 18,
-          "source": "Foma / Massive Dev Chart (FOMA 09/16 analogy note: Fomadon P≈D-76/ID-11, Excel≈XTOL, R09≈Rodinal (unverified for third-party formulas))",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fomapan%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford ID-11 (1+1) at 20°C = 8–10 min (value 9 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford ID-11 (1+1) at 20°C = 8–10 min (value 9 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                9
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
         },
         "kodak_xtol_stock": {
           "dilution": "stock",
@@ -15417,9 +16479,32 @@
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
           "push_2_stop_minutes": 11,
-          "source": "Foma / Massive Dev Chart (FOMA 09/16 analogy note: Fomadon P≈D-76/ID-11, Excel≈XTOL, R09≈Rodinal (unverified for third-party formulas))",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fomapan%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Kodak T-Max (1+4) at 20°C = 5–6 min (value 5.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Kodak T-Max (1+4) at 20°C = 5–6 min (value 5.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                5.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
         },
         "ilford_microphen_stock": {
           "dilution": "stock",
@@ -15460,6 +16545,15 @@
             "temperature_warnings": {
               "30": "Foma 30°C high-temperature time is very short; ensure strict temp control and uniform agitation."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "kodak_d76_1_3": {
@@ -15491,11 +16585,34 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
-          "source": "Foma / Massive Dev Chart (FOMA 09/16 analogy note: Fomadon P≈D-76/ID-11, Excel≈XTOL, R09≈Rodinal (unverified for third-party formulas))",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fomapan%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22",
-          "time_minutes": 15,
-          "push_1_stop_minutes": 22.5
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford ID-11 (1+3) at 20°C = 15–16 min (value 15.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "time_minutes": 15.5,
+          "push_1_stop_minutes": 22.5,
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford ID-11 (1+3) at 20°C = 15–16 min (value 15.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                15.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
         },
         "ilford_ilfosol_3_1_9": {
           "dilution": "1:9",
@@ -15557,6 +16674,15 @@
             "temperature_warnings": {
               "30": "Foma 30°C high-temperature time is very short; ensure strict temp control and uniform agitation."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_perceptol_1_1": {
@@ -15565,11 +16691,136 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
-          "source": "Foma / Massive Dev Chart (FOMA 09/16 analogy note: Fomadon P≈D-76/ID-11, Excel≈XTOL, R09≈Rodinal (unverified for third-party formulas))",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fomapan%20100&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22",
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford Perceptol (1+1) at 20°C = 10–11 min (value 10.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
           "time_minutes": 10.5,
-          "pull_1_stop_minutes": 7
+          "pull_1_stop_minutes": 7,
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford Perceptol (1+1) at 20°C = 10–11 min (value 10.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                10.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
+        },
+        "ilford_microphen_1_1": {
+          "dilution": "1:1",
+          "time_minutes": 8.5,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 30,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford Microphen (1+1) at 20°C = 8–9 min (value 8.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford Microphen (1+1) at 20°C = 8–9 min (value 8.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                8.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
+        },
+        "ilford_microphen_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 13.5,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 30,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford Microphen (1+3) at 20°C = 13–14 min (value 13.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford Microphen (1+3) at 20°C = 13–14 min (value 13.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                13.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
+        },
+        "ilford_perceptol_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 14.5,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 30,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford Perceptol (1+3) at 20°C = 14–15 min (value 14.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 100 Classic in Ilford Perceptol (1+3) at 20°C = 14–15 min (value 14.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                14.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
         }
       }
     },
@@ -15687,6 +16938,15 @@
             "temperature_warnings": {
               "30": "Foma 30°C high-temperature time is very short; ensure strict temp control and uniform agitation."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -15697,9 +16957,32 @@
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
           "push_1_stop_minutes": 17,
-          "source": "Foma / Massive Dev Chart (FOMA 09/16 analogy note: Fomadon P≈D-76/ID-11, Excel≈XTOL, R09≈Rodinal (unverified for third-party formulas))",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fomapan%20400%20Action&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Ilford ID-11 (1+1) at 20°C = 12–13 min (value 12.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Ilford ID-11 (1+1) at 20°C = 12–13 min (value 12.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                12.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
         },
         "kodak_xtol_stock": {
           "dilution": "stock",
@@ -15757,16 +17040,39 @@
         },
         "kodak_hc110_b": {
           "dilution": "1:31",
-          "time_minutes": 7,
+          "time_minutes": 6.5,
           "temperature_c": 20,
           "agitation_initial_seconds": 30,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
           "push_1_stop_minutes": 10,
           "push_2_stop_minutes": 13,
-          "source": "Foma / Massive Dev Chart (FOMA 09/16 analogy note: Fomadon P≈D-76/ID-11, Excel≈XTOL, R09≈Rodinal (unverified for third-party formulas))",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fomapan%20400%20Action&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Kodak HC-110 (1+31) at 20°C = 6.5 min.",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Kodak HC-110 (1+31) at 20°C = 6.5 min.",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                6.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
         },
         "adox_rodinal_1_25": {
           "dilution": "1:25",
@@ -15868,9 +17174,32 @@
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
           "push_2_stop_minutes": 18.5,
-          "source": "Foma / Massive Dev Chart (FOMA 09/16 analogy note: Fomadon P≈D-76/ID-11, Excel≈XTOL, R09≈Rodinal (unverified for third-party formulas))",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fomapan%20400%20Action&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Kodak T-Max (1+4) at 20°C = 7–8 min (value 7.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Kodak T-Max (1+4) at 20°C = 7–8 min (value 7.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                7.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
         },
         "ilford_microphen_stock": {
           "dilution": "stock",
@@ -15911,6 +17240,15 @@
             "temperature_warnings": {
               "30": "Foma 30°C high-temperature time is very short; ensure strict temp control and uniform agitation."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "kodak_d76_1_3": {
@@ -15941,10 +17279,33 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 1,
-          "source": "Foma / Massive Dev Chart (FOMA 09/16 analogy note: Fomadon P≈D-76/ID-11, Excel≈XTOL, R09≈Rodinal (unverified for third-party formulas))",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Fomapan%20400%20Action&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22",
-          "time_minutes": 22.5
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Ilford ID-11 (1+3) at 20°C = 22–23 min (value 22.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "time_minutes": 22.5,
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Ilford ID-11 (1+3) at 20°C = 22–23 min (value 22.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                22.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
         },
         "ilford_ilfosol_3_1_9": {
           "dilution": "1:9",
@@ -15995,6 +17356,83 @@
             "temperature_warnings": {
               "30": "Foma 30°C high-temperature time is very short; ensure strict temp control and uniform agitation."
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 4,
+            "max_rolls": 4,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 4 × 135-36 or 120 roll films; +10% per successive film (N to N+30%; 5th film NR).",
+            "note": "1 L stock in spiral or deep tank; maximum 4 roll films. 1+1 and 1+3 are one-shot."
+          }
+        },
+        "ilford_microphen_1_1": {
+          "dilution": "1:1",
+          "time_minutes": 12.5,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 30,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Ilford Microphen (1+1) at 20°C = 12–13 min (value 12.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Ilford Microphen (1+1) at 20°C = 12–13 min (value 12.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                12.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
+          }
+        },
+        "ilford_microphen_1_3": {
+          "dilution": "1:3",
+          "time_minutes": 24.5,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 30,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Ilford Microphen (1+3) at 20°C = 24–25 min (value 24.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+          "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "FOMA-CAT-20C",
+            "source": "Foma Catalogue of B&W photographic materials and developing information p.6 (PDF p.9): Fomapan 400 Action in Ilford Microphen (1+3) at 20°C = 24–25 min (value 24.5 is the midpoint; lower value = lower gradient, upper = higher gradient).",
+            "source_url": "https://www.foma.cz/en/catalogue_bw_photo_materials_and_developing_information",
+            "temperatures_c": [
+              20
+            ],
+            "times_minutes": {
+              "0": [
+                24.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 20,
+                "initial_seconds": 30,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "note": "Foma spiral tank: continuous first 30 s, then 10 s every 1 min"
+              }
+            ]
           }
         }
       }
@@ -16157,7 +17595,16 @@
           "pull_2_stop_minutes": 11.5,
           "source": "Massive Dev Chart (digitaltruth.com)",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20P3200&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
+          }
         },
         "kodak_xtol_stock": {
           "dilution": "stock",
@@ -16513,9 +17960,47 @@
           "push_3_stop_minutes": 25.5,
           "pull_1_stop_minutes": 9,
           "pull_2_stop_minutes": 7.5,
-          "source": "Massive Dev Chart (digitaltruth.com)",
-          "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20P3200&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "source": "Ilford ILFOTEC DD-X Technical Information H19 (Aug 2019) p.4, Other Manufacturers Films table: Kodak 3200 Tmax (T-Max P3200) in 1+4 at 20°C and 24°C — EI 800 = 7:30/6:00; EI 1600 = 9:00/7:30; EI 3200 = 11:00/9:00; EI 6400 = 15:00/12:00 (20°C/24°C); no EI 12800/25600 rows published by Ilford.",
+          "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2019/08/ILFOTEC-DDX-AUG19.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-DDX-H19-2019",
+            "source": "Ilford ILFOTEC DD-X Technical Information H19 (Aug 2019) p.4, Other Manufacturers Films table: Kodak 3200 Tmax (T-Max P3200) in 1+4 at 20°C and 24°C — EI 800 = 7:30/6:00; EI 1600 = 9:00/7:30; EI 3200 = 11:00/9:00; EI 6400 = 15:00/12:00 (20°C/24°C); no EI 12800/25600 rows published by Ilford.",
+            "source_url": "https://ilfordphoto.com/wp/wp-content/uploads/2019/08/ILFOTEC-DDX-AUG19.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                11,
+                9
+              ],
+              "1": [
+                15,
+                12
+              ],
+              "-2": [
+                7.5,
+                6
+              ],
+              "-1": [
+                9,
+                7.5
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank: 4 inversions in first 10 s, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
         },
         "ilford_microphen_stock": {
           "dilution": "stock",
@@ -16528,7 +18013,16 @@
           "pull_1_stop_minutes": 10.5,
           "source": "Massive Dev Chart (digitaltruth.com)",
           "source_url": "https://www.digitaltruth.com/devchart.php?Film=Kodak%20T-Max%20P3200&Developer=&mdc=Search&TempUnits=C&TimeUnits=D",
-          "verified_date": "2026-09-22"
+          "verified_date": "2026-09-22",
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
+          }
         },
         "adox_rodinal_1_50": {
           "dilution": "1:50",
@@ -16904,6 +18398,104 @@
             }
           },
           "special_notes": "F-4001 nominal ISO speed is EI 800-1000; DarkroomPro indexes stops around EI 3200 (0=3200, -2=800, +1=6400, +2=12500, +3=25000)."
+        },
+        "ilford_ilfosol_3_1_9": {
+          "dilution": "1:9",
+          "time_minutes": 10,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 3200 Tmax in 1+9 — EI 800 = 6:30/5:00, EI 1600 = 8:00/6:00, EI 3200 = 10:00/7:00, EI 6400 = 13:00/10:00 (20°C/24°C).",
+          "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-ILFOSOL3-2024-09",
+            "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 3200 Tmax in 1+9 — EI 800 = 6:30/5:00, EI 1600 = 8:00/6:00, EI 3200 = 10:00/7:00, EI 6400 = 13:00/10:00 (20°C/24°C).",
+            "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                10,
+                7
+              ],
+              "1": [
+                13,
+                10
+              ],
+              "-2": [
+                6.5,
+                5
+              ],
+              "-1": [
+                8,
+                6
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
+        },
+        "ilford_ilfosol_3_1_14": {
+          "dilution": "1:14",
+          "time_minutes": 15,
+          "temperature_c": 20,
+          "agitation_initial_seconds": 10,
+          "agitation_interval_seconds": 10,
+          "agitation_frequency_minutes": 1,
+          "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 3200 Tmax in 1+14 — EI 800 = 11:00/8:00, EI 1600 = 13:00/9:00, EI 3200 = 15:00/11:30, EI 6400 = 18:30/15:00 (20°C/24°C).",
+          "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+          "verified_date": "2026-12-24",
+          "exact_schedule": {
+            "source_id": "ILFORD-ILFOSOL3-2024-09",
+            "source": "Ilford ILFOSOL 3 Technical Information (Sept 2024) p.4, Other Manufacturers Films: Kodak 3200 Tmax in 1+14 — EI 800 = 11:00/8:00, EI 1600 = 13:00/9:00, EI 3200 = 15:00/11:30, EI 6400 = 18:30/15:00 (20°C/24°C).",
+            "source_url": "https://www.ilfordphoto.com/wp/wp-content/uploads/2024/09/Ilfosol3-Sept2024.pdf",
+            "temperatures_c": [
+              20,
+              24
+            ],
+            "times_minutes": {
+              "0": [
+                15,
+                11.5
+              ],
+              "1": [
+                18.5,
+                15
+              ],
+              "-2": [
+                11,
+                8
+              ],
+              "-1": [
+                13,
+                9
+              ]
+            },
+            "agitation": [
+              {
+                "min_temp_c": 20,
+                "max_temp_c": 24,
+                "initial_seconds": 10,
+                "interval_seconds": 10,
+                "frequency_minutes": 1,
+                "inversions_per_agitation": 4,
+                "note": "Ilford spiral tank standard: 4 inversions in 10 s at start, then 4 inversions in first 10 s of each minute"
+              }
+            ]
+          }
         }
       },
       "iso_note": "Native ISO ~800; P3200 is a push rating."
@@ -17056,6 +18648,15 @@
                 ]
               }
             }
+          },
+          "roll_compensation": {
+            "type": "percent_per_roll",
+            "value": 10,
+            "rated_rolls": 10,
+            "max_rolls": 10,
+            "not_recommended_with_push": true,
+            "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7: 1 L stock reuses for up to 10 × 135-36 or 120 roll films; +10% per successive film (N, N+10% … N+90%).",
+            "note": "1 L stock in spiral or deep tank. 1+1 and 1+3 are one-shot."
           }
         },
         "ilford_id11_1_1": {
@@ -17738,6 +19339,8 @@
         "Phoenix"
       ],
       "description": "Experimental color negative film by Harman Technology",
+      "push_restriction": "HARMAN Phoenix 200 Technical Information (Nov 2023), p.3: push processing is not recommended. Use normal C-41 processing.",
+      "push_restriction_url": "https://emulsive.org/wp-content/uploads/2023/12/Phoenix-Technical-Data-Sheet-141103.pdf",
       "grain": "medium",
       "contrast": "high",
       "best_uses": [
@@ -17846,7 +19449,7 @@
           "special_notes": "Kodak Flexicolor developer is one-shot: discard after one process cycle. Standard temperature 37.8 ±0.15°C.",
           "source": "Kodak Flexicolor C-41 (CIS-211/Z-131); Normal verified, no published push/pull for this stock",
           "source_url": "https://125px.com/docs/techpubs/kodak/cis211-2010_08.pdf",
-          "verified_date": "2026-10-03"
+          "verified_date": "2026-12-24"
         },
         "tetenal_c41_kit": {
           "developer_time_minutes": 3.25,
@@ -17857,10 +19460,10 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 15,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230 (current manual)",
           "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
-          "verified_date": "2026-10-03",
+          "verified_date": "2026-12-24",
           "push_3_stop_dev_time": 4.75
         },
         "unicolor_c41_kit": {
@@ -17872,10 +19475,10 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "Unicolor C-41 powder kit instructions",
           "source_url": "https://www.freestylephoto.com/static/pdf/product_pdfs/unicolor/unicolor-c-41-powder-1-liter-instructions.pdf",
-          "verified_date": "2026-10-03"
+          "verified_date": "2026-12-24"
         },
         "cinestill_c41_kit": {
           "developer_time_minutes": 3.5,
@@ -17887,10 +19490,10 @@
           "agitation_initial_seconds": 10,
           "agitation_interval_seconds": 10,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "CineStill CS41 powder kit instructions",
           "source_url": "https://cdn.shopify.com/s/files/1/0339/5113/files/CS41powder_Instructions_Complete.pdf",
-          "verified_date": "2026-10-03",
+          "verified_date": "2026-12-24",
           "push_3_stop_dev_time": 8.75
         },
         "bellini_c41_kit": {
@@ -17900,17 +19503,48 @@
           "agitation_initial_seconds": 15,
           "agitation_interval_seconds": 5,
           "agitation_frequency_minutes": 0.5,
-          "special_notes": "Cinema film stock - AHU (remjet-free) and remjet-removed rolls process like normal C-41 film; raw remjet-backed stock needs an alkaline pre-bath or post-wash to remove remjet",
+          "special_notes": "C-41 cross-processing only. Kodak does not publish C-41 times for VISION3. Legacy rem-jet must be fully removed before C-41; AHU stock requires full bleach. Native processes are ECN-2/ECN-2B.",
           "source": "Bellini C41-RA technical data sheet",
           "source_url": "https://www.freestylephoto.com/static/pdf/product_pdf/bellini/C41_TECH_DATA_SHEET.pdf",
-          "verified_date": "2026-10-03"
+          "verified_date": "2026-12-24"
         }
       },
-      "process_note": "Native process is ECN-2/ECN-2B motion-picture negative (lab/reference process); C-41 kits listed here are cross-processing, not native. Verify stock generation/backing (rem-jet vs AHU) before lab processing."
+      "process_note": "Native processes are Kodak ECN-2 (legacy rem-jet, H-24 Module 7) and ECN-2B (AHU backing, H-24 Module 7A); Kodak does not authorize C-41 for VISION3. The C-41 kit entries are cross-processing only. Declare the stock generation/backing before calculating: unstripped rem-jet is blocked from C-41 baths, and AHU still requires full bleach.",
+      "cross_process": {
+        "name": "C-41 cross-processing",
+        "native_processes": "Kodak ECN-2 (legacy rem-jet, H-24 Module 7) / ECN-2B (AHU, H-24 Module 7A)",
+        "requires_generation": true,
+        "requires_opt_in": true,
+        "generation_prompt": "Declare this VISION3 roll's generation/backing before calculating. C-41 kit times are cross-processing only.",
+        "opt_in_prompt": "Confirm C-41 cross-processing for this VISION3 roll. Kodak does not publish C-41 times for VISION3; these are C-41 kit times only.",
+        "opt_in_label": "I understand this is C-41 cross-processing, not Kodak ECN-2/ECN-2B",
+        "generations": [
+          {
+            "id": "ahu",
+            "label": "AHU — post-2025, dark brown glossy back",
+            "allowed": true,
+            "note": "AHU-generation VISION3 in C-41 is cross-processing, not native ECN-2B. Full bleach is mandatory: Kodak warns that skip-bleach processing produces significantly elevated densities."
+          },
+          {
+            "id": "remjet_removed",
+            "label": "Legacy rem-jet — already removed / pre-stripped",
+            "allowed": true,
+            "note": "C-41 cross-processing only. Rem-jet must be completely removed before the roll enters C-41 chemistry; any residual carbon contaminates baths and equipment."
+          },
+          {
+            "id": "remjet",
+            "label": "Legacy rem-jet — unstripped (deep black matte back)",
+            "allowed": false,
+            "reason": "Legacy rem-jet VISION3 cannot go into standard C-41 baths: the carbon backing contaminates chemistry and equipment. Its native process is ECN-2, which requires an alkaline pre-bath and mechanical rem-jet removal (not implemented in this app)."
+          }
+        ],
+        "source": "Kodak H-24 Module 7 (Process ECN-2, 2020) and Module 7A (Process ECN-2B, 2026); Kodak AHU talking points / PCN082225; DarkroomPro audit 2026-12-24",
+        "source_url": "https://www.kodak.com/content/pdfs/motion/Processing-KODAK-Motion-Picture-Films-Module-7A.pdf",
+        "verified_date": "2026-12-24"
+      }
     }
   },
-  "developers": {
-    "kodak_d76": {
+  "developers": {    "kodak_d76": {
       "name": "Kodak D-76",
       "manufacturer": "Kodak",
       "type": "powder",
@@ -17929,7 +19563,7 @@
       "mixing_ratio": "1 packet per 3.8 liters water",
       "stock_life_months": 6,
       "working_life_hours": 24,
-      "capacity_rolls_per_liter": 20,
+      "capacity_rolls_per_liter": 4,
       "safety_notes": "Wear gloves, ensure ventilation",
       "best_for": [
         "general_purpose",
@@ -17972,7 +19606,7 @@
       "temperature_compensation_source": "Kodak Alaris F-4017 temperature tables (small tank), exponential fit",
       "minimum_concentrate": {
         "by_suffix": {
-          "stock": "One-shot or up to 4 rolls/L unreplenished (+15% after every 4 rolls; Kodak J-78 p.5).",
+          "stock": "Stock, unreplenished: up to 16 rolls per US gallon (3.8 L); +15% after every 4 rolls processed (Kodak J-78 p.5). 1:1 and 1:3 are one-shot.",
           "1_1": "One-shot only: 237 mL/roll (135-36). Developing 2 rolls in 473 mL requires +10% time (Kodak J-78 p.2).",
           "1_3": "One-shot only: ensure ≥ 237 mL stock equivalent (≥ 946 mL diluted) or reduce capacity per roll."
         },
@@ -17981,11 +19615,30 @@
       "shelf_life": {
         "full_weeks": 26,
         "half_weeks": 8,
-        "note": "Mixed stock (tightly closed bottle); 1:1 is one-shot (24 h tray).",
+        "note": "Mixed stock: 6 months full tightly closed / 2 months half-full; working solution in tank 1 month with floating lid; 1:1 and 1:3 are one-shot (24 h tray).",
         "source": "Kodak J-78 (Dec 2017) p.5"
-      }
-    },
-    "kodak_hc110": {
+      },
+      "volume_rules": {
+        "3785": {
+          "block": 4,
+          "rated_rolls": 16,
+          "max_rolls": 16
+        }
+      },
+      "default_volume_ml": 3785,
+      "roll_compensation": {
+        "type": "percent_per_block",
+        "block": 4,
+        "value": 15,
+        "compounding": false,
+        "dilution": "stock",
+        "rated_rolls": 16,
+        "max_rolls": 16,
+        "source": "Kodak J-78 (Dec 2017) p.5: stock solution, 1 US gallon (3.8 L) tank — useful capacity 16 rolls (135-36 or 120) without replenishment; increase development time by 15% after every 4 rolls processed. 1:1 and 1:3 are one-shot.",
+        "note": "Per US gallon (3.785 L) of stock. Add 15% after every 4 rolls already processed; discard after 16 rolls. 1:1 and 1:3 are one-shot."
+      },
+      "capacity_note": "Stock, unreplenished: up to 16 × 135-36 or 120 rolls per US gallon (3.785 L) with time compensation (+15% per 4 prior rolls). 1:1 and 1:3 are one-shot."
+    },    "kodak_hc110": {
       "name": "Kodak HC-110",
       "manufacturer": "Kodak",
       "type": "liquid_concentrate",
@@ -18004,7 +19657,6 @@
       "mixing_ratio": "Various dilutions from concentrate",
       "stock_life_months": 60,
       "working_life_hours": 8,
-      "capacity_rolls_per_liter": 16,
       "safety_notes": "Less toxic than powder developers",
       "best_for": [
         "push_processing",
@@ -18046,25 +19698,22 @@
       },
       "temperature_compensation_source": "Kodak Alaris F-4017 temperature tables (small tank), exponential fit",
       "minimum_concentrate": {
-        "concentrate_ml_per_roll": 6,
-        "by_suffix": {
-          "dilution_a": "Min 6 mL syrup/roll → ≥ 96 mL working solution per roll (Kodak J-24).",
-          "a": "Min 6 mL syrup/roll → ≥ 96 mL working solution per roll (Kodak J-24).",
-          "dilution_b": "Min 6 mL syrup/roll → ≥ 192 mL working solution per roll (Kodak J-24).",
-          "b": "Min 6 mL syrup/roll → ≥ 192 mL working solution per roll (Kodak J-24).",
-          "dilution_e": "Min 6 mL syrup/roll → ≥ 288 mL working solution per roll (Kodak J-24).",
-          "e": "Min 6 mL syrup/roll → ≥ 288 mL working solution per roll (Kodak J-24)."
+        "tank_capacity_per_litre": {
+          "kodak_hc110_a": 10,
+          "kodak_hc110_b": 5,
+          "kodak_hc110_e": 3
         },
-        "source": "Kodak J-24 (Dec 2017)"
+        "source": "Kodak J-24 (Dec 2017) p.7, tank without replenishment, metric column (8×10 equivalent)",
+        "source_url": "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/j24.pdf"
       },
       "shelf_life": {
-        "full_weeks": 104,
-        "half_weeks": 52,
-        "note": "Undiluted syrup lasts years; mixed stock ~6 mo full / 2 mo half-full; Dil B 3 mo full / 1 mo half-full.",
-        "source": "Kodak J-24 (Dec 2017)"
-      }
-    },
-    "kodak_xtol": {
+        "full_weeks": 26,
+        "half_weeks": 8,
+        "note": "Stock solution: 6 months full tightly closed / 2 months half-full. Working solutions: A and C 6/2 months; B and D 3/1 months; E 2/1 months; F not recommended. Kodak J-24 (Dec 2017; pre-2019 formulation — verify current packaging).",
+        "source": "Kodak J-24 (Dec 2017) p.8"
+      },
+      "capacity_note": "Unreplenished tank capacity (J-24 p.7): A 10, B 5, E 3 roll equivalents per litre (estimate); tray is half tank capacity. Shelf life varies by dilution."
+    },    "kodak_xtol": {
       "name": "Kodak XTOL",
       "manufacturer": "Kodak",
       "type": "powder",
@@ -18082,7 +19731,7 @@
       "mixing_ratio": "1 packet per 5 liters water",
       "stock_life_months": 6,
       "working_life_hours": 24,
-      "capacity_rolls_per_liter": 20,
+      "capacity_rolls_per_liter": 15,
       "safety_notes": "More environmentally friendly than traditional developers",
       "best_for": [
         "fine_grain",
@@ -18125,16 +19774,27 @@
           "stock": "Min 100 mL XTOL stock per 135-36/120 roll (Kodak J-109 p.2).",
           "1_1": "Min 100 mL XTOL stock/roll → ≥ 200 mL diluted per roll (250 mL recommended for margin; Kodak J-109 p.2)."
         },
-        "source": "Kodak J-109 (Mar 2008) p.2"
+        "source": "Kodak J-109 (Feb 2018) p.2"
       },
       "shelf_life": {
         "full_weeks": 26,
         "half_weeks": 8,
-        "note": "Mixed stock in full airtight bottle; clip-test if old or exposed to air (risk of sudden failure).",
-        "source": "Kodak J-109 (Mar 2008) pp.1–2"
-      }
-    },
-    "kodak_tmax_developer": {
+        "note": "Mixed stock: 6 months in a full tightly closed container; at least 2 months in a partially filled tightly closed container. 1:1 is one-shot. Clip-test old or aerated stock (sudden failure risk).",
+        "source": "Kodak J-109 (Feb 2018) pp.1–2"
+      },
+      "roll_compensation": {
+        "type": "percent_per_block",
+        "block": 5,
+        "value": 15,
+        "compounding": true,
+        "dilution": "stock",
+        "rated_rolls": 15,
+        "max_rolls": 15,
+        "source": "Kodak J-109 (Feb 2018) p.2: full-strength XTOL, 15 rolls (135-36 or 120) per litre with time compensation — rolls 1–5 normal, 6–10 +15%, 11–15 increase adjusted time by 15% (compounding). Discard after 15 rolls. 1:1 is one-shot.",
+        "note": "Full-strength stock, 1 L. Rolls 1–5 normal, 6–10 +15%, 11–15 +15% of the adjusted time (×1.3225). Discard after 15 rolls per litre. 1:1 is one-shot."
+      },
+      "capacity_note": "Full-strength stock: 15 × 135-36 or 120 rolls per 1 L with time compensation (+15% after roll 5, compounded +15% after roll 10). 1:1 is one-shot (min 100 mL stock per roll)."
+    },    "kodak_tmax_developer": {
       "name": "Kodak T-Max Developer",
       "manufacturer": "Kodak",
       "type": "liquid_concentrate",
@@ -18148,12 +19808,12 @@
         "T-Max Dev",
         "TMD"
       ],
-      "description": "Specialized developer optimized for T-Max films",
+      "description": "Specialized developer optimized for T-Max roll films (do not use for sheet film; use T-Max RS for sheets)",
       "characteristics": "Maximum sharpness and grain structure for T-Max films",
       "mixing_ratio": "1:4 dilution standard",
       "stock_life_months": 24,
       "working_life_hours": 8,
-      "capacity_rolls_per_liter": 16,
+      "capacity_rolls_per_liter": 12,
       "safety_notes": "Standard darkroom safety precautions",
       "best_for": [
         "tmax_films",
@@ -18187,11 +19847,31 @@
       },
       "temperature_compensation_source": "Kodak Alaris F-4017 temperature tables (small tank), exponential fit",
       "shelf_life": {
-        "full_weeks": 104,
-        "half_weeks": 26,
-        "note": "Opened concentrate ~24 mo full; diluted working solution is one-shot.",
-        "source": "Kodak J-86"
-      }
+        "full_weeks": 26,
+        "half_weeks": 8,
+        "note": "Working-strength solution: 6 months full tightly closed / 2 months half-filled / 1 month covered tank. Concentrate: up to 2 years. Push processing: discard after one batch.",
+        "source": "Kodak J-86 (Dec 2017) pp.1, 8"
+      },
+      "volume_rules": {
+        "3785": {
+          "block": 16,
+          "rated_rolls": 48,
+          "max_rolls": 48
+        }
+      },
+      "default_volume_ml": 3785,
+      "roll_compensation": {
+        "type": "linear_seconds_per_block",
+        "block": 16,
+        "seconds_per_block": 60,
+        "dilution": "1:4",
+        "rated_rolls": 48,
+        "max_rolls": 48,
+        "not_recommended_with_push": true,
+        "source": "Kodak J-86 (Dec 2017) p.9: T-Max Developer 1+4, roll film only — 48 rolls (135-36 or 120) per US gallon with time compensation: rolls 1–16 normal, 17–32 add 1 minute, 33–48 add 2 minutes. Push processing: one-shot only. Do not use for sheet film.",
+        "note": "Per US gallon (3.785 L) of 1+4 working solution: +1:00 after 16 prior rolls, +2:00 after 32; discard after 48. Push processing is one-shot only. Roll film only."
+      },
+      "capacity_note": "48 × 135-36 or 120 rolls per US gallon (3.785 L) of 1+4 with time compensation (+1 min after roll 16, +2 min after roll 32). Push processing is one-shot only. Roll film only — do not use for sheet film."
     },
     "ilford_id11": {
       "name": "Ilford ID-11",
@@ -18255,10 +19935,11 @@
       "temperature_compensation_source": "Ilford technical information temperature conversion chart",
       "shelf_life": {
         "full_weeks": 26,
-        "half_weeks": 8,
-        "note": "Mixed stock in full airtight bottle; 1+1 and 1+3 are one-shot.",
-        "source": "Ilford ID-11 technical sheet"
-      }
+        "half_weeks": 4,
+        "note": "Mixed stock: 6 months full / 1 month half-full (4 months in a deep tank with floating lid, 1 month without). 1+1 and 1+3 are one-shot; do not keep diluted working solution beyond 24 hours.",
+        "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7"
+      },
+      "capacity_note": "10 × 135-36 or 120 films per 1 L stock when reused; 1+1 and 1+3 are one-shot"
     },
     "ilford_ddx": {
       "name": "Ilford DD-X",
@@ -18278,7 +19959,7 @@
       "characteristics": "Ultra-fine grain, excellent sharpness, wide exposure latitude",
       "mixing_ratio": "1:4 standard dilution",
       "stock_life_months": 24,
-      "working_life_hours": 8,
+      "working_life_hours": 24,
       "capacity_rolls_per_liter": 16,
       "safety_notes": "Less dusty than powder developers",
       "best_for": [
@@ -18288,10 +19969,6 @@
       ],
       "avoid_with": [],
       "dilutions": {
-        "stock": {
-          "ratio": "1:0",
-          "description": "Undiluted concentrate (rarely used)"
-        },
         "1_4": {
           "ratio": "1:4",
           "description": "Standard working dilution"
@@ -18318,10 +19995,20 @@
       "temperature_compensation_source": "Ilford technical information temperature conversion chart",
       "shelf_life": {
         "full_weeks": 104,
-        "half_weeks": 26,
-        "note": "Opened concentrate up to 24 mo full; diluted 1+4 is one-shot (use within session).",
-        "source": "Ilford Ilfotec DD-X sheet"
-      }
+        "half_weeks": 17,
+        "note": "Opened concentrate: 24 months full / 4 months half-full (tightly capped, 4–20°C). Working solution 1+4: use within 24 hours; one-shot recommended.",
+        "source": "Ilford ILFOTEC DD-X technical information H19 (Aug 2019) pp.7–8"
+      },
+      "roll_compensation": {
+        "type": "percent_per_roll",
+        "value": 10,
+        "rated_rolls": 10,
+        "max_rolls": 10,
+        "not_recommended_with_push": true,
+        "source": "Ilford ILFOTEC DD-X technical information H19 (Aug 2019) pp.5, 8: 1 L of 1+4 working solution reuses for up to 10 × 135-36 or 120 roll films, +10% per successive film; push processing with reused developer is not recommended.",
+        "note": "1 L of 1+4 working solution. One-shot processing is recommended for best image quality."
+      },
+      "capacity_note": "16 × 135-36 per 1 L concentrate one-shot at 1+4; up to 50 roll films per 1 L concentrate when reused (10 roll films per litre of 1+4 working solution)"
     },
     "ilford_ilfosol_3": {
       "name": "Ilford Ilfosol 3",
@@ -18340,9 +20027,9 @@
       "description": "One-shot liquid black and white developer",
       "characteristics": "Good grain, excellent sharpness, economical one-shot use",
       "mixing_ratio": "1:9 or 1:14 dilutions",
-      "stock_life_months": 4,
-      "working_life_hours": 2,
-      "capacity_rolls_per_liter": 8,
+      "stock_life_months": 24,
+      "working_life_hours": 24,
+      "capacity_rolls_per_liter": 32,
       "safety_notes": "One-shot use only",
       "best_for": [
         "one_shot_use",
@@ -18380,11 +20067,12 @@
       },
       "temperature_compensation_source": "Ilford technical information temperature conversion chart",
       "shelf_life": {
-        "full_weeks": 17,
-        "half_weeks": 10,
-        "note": "Opened concentrate oxidizes quickly (~4 mo full) and can fail suddenly; clip-test if >3 mo.",
-        "source": "Ilford Ilfosol 3 sheet (home-lab caution)"
-      }
+        "full_weeks": 104,
+        "half_weeks": 17,
+        "note": "Concentrate: 24 months full / 4 months half-full (tightly capped, 4–20°C). Working solution: one-shot; do not keep beyond 24 hours.",
+        "source": "Ilford ILFOSOL 3 technical information (Sept 2024) p.6"
+      },
+      "capacity_note": "16 × 135-36 per 500 mL at 1+9 (32 per litre); 24 per 500 mL at 1+14 (48 per litre); one-shot"
     },
     "ilford_microphen": {
       "name": "Ilford Microphen",
@@ -18420,6 +20108,10 @@
         "1_1": {
           "ratio": "1:1",
           "description": "Diluted for normal speed with enhanced grain"
+        },
+        "1_3": {
+          "ratio": "1:3",
+          "description": "Diluted one-shot working solution"
         }
       },
       "temperature_compensation": {
@@ -18443,10 +20135,11 @@
       "temperature_compensation_source": "Ilford technical information temperature conversion chart",
       "shelf_life": {
         "full_weeks": 26,
-        "half_weeks": 8,
-        "note": "Mixed stock in full airtight bottle; 1+1 is one-shot.",
-        "source": "Ilford Microphen sheet"
-      }
+        "half_weeks": 4,
+        "note": "Mixed stock: 6 months full / 1 month half-full (4 months in a deep tank with floating lid, 1 month without). 1+1 and 1+3 are one-shot; do not keep diluted working solution beyond 24 hours.",
+        "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7"
+      },
+      "capacity_note": "10 × 135-36 or 120 films per 1 L stock when reused; 1+1 and 1+3 are one-shot"
     },
     "ilford_perceptol": {
       "name": "Ilford Perceptol",
@@ -18511,10 +20204,11 @@
       "temperature_compensation_source": "Ilford technical information temperature conversion chart",
       "shelf_life": {
         "full_weeks": 26,
-        "half_weeks": 8,
-        "note": "Mixed stock in full airtight bottle; 1+1 is one-shot.",
-        "source": "Ilford Perceptol sheet"
-      }
+        "half_weeks": 4,
+        "note": "Mixed stock: 6 months full / 1 month half-full (4 months in a deep tank with floating lid, 1 month without). 1+1 and 1+3 are one-shot; do not keep diluted working solution beyond 24 hours.",
+        "source": "Ilford Powder Film Developers technical information I24 (Aug 2024) p.7"
+      },
+      "capacity_note": "4 × 135-36 or 120 films per 1 L stock when reused; 1+1 and 1+3 are one-shot"
     },
     "adox_rodinal": {
       "name": "Adox Rodinal",
@@ -18590,8 +20284,7 @@
         "note": "Concentrate famously keeps for years even half-full; working dilution is one-shot (use immediately).",
         "source": "ADOX / Agfa Rodinal datasheet"
       }
-    },
-    "kodak_flexicolor_c41": {
+    },    "kodak_flexicolor_c41": {
       "name": "Kodak Flexicolor C-41",
       "manufacturer": "Kodak",
       "type": "powder_kit",
@@ -18627,56 +20320,148 @@
         "source": "Kodak CIS-211 / Z-131 and kit instructions",
         "verified_date": "2026-10-27"
       },
-      "process_steps": [
-        {
-          "name": "Developer (one-shot)",
-          "kind": "developer",
-          "time_minutes": 3.25,
-          "temperature_c": 37.8,
-          "tolerance_c": 0.15,
-          "drain_seconds": 10,
-          "agitation": {
-            "initialSeconds": 30,
-            "intervalSeconds": 2,
-            "frequencyMinutes": 0.25
+      "process_steps": {
+        "manual": [
+          {
+            "name": "Developer",
+            "kind": "developer",
+            "time_minutes": 3.25,
+            "temperature_c": 37.8,
+            "tolerance_c": 0.15,
+            "drain_seconds": 10,
+            "agitation": {
+              "initialSeconds": 30,
+              "intervalSeconds": 2,
+              "frequencyMinutes": 0.25
+            },
+            "note": "CIS-211: initial 30 s, then 2 s every 15 s; last 10 s drain is included in the 3:15."
           },
-          "note": "One-shot; discard after cycle"
-        },
-        {
-          "name": "Bleach III",
-          "kind": "bleach",
-          "time_minutes": 6.5,
-          "temperature_c": 38.0,
-          "note": "Standard Z-131 Bleach III time"
-        },
-        {
-          "name": "Wash",
-          "kind": "wash",
-          "time_minutes": 3.25,
-          "temperature_c": 38.0
-        },
-        {
-          "name": "Fixer",
-          "kind": "fixer",
-          "time_minutes": 6.5,
-          "temperature_c": 38.0
-        },
-        {
-          "name": "Wash",
-          "kind": "wash",
-          "time_minutes": 3.25,
-          "temperature_c": 38.0
-        },
-        {
-          "name": "Final Rinse",
-          "kind": "stabilizer",
-          "time_minutes": 1.0,
-          "temperature_range_c": [
-            24.0,
-            41.0
-          ]
-        }
-      ],
+          {
+            "name": "Bleach",
+            "kind": "bleach",
+            "time_minutes": 6.5,
+            "temperature_range_c": [
+              24,
+              41
+            ],
+            "drain_seconds": 10,
+            "agitation": {
+              "initialSeconds": 30,
+              "intervalSeconds": 5,
+              "frequencyMinutes": 0.5
+            },
+            "note": "CIS-211: initial 30 s, then 5 s every 30 s; last 10 s drain included. Lights OK after bleach if tank is not lighttight."
+          },
+          {
+            "name": "Wash",
+            "kind": "wash",
+            "time_minutes": 1.5,
+            "temperature_range_c": [
+              24,
+              41
+            ],
+            "drain_seconds": 10,
+            "note": "CIS-211: running water filling the tank every 4 s, or fill + 5 s agitation + dump repeatedly; last 10 s drain included."
+          },
+          {
+            "name": "Fixer",
+            "kind": "fixer",
+            "time_minutes": 6.5,
+            "temperature_range_c": [
+              24,
+              41
+            ],
+            "drain_seconds": 10,
+            "agitation": {
+              "initialSeconds": 30,
+              "intervalSeconds": 5,
+              "frequencyMinutes": 0.5
+            },
+            "note": "CIS-211: initial 30 s, then 5 s every 30 s; last 10 s drain included."
+          },
+          {
+            "name": "Wash",
+            "kind": "wash",
+            "time_minutes": 3.25,
+            "temperature_range_c": [
+              24,
+              41
+            ],
+            "drain_seconds": 10,
+            "note": "CIS-211: repeat the first wash procedure; last 10 s drain included."
+          },
+          {
+            "name": "Final Rinse",
+            "kind": "stabilizer",
+            "time_minutes": 1.5,
+            "temperature_range_c": [
+              24,
+              43
+            ],
+            "drain_seconds": 10,
+            "agitation": {
+              "initialSeconds": 30,
+              "initialOnly": true
+            },
+            "note": "CIS-211: initial agitation 30 s, no further agitation; 1:30. (Rotary-tube uses Stabilizer III for the same 1:30.)"
+          }
+        ],
+        "rotary": [
+          {
+            "name": "Developer",
+            "kind": "developer",
+            "time_minutes": 3.25,
+            "temperature_c": 37.8,
+            "tolerance_c": 0.15,
+            "drain_seconds": 10,
+            "note": "Z-131 Table 3-4 rotary-tube: 3:15 at 37.8 ±0.15°C, times include 10 s drain at the end of each step. Optional dry warm-up 2:00–6:00 at 38–45°C; do not immerse the film in a warm water pre-soak."
+          },
+          {
+            "name": "Bleach III",
+            "kind": "bleach",
+            "time_minutes": 6.5,
+            "temperature_range_c": [
+              24,
+              38
+            ],
+            "drain_seconds": 10,
+            "note": "Z-131 Table 3-4: Bleach III 6:30 at 24–38°C; there is no wash between Bleach III and Fixer in the rotary-tube cycle."
+          },
+          {
+            "name": "Fixer",
+            "kind": "fixer",
+            "time_minutes": 6.5,
+            "temperature_range_c": [
+              24,
+              38
+            ],
+            "drain_seconds": 10,
+            "note": "Z-131 Table 3-4: Fixer 6:30 at 24–38°C."
+          },
+          {
+            "name": "Wash",
+            "kind": "wash",
+            "time_minutes": 3,
+            "temperature_range_c": [
+              24,
+              38
+            ],
+            "drain_seconds": 10,
+            "note": "Z-131 Table 3-4: Wash 3:00 at 24–38°C."
+          },
+          {
+            "name": "Stabilizer",
+            "kind": "stabilizer",
+            "time_minutes": 1.5,
+            "temperature_range_c": [
+              24,
+              38
+            ],
+            "drain_seconds": 10,
+            "note": "Z-131 Table 3-4: Stabilizer III 1:30 at 24–38°C. If stabilizer foams in the tube, use a separate tank."
+          }
+        ]
+      },
       "shelf_life": {
         "full_weeks": 6,
         "half_weeks": 2,
@@ -18728,10 +20513,11 @@
         },
         "source": "Tetenal Colortec C-41 #102221/#102230 PDF p.5: 38°C Colour Developer 3:15/3:30/3:45/4:00 and Bleach Fix 4/6/10/15 min for rolling 4-film bands (1 L; 500 mL uses 2-film bands); 30°C developer 8/9/10/11 min.",
         "verified_date": "2026-12-23",
-        "note": "Add the block increment for each 4 rolls already developed in a 1 L batch (500 mL: 2-film bands, not separately modelled). 45°C is one-shot only; high-speed ISO400+ recommended max three runs/L.",
+        "note": "Reuse groups: 4 rolls in 1 L or 2 rolls in 500 mL. 45°C is one-shot only. For mostly ISO 400+ film, limit processing to three runs/L.",
+        "push_reuse_unverified": true,
         "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
         "high_iso_threshold": 400,
-        "high_iso_max_rolls": 12
+        "high_iso_runs_per_litre": 3
       },
       "kit_mixing": {
         "volume_ml": 1000,
@@ -18749,34 +20535,19 @@
       ],
       "exact_schedule": {
         "source_id": "G01/G02",
-        "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230, English PDF p.5-6 (exact 38/30/45 schedules; push at 38 only)",
+        "source": "Tetenal Colortec C-41 Negative Kit #102221/#102230, English PDF pp.3, 5–6 (rotary processing; push at 38°C only)",
         "source_url": "https://www.ag-photolab.co.uk/wp-content/uploads/2021/12/Tetenal-Colortec-C41-kit-Instructions.pdf",
-        "temperatures_c": [
-          30,
-          38,
-          45
-        ],
-        "times_minutes": {
-          "0": [
-            8.0,
-            3.25,
-            2.0
-          ],
-          "1": [
-            null,
-            3.75,
-            null
-          ],
-          "2": [
-            null,
-            4.25,
-            null
-          ],
-          "3": [
-            null,
-            4.75,
-            null
-          ]
+        "methods": {
+          "rotary": {
+            "default_temperature_c": 38,
+            "temperatures_c": [30, 38, 45],
+            "times_minutes": {
+              "0": [8, 3.25, 2],
+              "1": [null, 3.75, null],
+              "2": [null, 4.25, null],
+              "3": [null, 4.75, null]
+            }
+          }
         }
       },
       "volume_bands": {
@@ -18945,15 +20716,13 @@
           "label": "2-film bands (max 8)",
           "block": 2,
           "rated_rolls": 8,
-          "max_rolls": 8,
-          "high_iso_max_rolls": 6
+          "max_rolls": 8
         },
         "1000": {
           "label": "4-film bands (max 16)",
           "block": 4,
           "rated_rolls": 16,
-          "max_rolls": 16,
-          "high_iso_max_rolls": 12
+          "max_rolls": 16
         }
       },
       "shelf_life": {
@@ -19136,6 +20905,7 @@
             "name": "Stabilizer",
             "kind": "stabilizer",
             "time_minutes": 1.0,
+            "agitation": { "initialSeconds": 15, "initialOnly": true },
             "note": "0:30–1:00 room temp; agitate first 15 s"
           }
         ],
@@ -19156,9 +20926,8 @@
           {
             "name": "Blix",
             "kind": "blix",
-            "time_minutes": 6.5,
-            "temperature_c": 40.0,
-            "note": "6:30 at 104°F (7:00 at 95°F, 8:00 at 75–90°F)"
+            "minutes_by_process_temperature_c": { "23.9": 8, "26.7": 8, "29.4": 8, "32.2": 8, "35": 7, "40": 6.5 },
+            "note": "Unicolor K-2 #10123 Rev 4/07 p.2 rotary tube, step 3: 8:00 at 75/80/85/90°F, 7:00 at 95°F, 6:30 at 104°F."
           },
           {
             "name": "Wash",
@@ -19344,7 +21113,13 @@
             24.0,
             40.0
           ],
-          "note": "Same agitation as developer; reuse does not extend Blix time"
+          "agitation": {
+            "initialSeconds": 10,
+            "intervalSeconds": 4,
+            "frequencyMinutes": 0.5,
+            "repeatInversions": 4
+          },
+          "note": "CS41 Powder p.2, Step 3: use standard agitation. Reuse does not extend Blix time."
         },
         {
           "name": "Wash",
@@ -19360,7 +21135,8 @@
           "name": "Stabilizer / Final Rinse",
           "kind": "stabilizer",
           "time_minutes": 1.0,
-          "note": "0:30–1:00 room temp; agitate first 15 s (optional for modern C-41 films)"
+          "agitation": { "initialSeconds": 15, "initialOnly": true },
+          "note": "0:30–1:00 at room temperature (optional for modern C-41 films)"
         }
       ],
       "default_volume_ml": 1000,
@@ -19390,11 +21166,10 @@
         "note": "Mixed CS41 liquid baths ~6 wk full / ~2–3 wk half-full in accordion/airtight bottles.",
         "source": "CineStill CS41 guidance"
       }
-    },
-    "kodak_e6_kit": {
-      "name": "Kodak E-6 Kit",
+    },    "kodak_e6_kit": {
+      "name": "Kodak E-6 Single-Use Kit (TI2443)",
       "manufacturer": "Kodak",
-      "type": "powder_kit",
+      "type": "liquid_kit",
       "film_types": [
         "slide"
       ],
@@ -19404,12 +21179,11 @@
       "alternative_names": [
         "Kodak E-6"
       ],
-      "description": "Kodak Professional 5 L Single-Use 6-Bath E-6 Kit (TI2443, US CAT 107 7643 / EU CAT 525 6763). Note: in 2025/2026 often special-order/HAZMAT pickup only; Bellini E-6 6-bath (1 L) is the more widely available 6-bath equivalent.",
+      "description": "Kodak Professional 5 L Single-Use E-6 Kit (TI2443, US CAT 107 7643 / EU CAT 525 6763). Small tank or rotary tube only. Follow the mixing table for your catalog number.",
       "characteristics": "Laboratory-grade results, precise color reproduction",
       "mixing_ratio": "Professional 6-bath system",
       "stock_life_months": 1,
       "working_life_hours": 6,
-      "capacity_rolls_per_liter": 10,
       "safety_notes": "Temperature critical, professional handling required",
       "best_for": [
         "professional_labs",
@@ -19419,20 +21193,20 @@
       "avoid_with": [],
       "temperature_compensation_source": "Kodak TI2443 (Single-Use 5 L 6-bath kit): 38.0±0.3°C First Developer (6:00–7:00). Color Dev is 6:00 small-tank vs 4:00 rotary.",
       "agitation_adjustment": {
-        "base": "rotary",
-        "inversion_seconds": 15,
+        "base": "small_tank",
+        "inversion_seconds": 0,
         "rotary_seconds": 0,
-        "source": "Kodak Z-119: First Developer 6:15 with manual reel agitation vs 6:00 in rotary tubes",
-        "verified_date": "2026-10-27",
-        "note": "Applies to the E-6 First Developer and its push/pull times."
+        "source": "Kodak TI2443 pp.3, 9: both start at 6:00–7:00. The +15 s on p.11 is for sink-line reels only",
+        "verified_date": "2026-12-23"
       },
       "kit_mixing": {
         "volume_ml": 5000,
+        "capacity_note": "Single use per tank or tube; discard used solutions.",
         "instructions": "Six-bath concentrates + water to 5 L",
-        "capacity_rolls": 20,
-        "note": "About 20 rolls per 5 L batch; up to 50 with extended times.",
-        "source": "Kodak Z-119 / single-use kit instructions",
-        "verified_date": "2026-10-27"
+        "note": "Use equal volumes of each solution. Sink-line capacity tables do not apply. TI2443 p.3 prints “no less than 250 mL of each solution per square foot of film (235 mL for two 135-36 rolls)”. The parenthetical conflicts with 250 mL/ft² for 2 × 80 in² = 1.11 ft² (~278 mL, as J-83 prints). Use at least 278 mL for two 135-36 rolls or confirm your processor fill requirement; no automatic numeric minimum is applied in the calculator.",
+        "source": "Kodak TI2443 Rev 01-00 pp.3, 8–9",
+        "source_url": "https://www.bonavolta.ch/hobby/files/KodakE6En1.pdf",
+        "verified_date": "2026-12-23"
       },
       "process_steps": {
         "manual": [
@@ -19468,7 +21242,11 @@
               35.0,
               40.0
             ],
-            "note": "Initial agitation only; NO repeat agitation"
+            "agitation": {
+              "initialSeconds": 15,
+              "initialOnly": true
+            },
+            "note": "Kodak TI2443 pp.9–10: invert 7–8 times at the start only."
           },
           {
             "name": "Color Developer",
@@ -19491,7 +21269,11 @@
               35.0,
               40.0
             ],
-            "note": "Initial agitation only; NO repeat agitation"
+            "agitation": {
+              "initialSeconds": 15,
+              "initialOnly": true
+            },
+            "note": "Kodak TI2443 pp.9–10: invert 7–8 times at the start only."
           },
           {
             "name": "Bleach",
@@ -19534,7 +21316,11 @@
             "name": "Final Rinse",
             "kind": "stabilizer",
             "time_minutes": 1.0,
-            "note": "Ambient temp; initial agitation only"
+            "agitation": {
+              "initialSeconds": 15,
+              "initialOnly": true
+            },
+            "note": "Ambient temperature. Kodak TI2443 p.10: invert 7–8 times at the start only."
           }
         ],
         "rotary": [
@@ -19620,11 +21406,19 @@
         ]
       },
       "shelf_life": {
-        "full_weeks": 4,
+        "nitrogen_weeks": 4,
         "half_weeks": 1,
         "note": "Kodak TI2443: max 4 weeks under nitrogen / 1 week in partially filled container.",
         "source": "Kodak E-6 TI2443 PDF"
-      }
+      },
+      "method_restrictions": [
+        {
+          "method": "rotary",
+          "when_push_pull_min": 1,
+          "message": "Kodak E-4000 publishes 8:00 only as a First Developer starting point for E100 at EI 200. Kodak Z-119 §10 (rotary-tube) publishes no Push 1 Color Developer change, so the complete rotary Push 1 sequence is withheld. Use small-tank inversion (TI2443 Color Developer 6:00) or verify the downstream rotary steps.",
+          "source": "Kodak E-4000 (Aug 2018) p.3; Kodak Z-119 §10 Table 10-1 (checked 2026-12-24)"
+        }
+      ]
     },
     "tetenal_e6_kit": {
       "name": "Tetenal E-6 Kit",
@@ -19715,13 +21509,19 @@
             6.5,
             6.75
           ],
-          "note": "Use 1/2/3: 6:15 / 6:30 / 6:45 at 38±0.3°C"
+          "agitation": {
+            "initialSeconds": 15,
+            "frequencyMinutes": 0.25,
+            "repeatInversions": 1
+          },
+          "note": "Tetenal Colortec E-6 pp.3, 5–6: use the selected First Developer time and temperature."
         },
         {
           "name": "Wash",
           "kind": "wash",
           "time_minutes": 2.5,
-          "temperature_c": 38.0
+          "temperature_c": 38.0,
+          "tolerance_c": 0.5
         },
         {
           "name": "Color Developer",
@@ -19734,13 +21534,21 @@
             7.0,
             8.0
           ],
+          "agitation": {
+            "initialSeconds": 15,
+            "frequencyMinutes": 0.25,
+            "repeatInversions": 1
+          },
           "note": "Use 1/2/3: 6:00 / 7:00 / 8:00"
         },
         {
           "name": "Wash",
           "kind": "wash",
           "time_minutes": 2.5,
-          "temperature_c": 38.0
+          "temperature_range_c": [
+            33,
+            39
+          ]
         },
         {
           "name": "Bleach-Fix",
@@ -19755,12 +21563,21 @@
             7.0,
             8.0
           ],
+          "agitation": {
+            "initialSeconds": 15,
+            "frequencyMinutes": 0.25,
+            "repeatInversions": 1
+          },
           "note": "Use 1/2/3: 6:00 / 7:00 / 8:00"
         },
         {
           "name": "Final Wash",
           "kind": "wash",
-          "time_minutes": 4.0
+          "time_minutes": 4.0,
+          "temperature_range_c": [
+            33,
+            39
+          ]
         },
         {
           "name": "Stabilizer",
@@ -19779,22 +21596,42 @@
         "rated_rolls": 12,
         "max_rolls": 12,
         "seconds_by_temperature": {
+          "29": 15,
+          "31": 15,
           "38": 15
         },
         "source": "Tetenal Colortec E-6 3-Bath #102035/#102036 PDF p.5: First Developer 6:15/6:30/6:45 (uses 1/2/3); Color Dev & Bleach-Fix 6:00/7:00/8:00.",
         "verified_date": "2026-12-23",
-        "note": "First Developer adds 15 s per reuse band at 38°C (6:15 / 6:30 / 6:45); Color Dev & Bleach-Fix step 6/7/8 min in full kit timer. 500 mL uses 2-film bands (max 6); 1 L uses 4-film bands (max 12).",
+        "note": "One 135-36 roll at a time, same processing throughout. Count previous rolls in this solution. Pour-out is included.",
         "source_url": "https://parallaxphotographic.coop/wp-content/uploads/2021/06/Tetenal-Colortec-E6-3-Bath-Instruction-EN.pdf"
       },
       "volume_rules": {
+        "250": {
+          "block": 1,
+          "rated_rolls": 3,
+          "max_rolls": 3
+        },
+        "330": {
+          "block": 2,
+          "rated_rolls": 4,
+          "max_rolls": 4
+        },
         "500": {
-          "label": "2-film bands (max 6)",
           "block": 2,
           "rated_rolls": 6,
           "max_rolls": 6
         },
+        "660": {
+          "block": 3,
+          "rated_rolls": 8,
+          "max_rolls": 8
+        },
+        "750": {
+          "block": 3,
+          "rated_rolls": 9,
+          "max_rolls": 9
+        },
         "1000": {
-          "label": "4-film bands (max 12)",
           "block": 4,
           "rated_rolls": 12,
           "max_rolls": 12
@@ -19803,21 +21640,68 @@
       "temperature_shift_stops": {
         "-2": {
           "time_minutes": 6.25,
-          "temperature_c": 31.0,
-          "note": "Tetenal E-6 p.6: Pull 2 keeps First Developer time unchanged (6:15 fresh) and lowers First Developer temperature to 31°C. Other baths stay at standard temp."
+          "temperature_c": 31,
+          "note": "Colortec E-6 p.6: Pull 2 changes only First Developer to 31°C. Check the temperature after pre-warming. Keep the normal time for this use."
+        },
+        "-3": {
+          "time_minutes": 6.25,
+          "temperature_c": 29,
+          "note": "Colortec E-6 p.6: Pull 3 changes only First Developer to 29°C. Check the temperature after pre-warming. Keep the normal time for this use."
         }
       },
       "shelf_life": {
-        "full_weeks": 6,
-        "half_weeks": 2,
-        "note": "Mixed Tetenal E-6 3-bath working solutions (~6 wk full airtight; FD/CD sensitive to air).",
-        "source": "Tetenal Colortec E-6 manual"
+        "full_weeks": 8,
+        "used_full_weeks": 2,
+        "note": "First Developer in completely full bottles: 8 weeks fresh, 2 weeks used. Use limits are counted conservatively from mixing.",
+        "source": "Tetenal Colortec E-6 #102035/#102036 p.6"
+      },
+      "load_rules": {
+        "format_required": true,
+        "formats": [
+          {
+            "id": "135-36",
+            "label": "135-36 (use table)",
+            "supported": true
+          },
+          {
+            "id": "120",
+            "label": "120 roll — not in use table",
+            "supported": false,
+            "error": "Tetenal Colortec E-6 p.5 use table (films 1–12) is stated for 135-36 film only. 120/220/sheet capacities differ; this timer does not model them."
+          },
+          {
+            "id": "sheet",
+            "label": "4×5 / sheet film — not in use table",
+            "supported": false,
+            "error": "Tetenal Colortec E-6 p.5 use table is stated for 135-36 film only (sheet film is rated 49 sheets/L by optimal loading, not by this use-tier table). This timer does not model sheet film."
+          }
+        ],
+        "simultaneous": true,
+        "max_rolls_in_run_by_volume": {
+          "250": 2,
+          "330": 2,
+          "500": 2,
+          "660": 3,
+          "750": 3,
+          "1000": 4
+        },
+        "together_exceptions": {
+          "250": [
+            {
+              "prior_rolls": 0,
+              "rolls_in_run": 2,
+              "band_index": 1,
+              "note": "250 mL: Film 1 & 2*** developed together use the 2nd-use schedule (First Developer 6:30, Colour Developer 7:00, Bleach-Fix 7:00)."
+            }
+          ]
+        },
+        "note": "Tetenal Colortec E-6 p.5 (Film = 135-36): ** may be developed separately or at a time within the same use tier; *** 250 mL films 1 & 2 developed together use the 2nd-use times. A load that would span two use tiers is withheld."
       }
     },
     "unicolor_e6_kit": {
-      "name": "Unicolor E-6 Kit",
+      "name": "Unicolor Rapid E-6 Kit",
       "manufacturer": "Unicolor",
-      "type": "powder_kit",
+      "type": "liquid_kit",
       "film_types": [
         "slide"
       ],
@@ -19842,12 +21726,12 @@
       "avoid_with": [],
       "temperature_compensation_source": "Unicolor Rapid E-6 scanned instructions p.1: hand 70-100°F, rotary 70-105°F (100°F/105°F recommended); auto 101.5°F reference.",
       "kit_mixing": {
-        "volume_ml": 1000,
-        "instructions": "Powder + water to 1 L",
+        "volume_ml": 960,
+        "instructions": "Use the liquid concentrate table for the kit size. The reuse calculator assumes the 960 mL (32 oz) capacity row.",
         "capacity_rolls": 8,
-        "note": "8 rolls per 1 L kit.",
-        "source": "Unicolor E-6 instructions",
-        "verified_date": "2026-10-27"
+        "note": "Rated 8 rolls of 135-36 or 120 per 960 mL. Smaller volumes have lower capacities.",
+        "source": "Unicolor Rapid E-6 scan p.1, Mixing Chemicals and Solution Capacities",
+        "verified_date": "2026-12-23"
       },
       "exact_schedule": {
         "source_id": "G04",
@@ -19942,7 +21826,7 @@
               "time_minutes": 4.0
             }
           ],
-          "note": "Verify automatic processor table visually on your kit sheet (scanned Color Dev column reads 4 min)."
+          "note": "Unicolor Rapid E-6 scan p.1, automatic processor step 4: 4 min at 101.5°F. Reference only."
         },
         "candidate_push_pull": {
           "note": "Source scan p.2 lists approximate First Developer push/pull times (best at 100°F hand / 105°F rotary); NOT auto-enabled without stock compatibility confirmation.",
@@ -19992,7 +21876,7 @@
             "name": "Pre-wash",
             "kind": "wash",
             "time_minutes": 1.0,
-            "temperature_c": 37.8
+            "at_process_temperature": true
           },
           {
             "name": "First Developer",
@@ -20006,40 +21890,40 @@
             }
           },
           {
-            "name": "Wash",
+            "name": "Wash: fill and empty 7 times",
             "kind": "wash",
-            "time_minutes": 1.5,
-            "note": "Fill and empty tank 7 times quickly"
+            "time_minutes": null,
+            "confirm_before_next": true,
+            "note": "Quickly fill and empty the tank seven times."
           },
           {
             "name": "Color Developer",
             "kind": "developer",
-            "time_minutes": 4.5,
-            "temperature_c": 37.8,
+            "minutes_by_process_temperature_c": { "21.1": 7, "23.9": 6.5, "26.7": 6, "29.4": 5.5, "37.8": 4.5 },
             "agitation": {
               "initialSeconds": 15,
               "intervalSeconds": 5,
               "frequencyMinutes": 0.5
             },
-            "note": "4:30 at 100°F (see sheet for 70-85°F)"
+            "note": "Unicolor Rapid E-6 p.1, hand tank step 4."
           },
           {
-            "name": "Wash",
+            "name": "Wash: fill and empty 7 times",
             "kind": "wash",
-            "time_minutes": 1.5,
-            "note": "Fill and empty tank 7 times quickly"
+            "time_minutes": null,
+            "confirm_before_next": true,
+            "note": "Quickly fill and empty the tank seven times."
           },
           {
             "name": "Blix",
             "kind": "blix",
-            "time_minutes": 6.5,
-            "temperature_c": 37.8,
+            "minutes_by_process_temperature_c": { "21.1": 15, "23.9": 10, "26.7": 10, "29.4": 10, "37.8": 6.5 },
             "agitation": {
               "initialSeconds": 15,
               "intervalSeconds": 5,
               "frequencyMinutes": 0.5
             },
-            "note": "6:30 at 100°F (see sheet for 70-85°F)"
+            "note": "Unicolor Rapid E-6 p.1, hand tank step 6."
           },
           {
             "name": "Final Wash",
@@ -20053,7 +21937,7 @@
             "name": "Pre-wash",
             "kind": "wash",
             "time_minutes": 1.0,
-            "temperature_c": 40.6
+            "at_process_temperature": true
           },
           {
             "name": "First Developer",
@@ -20063,48 +21947,50 @@
             "note": "105°F recommended; rotary constant agitation"
           },
           {
-            "name": "Wash",
+            "name": "Wash: fill and empty 7 times",
             "kind": "wash",
-            "time_minutes": 1.5,
-            "note": "Fill and empty tube 7 times quickly"
+            "time_minutes": null,
+            "at_process_temperature": true,
+            "confirm_before_next": true,
+            "note": "Quickly fill and empty the tube seven times."
           },
           {
             "name": "Color Developer",
             "kind": "developer",
-            "time_minutes": 4.5,
-            "temperature_c": 40.6,
-            "note": "4:30 at 105°F (see sheet for 70-85°F)"
+            "minutes_by_process_temperature_c": { "21.1": 7, "23.9": 6.75, "26.7": 6.5, "29.4": 6, "40.6": 4.5 },
+            "note": "Unicolor Rapid E-6 p.1, rotary step 4."
           },
           {
-            "name": "Wash",
+            "name": "Wash: fill and empty 7 times",
             "kind": "wash",
-            "time_minutes": 1.5,
-            "note": "Fill and empty tube 7 times quickly"
+            "time_minutes": null,
+            "at_process_temperature": true,
+            "confirm_before_next": true,
+            "note": "Quickly fill and empty the tube seven times."
           },
           {
             "name": "Blix",
             "kind": "blix",
-            "time_minutes": 6.5,
-            "temperature_c": 40.6,
-            "note": "6:30 at 105°F (see sheet for 70-85°F)"
+            "minutes_by_process_temperature_c": { "21.1": 15, "23.9": 9.5, "26.7": 9, "29.4": 8.5, "40.6": 6.5 },
+            "note": "Unicolor Rapid E-6 p.1, rotary step 6."
           },
           {
             "name": "Final Wash",
             "kind": "wash",
             "time_minutes": 5.0,
+            "at_process_temperature": true,
             "note": "Running water for 5 min"
           }
         ]
       },
       "roll_compensation": {
-        "type": "compound_percent_per_block",
-        "block": 2,
+        "type": "compound_percent_per_run",
         "value": 4,
         "rated_rolls": 8,
-        "max_rolls": 16,
-        "source": "Unicolor Rapid E-6 scanned instructions p.1 (Chemical Reuse): add 4% compounded to First Developer for each 2 rolls already processed.",
+        "max_rolls": 8,
+        "source": "Unicolor Rapid E-6 p.1, Chemical Reuse: add 4% per prior run to First Developer only. Solution Capacities: 8 rolls (135-36 or 120) per 960 mL.",
         "verified_date": "2026-12-23",
-        "note": "First Developer only (Color Developer and Blix times unchanged). Printed example at 105°F: 6:30 → 6:45 → 7:00.",
+        "note": "960 mL, 135-36 or 120 only. First Developer uses exact compounding; the sheet rounds its examples. Count simultaneous rolls as one run.",
         "source_url": "https://flicfilm.ca/wp-content/uploads/2025/05/Unitcolor-e6-instructions.pdf"
       },
       "shelf_life": {
@@ -20115,7 +22001,7 @@
       }
     },
     "bellini_c41_kit": {
-      "name": "Bellini C41-RA Kit",
+      "name": "Bellini C41-RA Kit (16 × 135-24)",
       "manufacturer": "Bellini Foto",
       "type": "liquid_kit",
       "film_types": [
@@ -20128,7 +22014,7 @@
         "Bellini C-41 RA",
         "Bellini C41"
       ],
-      "description": "4-bath C-41 RA kit (separate Developer, Bleach RA, Fixer RA, and Stabilizer). Current Bellini Foto KITC41/1 sheet specifies 16 rolls in 4-roll bands (alternate older sheet lists 12 rolls in 3-roll bands).",
+      "description": "Bellini Foto KITC41/1, 16 × 135-24 edition. Check the capacity printed on your sheet before using this schedule. Other editions use different roll groups.",
       "characteristics": "RA process, single-part developer, user-friendly for home processing",
       "mixing_ratio": "Per kit instructions",
       "stock_life_months": null,
@@ -20156,11 +22042,12 @@
       },
       "kit_mixing": {
         "volume_ml": 1000,
-        "instructions": "500 ml concentrate + 500 ml water = 1 L",
+        "instructions": "Per litre: Developer 740 mL water + 260 mL concentrate; Bleach RA ready to use; Fixer RA 500 mL water + 500 mL concentrate; Stabilizer 990 mL water + 10 mL concentrate.",
         "capacity_rolls": 16,
-        "note": "16 rolls per 1 L kit.",
-        "source": "Bellini C41-RA instructions / Freestyle product data",
-        "verified_date": "2026-10-27"
+        "note": "16 rolls of 135-24. Kit makes 1 L each of developer, bleach and fixer, and 10 L of stabilizer.",
+        "source": "Bellini Foto KITC41/1 p.1, 16 × 135-24 edition, mixing diagram",
+        "source_url": "https://www.freestylephoto.com/static/pdf/product_pdf/bellini/C41_TECH_DATA_SHEET.pdf",
+        "verified_date": "2026-12-23"
       },
       "process_steps": [
         {
@@ -20219,6 +22106,42 @@
         "half_weeks": 3,
         "note": "Mixed working baths in full airtight bottles (~6 wk CD, longer for Bleach/Fixer/Stab); minimize air.",
         "source": "Bellini C-41 kit general keeping guidance"
+      },
+      "edition_rules": {
+        "default": "s02_135_24",
+        "editions": [
+          {
+            "id": "s02_135_24",
+            "label": "16 × 135-24 — Freestyle sheet (4-roll bands)",
+            "format": "135-24",
+            "block": 4,
+            "rated_rolls": 16,
+            "max_rolls": 16,
+            "source": "Bellini KITC41/1 technical data sheet via Freestyle (S02): capacity 16 films 35 mm × 24 exp.; developer 3:15/3:30/3:45/4:00 for films 1-4/5-8/9-12/13-16 (4-roll bands).",
+            "source_url": "https://www.freestylephoto.com/static/pdf/product_pdf/bellini/C41_TECH_DATA_SHEET.pdf"
+          },
+          {
+            "id": "s03_135_36",
+            "label": "16 × 135-36 — current online sheet (4-roll bands)",
+            "format": "135-36",
+            "block": 4,
+            "rated_rolls": 16,
+            "max_rolls": 16,
+            "source": "Bellini KITC41/1 technical data sheet, current online copy (S03): capacity 16 films 35 mm × 36 exp.; same 4-band schedule 3:15/3:30/3:45/4:00 for films 1-4/5-8/9-12/13-16.",
+            "source_url": "https://fw360.nbg1.your-objectstorage.com/uploads/env/4/19528/img/files/c41_scheda-tecnica.pdf"
+          },
+          {
+            "id": "s04_135_36",
+            "label": "12 × 135-36 — alternate 3-page sheet (3-roll bands)",
+            "format": "135-36",
+            "block": 3,
+            "rated_rolls": 12,
+            "max_rolls": 12,
+            "source": "Bellini KITC41/1 technical data sheet via Nijmegen Pasfoto Film (S04): capacity 12 films 35 mm × 36 exp.; developer 3:15/3:30/3:45/4:00 for films 1-3/4-6/7-9/10-12 (3-roll bands).",
+            "source_url": "https://www.nijmegenpasfotofilm.nl/wp-content/uploads/pdf-product/chem-dev-bellini-c41-datasheet.pdf"
+          }
+        ],
+        "note": "Bellini has published KITC41/1 sheets with different capacity/exposure ratings and 3- vs 4-roll bands. Select the edition that matches your instruction sheet. All three use developer 3:15 first band, +15 s per band (3:30/3:45/4:00)."
       }
     },
     "bellini_e6_kit": {
@@ -20525,7 +22448,7 @@
       },
       "kits": {
         "kodak_e6_kit": {
-          "first_dev": "6:00 @ 37.8C",
+          "first_dev": "6:00–7:00 @ 38C (TI2443)",
           "push": "E100 only: Push 1 8:00 at EI200 (E-4000); +2/+3 and others not supported"
         },
         "tetenal_e6_kit": {
@@ -20677,7 +22600,7 @@
     },
     "film_count": 41,
     "developer_count": 19,
-    "total_combinations": 403,
+    "total_combinations": 424,
     "temperature_compensation_source": "Ilford technical information temperature conversion chart"
   }
 }

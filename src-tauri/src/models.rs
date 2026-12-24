@@ -28,6 +28,13 @@ pub struct Film {
     #[serde(default)]
     pub iso_note: Option<String>,
     #[serde(default)]
+    pub process_note: Option<String>,
+    /// Cross-processing gate policy (e.g. Kodak VISION3 in C-41 chemistry).
+    #[serde(default)]
+    pub cross_process: Option<serde_json::Value>,
+    pub push_restriction: Option<String>,
+    pub push_restriction_url: Option<String>,
+    #[serde(default)]
     pub best_uses: Vec<String>,
     #[serde(default)]
     pub developers: HashMap<String, DeveloperData>,
@@ -88,10 +95,24 @@ pub struct Developer {
     pub one_shot_temperatures_c: Vec<Decimal>,
     #[serde(default)]
     pub temperature_shift_stops: Option<serde_json::Value>,
+    pub push_pull_sheet: Option<serde_json::Value>,
     #[serde(default)]
     pub agitation_adjustment: Option<serde_json::Value>,
     #[serde(default)]
     pub kit_mixing: Option<serde_json::Value>,
+    // Preserve the UI's structured kit instructions in the load_database response.
+    pub process_steps: Option<serde_json::Value>,
+    pub volume_rules: Option<serde_json::Value>,
+    pub default_volume_ml: Option<u32>,
+    pub minimum_concentrate: Option<serde_json::Value>,
+    pub shelf_life: Option<serde_json::Value>,
+    /// Human-readable capacity wording when a single number would mislead
+    /// (e.g. one-shot yield vs reused roll count).
+    #[serde(default)]
+    pub capacity_note: Option<String>,
+    /// Method/push combinations withheld by the source (e.g. E100 rotary Push 1).
+    #[serde(default)]
+    pub method_restrictions: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -186,6 +207,8 @@ pub struct DeveloperData {
 
     // Additional fields
     pub dilution_ratio: Option<String>,
+    pub ei_caveat: Option<String>,
+    pub roll_compensation: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -228,6 +251,12 @@ pub struct CalculationRequest {
     pub push_pull: i32,
     #[serde(default)]
     pub rotary: bool,
+    /// Declared stock generation/backing for films with a cross_process policy.
+    #[serde(default)]
+    pub film_generation: Option<String>,
+    /// Explicit user confirmation for cross-processing in non-native chemistry.
+    #[serde(default)]
+    pub cross_process_opt_in: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

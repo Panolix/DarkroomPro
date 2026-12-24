@@ -46,7 +46,7 @@ async function initializeRustBackend() {
 initializeRustBackend();
 
 // Enhanced calculation function that uses Rust when available
-async function calculateDevelopmentEnhanced(filmKey, developerKey, temperature, pushPull, rotary = false) {
+async function calculateDevelopmentEnhanced(filmKey, developerKey, temperature, pushPull, rotary = false, filmGeneration = null, crossProcessOptIn = false) {
     if (rustBackendReady && invoke) {
         try {
             const request = {
@@ -54,7 +54,9 @@ async function calculateDevelopmentEnhanced(filmKey, developerKey, temperature, 
                 developer_key: developerKey,
                 temperature: parseFloat(temperature),
                 push_pull: parseInt(pushPull, 10),
-                rotary: !!rotary
+                rotary: !!rotary,
+                film_generation: filmGeneration || null,
+                cross_process_opt_in: !!crossProcessOptIn
             };
 
             const result = await invoke('calculate_development', { request });

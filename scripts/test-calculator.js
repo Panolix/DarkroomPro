@@ -6,14 +6,21 @@ import {
     resolveDeveloper,
     findDeveloperData,
     getTemperatureCompensation,
+    getScheduleTemperatures,
     getPushFactors,
     resolveBaseTime,
     computeDevelopmentTime,
+    getEffectiveRollRule,
+    reuseError,
     applyRollCompensation,
     getMinimumConcentrateNote,
     getHighIsoReuseWarning,
     getShortTimeTip,
     getProvenanceBadge,
+    getCrossProcessGate,
+    getMethodPushRestriction,
+    getKitLoadState,
+    getDeveloperEdition,
     parseDilutionRatio,
     computeDilutionMix,
     getShelfLifeStatus,
@@ -108,6 +115,12 @@ console.log('Calculation parity with Rust engine');
     check('Neopan 400/ID-11 stock +2 = 12.5 (Fuji p.4)', approx(n400_id11.time, 12.5), JSON.stringify(n400_id11));
     const { result: n400_mic26 } = calc('fuji_neopan_400', 'ilford_microphen_stock', 26, 0);
     check('Neopan 400/Microphen stock 26C NR blocked', typeof n400_mic26.error === 'string', JSON.stringify(n400_mic26));
+    const n400 = db.films.fuji_neopan_400.developers.ilford_microphen_stock;
+    check('26C stays available for published Neopan pushes', getScheduleTemperatures(db.developers.ilford_microphen, false, n400).includes(26));
+    const tmax = db.films.kodak_tmax_100.developers.kodak_tmax_developer;
+    check('entirely excluded 18C column omitted', !getScheduleTemperatures(db.developers.kodak_tmax_developer, false, tmax).includes(18));
+    const desktop = { ...db.developers.ilford_microphen, allowed_push_temperatures_c: [] };
+    check('desktop empty temperature restriction permits published push', calc('fuji_neopan_400', 'ilford_microphen_stock', 26, 1, { developer: desktop }).result.time === 3.5);
     const { result: n400_xr } = calc('fuji_neopan_400', 'kodak_xtol_stock', 20, 0, { rotary: true, rotaryCompensation: 15 });
     check('Neopan 400/XTOL rotary 20C = 6.0 without extra % (J-109 p.9)', approx(n400_xr.time, 6.0) && n400_xr.rotaryAdjusted === false, JSON.stringify(n400_xr));
     const { result: n1600_d13 } = calc('fuji_neopan_1600', 'kodak_d76_1_3', 26, 0);
@@ -153,13 +166,31 @@ console.log('Calculation parity with Rust engine');
     check('Unicolor E-6 rotary 80F = 20.5', approx(ue6r.time, 20.5), JSON.stringify(ue6r));
     const { result: ue6w } = calc('fuji_provia_100f', 'unicolor_e6_kit', 21.1, 0);
     check('Unicolor E-6 70F warns about density/color shift', approx(ue6w.time, 26) && /70°F/i.test(ue6w.warning || ''), JSON.stringify(ue6w));
-    const { result: ue6r2 } = calc('fuji_provia_100f', 'unicolor_e6_kit', 40.6, 0, { rotary: true, rollsDeveloped: 2 });
+    const { result: ue6r2 } = calc('fuji_provia_100f', 'unicolor_e6_kit', 40.6, 0, { rotary: true, rollsDeveloped: 2, previousRuns: 1 });
     check('Unicolor E-6 rotary reuse +4% compound (2 rolls) = 6.76', approx(ue6r2.time, 6.5 * 1.04, 1e-6), JSON.stringify(ue6r2));
-    const { result: ue6r4 } = calc('fuji_provia_100f', 'unicolor_e6_kit', 40.6, 0, { rotary: true, rollsDeveloped: 4 });
+    const { result: ue6r4 } = calc('fuji_provia_100f', 'unicolor_e6_kit', 40.6, 0, { rotary: true, rollsDeveloped: 4, previousRuns: 2 });
     check('Unicolor E-6 rotary reuse +4% compound (4 rolls) = 7.0304', approx(ue6r4.time, 6.5 * 1.04 * 1.04, 1e-6), JSON.stringify(ue6r4));
     const { result: te6Use2 } = calc('fuji_provia_100f', 'tetenal_e6_kit', 38, 0, { rollsDeveloped: 4, volumeMl: 1000 });
     check('Tetenal E-6 1L use 2 FD = 6:30', approx(te6Use2.time, 6.5), JSON.stringify(te6Use2));
     const { result: te6_500 } = calc('fuji_provia_100f', 'tetenal_e6_kit', 38, 0, { rollsDeveloped: 2, volumeMl: 500 });
+    const reused = (rollsDeveloped, previousRuns) => calc('fuji_provia_100f', 'unicolor_e6_kit', 37.8, 0, { rollsDeveloped, previousRuns }).result;
+    check('Unicolor uses runs independently of roll count', approx(reused(2, 2).time, 6.5 * 1.04 ** 2) && approx(reused(1, 1).time, ue6r2.time));
+    check('Unicolor rejects missing or invalid run counts', [undefined, 0, 1.5, 3].every(runs => !!reused(2, runs).error));
+    check('Unicolor honours 960 mL 8-roll rating', reused(7, 4).time > 0 && !!reused(8, 4).error);
+    for (const [stop, volumeMl, limit] of [[1, 500, 4], [2, 500, 3]]) {
+        const push = rollsDeveloped => calc('fuji_provia_100f', 'tetenal_e6_kit', 38, stop, { rollsDeveloped, volumeMl }).result;
+        check(`Tetenal E-6 +${stop} at ${volumeMl}mL: last supported roll ${limit}`, push(limit - 1).time > 0 && !!push(limit).error);
+    }
+    for (const [volumeMl, block, max] of [[250,1,3],[330,2,4],[500,2,6],[660,3,8],[750,3,9],[1000,4,12]]) {
+        const testRoll = (temp, stop, rollsDeveloped) => calc('fuji_provia_100f', 'tetenal_e6_kit', temp, stop, { rollsDeveloped, volumeMl }).result;
+        for (const [temp, stop] of [[38,0],[31,-2],[29,-3]]) {
+            const times = Array.from({length:max}, (_, i) => testRoll(temp, stop, i).time);
+            check(`Tetenal ${volumeMl} mL ${temp}°C use groups and limit`, times.every((t,i) => t === 6.25 + 0.25 * Math.floor(i/block)) && !!testRoll(temp,stop,max).error, JSON.stringify(times));
+        }
+        if (volumeMl !== 500) check(`No inferred push capacity at ${volumeMl} mL`, testRoll(38,1,0).time === 8.25 && !!testRoll(38,1,1).error);
+    }
+    check('Tetenal Pull 3 requires 29°C', !!calc('fuji_provia_100f','tetenal_e6_kit',31,-3).result.error);
+    check('Kodak has no Pull 3', !!calc('fuji_provia_100f','kodak_e6_kit',38,-3).result.error);
     check('Tetenal E-6 500mL use 2 FD = 6:30', approx(te6_500.time, 6.5), JSON.stringify(te6_500));
 }
 {
@@ -174,9 +205,17 @@ console.log('Calculation parity with Rust engine');
 }
 {
     const { result } = calc('kodak_ektachrome_e100', 'kodak_e6_kit', 37.8, 1);
-    check('E100/Kodak E-6 +1 = 8 + 15s manual agitation adjustment', approx(result.time, 8.25), String(result.time));
+    check('E100/Kodak E-6 +1 = 8:00 without sink-line adjustment', approx(result.time, 8), String(result.time));
+    for (const film of Object.values(db.films).filter(f => f.type === 'slide')) {
+        const baseData = film.developers.kodak_e6_kit;
+        const normal = computeDevelopmentTime({film, baseData, developer: db.developers.kodak_e6_kit, temperature:38, pushPull:0});
+        check(`${film.name} TI2443 small tank 6:00 at 38°C`, normal.time === 6 && baseData.first_dev_temp_c === 38 && baseData.temperature_tolerance_c === 0.3);
+    }
     const { result: rotaryResult } = calc('kodak_ektachrome_e100', 'kodak_e6_kit', 37.8, 1, { rotary: true });
-    check('E100/Kodak E-6 +1 rotary = 8 (matches Rust engine base)', approx(rotaryResult.time, 8), String(rotaryResult.time));
+    check('E100/Kodak E-6 +1 rotary withheld (no published rotary Push 1 sequence)',
+        /rotary Push 1 sequence is withheld/.test(rotaryResult.error || ''), JSON.stringify(rotaryResult));
+    const { result: rotaryNormal } = calc('kodak_ektachrome_e100', 'kodak_e6_kit', 37.8, 0, { rotary: true });
+    check('E100/Kodak E-6 Normal rotary = 6:00 First Developer', approx(rotaryNormal.time, 6), JSON.stringify(rotaryNormal));
     const { result: velviaPush } = calc('fuji_velvia_50', 'kodak_e6_kit', 37.8, 1);
     check('Velvia/Kodak E-6 +1 rejected (unsupported stock)',
         typeof velviaPush.error === 'string', JSON.stringify(velviaPush));
@@ -294,17 +333,24 @@ console.log('Corrected database values');
     check('Fomapan 100/D-76 30C = 3:00 and 25C blocked', approx(foma30.time, 3.0) && typeof foma25.error === 'string', JSON.stringify([foma30, foma25]));
 }
 {
-    const t = calc('kodak_portra_400', 'tetenal_c41_kit', 38, 1).result;
+    const t = calc('kodak_portra_400', 'tetenal_c41_kit', 38, 1, {rotary:true}).result;
+    check('Tetenal C-41 rotary table unavailable for inversion', !!calc('kodak_portra_400', 'tetenal_c41_kit', 38, 0).result.error);
+    check('Tetenal C-41 push and reuse are not stacked', !!calc('kodak_portra_400', 'tetenal_c41_kit', 38, 1, {rollsDeveloped:4, rotary:true}).result.error);
+    for (const [key, combo] of Object.entries(db.films.harman_phoenix_200.developers)) {
+        const normal = calc('harman_phoenix_200', key, combo.developer_temp_c, 0, {rotary:key === 'tetenal_c41_kit'}).result;
+        const push = calc('harman_phoenix_200', key, combo.developer_temp_c, 1).result;
+        check(`Phoenix 200 ${key}: normal allowed, positive push withheld`, normal.time > 0 && /not recommended/.test(push.error));
+    }
     check('Tetenal C-41 38C Push 1 = 3.75', approx(t.time, 3.75), JSON.stringify(t));
-    const t30push = calc('kodak_portra_400', 'tetenal_c41_kit', 30, 1).result;
+    const t30push = calc('kodak_portra_400', 'tetenal_c41_kit', 30, 1, {rotary:true}).result;
     check('Tetenal C-41 push blocked at 30C', typeof t30push.error === 'string', JSON.stringify(t30push));
-    const t45 = calc('kodak_portra_400', 'tetenal_c41_kit', 45, 0).result;
+    const t45 = calc('kodak_portra_400', 'tetenal_c41_kit', 45, 0, {rotary:true}).result;
     check('Tetenal C-41 45C normal = 2:00', approx(t45.time, 2.0), JSON.stringify(t45));
-    const t45reuse = calc('kodak_portra_400', 'tetenal_c41_kit', 45, 0, { rollsDeveloped: 2 }).result;
+    const t45reuse = calc('kodak_portra_400', 'tetenal_c41_kit', 45, 0, { rotary:true, rollsDeveloped: 2 }).result;
     check('Tetenal C-41 45C reuse blocked (one-shot)', typeof t45reuse.error === 'string', JSON.stringify(t45reuse));
-    const t38reuse = calc('kodak_portra_400', 'tetenal_c41_kit', 38, 0, { rollsDeveloped: 4 }).result;
+    const t38reuse = calc('kodak_portra_400', 'tetenal_c41_kit', 38, 0, { rotary:true, rollsDeveloped: 4 }).result;
     check('Tetenal C-41 38C band 2 = 3:30', approx(t38reuse.time, 3.5), JSON.stringify(t38reuse));
-    const t38_500 = calc('kodak_portra_400', 'tetenal_c41_kit', 38, 0, { rollsDeveloped: 2, volumeMl: 500 }).result;
+    const t38_500 = calc('kodak_portra_400', 'tetenal_c41_kit', 38, 0, { rotary:true, rollsDeveloped: 2, volumeMl: 500 }).result;
     check('Tetenal C-41 500mL band 2 (roll 3) = 3:30', approx(t38_500.time, 3.5), JSON.stringify(t38_500));
 }
 {
@@ -348,11 +394,36 @@ console.log('Roll compensation');
     check('Tetenal +15s per 4 rolls', approx(roll.time, 3.25 + 0.25), String(roll.time));
     check('no roll compensation at unpublished temp', applyRollCompensation(3.25, tetenal, 4, 35).comp === null);
 }
+{
+    const id11 = db.developers.ilford_id11;
+    const hp5 = db.films.ilford_hp5_plus.developers;
+    const rule = getEffectiveRollRule(id11, null, hp5.ilford_id11_stock, 0);
+    check('Ilford ID-11 stock 1 L reuse supports 10 films', rule?.max_rolls === 10 && rule?.rated_rolls === 10, JSON.stringify(rule));
+    const r1 = applyRollCompensation(7.5, id11, 1, 20, null, hp5.ilford_id11_stock);
+    const r9 = applyRollCompensation(7.5, id11, 9, 20, null, hp5.ilford_id11_stock);
+    check('ID-11 stock film 2 = +10%', approx(r1.time, 8.25) && r1.comp?.label === '+10% for 1 roll', JSON.stringify(r1));
+    check('ID-11 stock film 10 = +90%', approx(r9.time, 7.5 * 1.9), JSON.stringify(r9));
+    check('ID-11 stock 11th film blocked', /up to 10 rolls/.test(reuseError(rule, 10, null, 0) || ''));
+    check('ID-11 1+1 is one-shot (no reuse rule)', getEffectiveRollRule(id11, null, hp5.ilford_id11_1_1, 0) === null);
+    const perceptol = db.developers.ilford_perceptol;
+    const percRule = getEffectiveRollRule(perceptol, null, hp5.ilford_perceptol_stock, 0);
+    check('Perceptol stock 1 L reuses max 4 films', percRule?.max_rolls === 4 && /up to 4 rolls/.test(reuseError(percRule, 4, null, 0) || ''));
+    const p3 = applyRollCompensation(12, perceptol, 3, 20, null, hp5.ilford_perceptol_stock);
+    check('Perceptol stock film 4 = +30%', approx(p3.time, 12 * 1.3), JSON.stringify(p3));
+    const ddx = db.developers.ilford_ddx;
+    const ddx1 = applyRollCompensation(9, ddx, 1, 20);
+    check('DD-X 1+4 reuse film 2 = +10%', approx(ddx1.time, 9.9) && ddx1.comp?.label === '+10% for 1 roll', JSON.stringify(ddx1));
+    check('DD-X reuse capped at 10 films per litre', /up to 10 rolls/.test(reuseError(getEffectiveRollRule(ddx, null, hp5.ilford_ddx_1_4, 0), 10, null, 0) || ''));
+    check('DD-X push with reused developer blocked', /does not recommend reused/.test(calc('ilford_hp5_plus', 'ilford_ddx_1_4', 20, 1, { rollsDeveloped: 1 }).result.error || ''));
+    check('ID-11 push with stock reuse blocked', /does not recommend reused/.test(calc('ilford_hp5_plus', 'ilford_id11_stock', 20, 1, { rollsDeveloped: 1 }).result.error || ''));
+    check('DD-X undiluted stock dilution removed', !ddx.dilutions.stock && !!ddx.capacity_note);
+    check('Ilfosol 3 official concentrate/storage metadata', db.developers.ilford_ilfosol_3.stock_life_months === 24 && db.developers.ilford_ilfosol_3.working_life_hours === 24 && db.developers.ilford_ilfosol_3.shelf_life.half_weeks === 17);
+}
 
 console.log('E-6 agitation adjustment');
 {
     const dev = db.developers.kodak_e6_kit;
-    check('Kodak E-6 manual +15s', getAgitationAdjustment({ type: 'slide' }, dev, false)?.seconds === 15);
+    check('Kodak E-6 small tank 0s', getAgitationAdjustment({ type: 'slide' }, dev, false) === null);
     check('Kodak E-6 rotary 0s', getAgitationAdjustment({ type: 'slide' }, dev, true) === null);
 }
 
@@ -361,16 +432,17 @@ console.log('Safety rules, Fuji D-76 reuse & provenance');
     check('Rodinal 1+50 min concentrate note', /5 mL/.test(getMinimumConcentrateNote(db.developers.adox_rodinal, 'adox_rodinal_1_50') || ''));
     check('XTOL 1+1 min stock note', /100 mL/.test(getMinimumConcentrateNote(db.developers.kodak_xtol, 'kodak_xtol_1_1') || ''));
     check('D-76 1+1 2-roll +10% note', /\+10%/.test(getMinimumConcentrateNote(db.developers.kodak_d76, 'kodak_d76_1_1') || ''));
-    check('HC-110 B min syrup note', /6 mL/.test(getMinimumConcentrateNote(db.developers.kodak_hc110, 'kodak_hc110_b') || ''));
+    check('HC-110 B tank capacity note', /5 roll equivalents/.test(getMinimumConcentrateNote(db.developers.kodak_hc110, 'kodak_hc110_b') || ''));
     const tc41 = db.developers.tetenal_c41_kit;
-    check('Tetenal C-41 ISO 400 warn at roll 12 (1L)', /12 rolls/.test(getHighIsoReuseWarning(db.films.kodak_portra_400, tc41, 12, 1000) || ''));
-    check('Tetenal C-41 ISO 400 no warn at roll 11 (1L)', getHighIsoReuseWarning(db.films.kodak_portra_400, tc41, 11, 1000) === null);
+    check('Tetenal C-41 ISO 400 warns by runs from first reuse', /3 development runs/.test(getHighIsoReuseWarning(db.films.kodak_portra_400, tc41, 1, 1000) || ''));
+    check('Tetenal C-41 ISO 400 fresh', getHighIsoReuseWarning(db.films.kodak_portra_400, tc41, 0, 1000) === null);
     check('Tetenal C-41 ISO 160 no high-ISO warn', getHighIsoReuseWarning(db.films.kodak_portra_160, tc41, 12, 1000) === null);
-    check('Tetenal C-41 ISO 400 warn at roll 6 (500mL)', /6 rolls/.test(getHighIsoReuseWarning(db.films.kodak_portra_400, tc41, 6, 500) || ''));
+    check('Tetenal C-41 ISO 400 no inferred half-litre roll cap', /per litre/.test(getHighIsoReuseWarning(db.films.kodak_portra_400, tc41, 6, 500) || ''));
     check('shortTimeTip suggests B/E for HC-110 A', /Dilution B/.test(getShortTimeTip({ type: 'black_white' }, 'kodak_hc110_a', 2.5) || ''));
     check('shortTimeTip null at 7.5 min', getShortTimeTip({ type: 'black_white' }, 'kodak_hc110_a', 7.5) === null);
-    check('provenanceBadge exact_schedule = Manufacturer PDF', getProvenanceBadge('exact_schedule').label === 'Manufacturer PDF');
+    check('Matrix alone cannot certify a PDF', getProvenanceBadge('exact_schedule').label === 'Schedule table');
     check('provenanceBadge stored_time = Community Starting Point', getProvenanceBadge('stored_time').label === 'Community Starting Point');
+    check('Single-value colour kit standards are starting points', getProvenanceBadge('stored_time', 'color_negative').label === 'Kit starting point');
     check('provenanceBadge estimated = Estimated', getProvenanceBadge('estimated').label === 'Estimated');
     const acrosR0 = calc('fuji_acros_100', 'kodak_d76_stock', 20, 0, { rollsDeveloped: 0 }).result;
     const acrosR2 = calc('fuji_acros_100', 'kodak_d76_stock', 20, 0, { rollsDeveloped: 2 }).result;
@@ -392,32 +464,245 @@ console.log('Safety rules, Fuji D-76 reuse & provenance');
     check('Acros HC-110 B exposes EI 80 caveat', /EI 80/.test(hcAcros.eiCaveat || ''), JSON.stringify(hcAcros));
 }
 
+{
+    const d76 = db.developers.kodak_d76;
+    const triX = db.films.kodak_tri_x_400.developers;
+    const d76Rule = getEffectiveRollRule(d76, null, triX.kodak_d76_stock, 0);
+    check('D-76 stock reuse is per US gallon (16 rolls)', d76Rule?.max_rolls === 16 && d76Rule?.block === 4 && d76.default_volume_ml === 3785, JSON.stringify(d76Rule));
+    const d76r3 = applyRollCompensation(6.75, d76, 3, 20, null, triX.kodak_d76_stock);
+    const d76r4 = applyRollCompensation(6.75, d76, 4, 20, null, triX.kodak_d76_stock);
+    const d76r8 = applyRollCompensation(6.75, d76, 8, 20, null, triX.kodak_d76_stock);
+    check('D-76 stock rolls 1–4 unchanged', approx(d76r3.time, 6.75), JSON.stringify(d76r3));
+    check('D-76 stock +15% after 4 prior rolls', approx(d76r4.time, 6.75 * 1.15), JSON.stringify(d76r4));
+    check('D-76 stock +30% after 8 prior rolls (additive)', approx(d76r8.time, 6.75 * 1.30), JSON.stringify(d76r8));
+    check('D-76 stock 17th roll blocked', /up to 16 rolls/.test(reuseError(d76Rule, 16, null, 0) || ''));
+    check('D-76 1+1 does not inherit stock reuse', getEffectiveRollRule(d76, null, triX.kodak_d76_1_1, 0) === null);
+    check('D-76 1+3 does not inherit stock reuse', getEffectiveRollRule(d76, null, triX.kodak_d76_1_3, 0) === null);
+
+    const xtol = db.developers.kodak_xtol;
+    const xtolStock = { dilution: 'stock' };
+    const xtolRule = getEffectiveRollRule(xtol, null, xtolStock, 0);
+    check('XTOL stock reuse is 15 rolls per litre', xtolRule?.max_rolls === 15 && xtolRule?.block === 5 && xtolRule?.compounding === true, JSON.stringify(xtolRule));
+    const x5 = applyRollCompensation(7, xtol, 5, 20, null, xtolStock);
+    const x10 = applyRollCompensation(7, xtol, 10, 20, null, xtolStock);
+    check('XTOL stock rolls 1–5 unchanged, roll 6 = +15%', approx(x5.time, 7 * 1.15), JSON.stringify(x5));
+    check('XTOL stock roll 11 = ×1.3225 (compounded +15%)', approx(x10.time, 7 * 1.3225), JSON.stringify(x10));
+    check('XTOL stock 16th roll blocked', /up to 15 rolls/.test(reuseError(xtolRule, 15, null, 0) || ''));
+    check('XTOL 1:1 does not inherit stock reuse', getEffectiveRollRule(xtol, null, { dilution: '1:1' }, 0) === null);
+    const xLive = calc('kodak_tri_x_400', 'kodak_xtol_stock', 20, 0, { rollsDeveloped: 5 }).result;
+    check('XTOL stock live calculation roll 6 applies +15%', approx(xLive.time, calc('kodak_tri_x_400', 'kodak_xtol_stock', 20, 0).result.time * 1.15), JSON.stringify(xLive));
+
+    const tmax = db.developers.kodak_tmax_developer;
+    const triXTmax = db.films.kodak_tri_x_400.developers.kodak_tmax_developer;
+    const tmaxRule = getEffectiveRollRule(tmax, null, triXTmax, 0);
+    check('T-Max Developer reuse is 48 rolls per US gallon', tmaxRule?.max_rolls === 48 && tmaxRule?.block === 16 && tmaxRule?.seconds_per_block === 60 && tmax.default_volume_ml === 3785, JSON.stringify(tmaxRule));
+    const t15 = applyRollCompensation(5.75, tmax, 15, 20, null, triXTmax);
+    const t16 = applyRollCompensation(5.75, tmax, 16, 20, null, triXTmax);
+    const t32 = applyRollCompensation(5.75, tmax, 32, 20, null, triXTmax);
+    check('T-Max Developer rolls 1–16 unchanged', approx(t15.time, 5.75), JSON.stringify(t15));
+    check('T-Max Developer roll 17 = +1:00', approx(t16.time, 6.75), JSON.stringify(t16));
+    check('T-Max Developer roll 33 = +2:00', approx(t32.time, 7.75), JSON.stringify(t32));
+    check('T-Max Developer roll 49 blocked', /up to 48 rolls/.test(reuseError(tmaxRule, 48, null, 0) || ''));
+    check('T-Max Developer push with reuse blocked', /does not recommend reused/.test(calc('kodak_tri_x_400', 'kodak_tmax_developer', 20, 1, { rollsDeveloped: 1 }).result.error || ''));
+    check('T-Max Developer push fresh still allowed', !calc('kodak_tri_x_400', 'kodak_tmax_developer', 20, 1).result.error);
+    check('T-Max Developer sheet-film restriction noted', /sheet film/i.test(tmax.capacity_note) && /sheet film/i.test(tmax.description));
+    check('Kodak shelf-life updates: HC-110 & T-Max working solution', db.developers.kodak_hc110.shelf_life.full_weeks === 26 && db.developers.kodak_hc110.shelf_life.half_weeks === 8 && tmax.shelf_life.full_weeks === 26 && tmax.shelf_life.half_weeks === 8);
+}
+
+console.log('Bellini C-41 edition rules');
+{
+    const dev = db.developers.bellini_c41_kit;
+    const s02 = getDeveloperEdition(dev, 's02_135_24');
+    const s03 = getDeveloperEdition(dev, 's03_135_36');
+    const s04 = getDeveloperEdition(dev, 's04_135_36');
+    check('Bellini default S02 = 4-roll bands, 16 × 135-24', getDeveloperEdition(dev).edition.id === 's02_135_24' && s02.roll_compensation.block === 4 && s02.roll_compensation.max_rolls === 16);
+    check('Bellini S03 = 4-roll bands, 16 × 135-36', s03.roll_compensation.block === 4 && s03.roll_compensation.max_rolls === 16);
+    check('Bellini S04 = 3-roll bands, 12 × 135-36', s04.roll_compensation.block === 3 && s04.roll_compensation.max_rolls === 12 && s04.roll_compensation.rated_rolls === 12);
+    const baseOpts = { temperature: 38, rollsDeveloped: 3 };
+    const dDefault = calc('kodak_portra_400', 'bellini_c41_kit', 38, 0, baseOpts).result;
+    const dS04 = calc('kodak_portra_400', 'bellini_c41_kit', 38, 0, { ...baseOpts, editionId: 's04_135_36' }).result;
+    check('Bellini roll 4 stays 3:15 on 4-band editions, becomes 3:30 on S04 3-band', approx(dDefault.time, 3.25) && approx(dS04.time, 3.5), JSON.stringify([dDefault.time, dS04.time]));
+    const dS04_7 = calc('kodak_portra_400', 'bellini_c41_kit', 38, 0, { temperature: 38, rollsDeveloped: 6, editionId: 's04_135_36' }).result;
+    check('Bellini S04 roll 7 = 3:45', approx(dS04_7.time, 3.75), JSON.stringify(dS04_7));
+    const dS04_full = calc('kodak_portra_400', 'bellini_c41_kit', 38, 0, { temperature: 38, rollsDeveloped: 12, editionId: 's04_135_36' }).result;
+    const dS02_full = calc('kodak_portra_400', 'bellini_c41_kit', 38, 0, { temperature: 38, rollsDeveloped: 12 }).result;
+    check('Bellini S04 13th roll blocked; S02 13th roll = 4:00', /up to 12 rolls/.test(dS04_full.error || '') && approx(dS02_full.time, 4.0), JSON.stringify([dS04_full.error, dS02_full.time]));
+}
+
+console.log('Tetenal E-6 load, simultaneous-use and film-format rules');
+{
+    const dev = db.developers.tetenal_e6_kit;
+    const film = db.films.fuji_provia_100f;
+    const combo = film.developers.tetenal_e6_kit;
+    const run = (opts = {}) => computeDevelopmentTime({ film, developer: dev, baseData: combo, temperature: 38, pushPull: 0, filmFormat: '135-36', ...opts });
+    const l500a = getKitLoadState(dev, { volumeMl: 500, rollsDeveloped: 0, rollsInRun: 2, filmFormat: '135-36' });
+    check('Tetenal E-6 500 mL films 1+2 together allowed 1-shot', l500a.error === null && l500a.bandIndex === 0, JSON.stringify(l500a));
+    const r500a = run({ volumeMl: 500, rollsDeveloped: 0, rollsInRun: 2 });
+    check('Tetenal E-6 500 mL 2 together FD 6:15', approx(r500a.time, 6.25), JSON.stringify(r500a));
+    const span = getKitLoadState(dev, { volumeMl: 500, rollsDeveloped: 1, rollsInRun: 2, filmFormat: '135-36' });
+    check('Tetenal E-6 500 mL 1 prior + 2 now spans tiers → withheld', /span use tier/.test(span.error || ''), JSON.stringify(span));
+    const r500b = run({ volumeMl: 500, rollsDeveloped: 2, rollsInRun: 2 });
+    check('Tetenal E-6 500 mL 2 prior + 2 now = 2nd use (FD 6:30)', approx(r500b.time, 6.5), JSON.stringify(r500b));
+    const l250 = getKitLoadState(dev, { volumeMl: 250, rollsDeveloped: 0, rollsInRun: 2, filmFormat: '135-36' });
+    check('Tetenal E-6 250 mL films 1 & 2 together uses 2nd-use exception', l250.error === null && l250.bandIndex === 1 && /2nd-use/.test(l250.note || ''), JSON.stringify(l250));
+    const r250 = run({ volumeMl: 250, rollsDeveloped: 0, rollsInRun: 2 });
+    check('Tetenal E-6 250 mL together FD 6:30 and warns 2nd-use schedule', approx(r250.time, 6.5) && /2nd-use/.test(r250.warning || ''), JSON.stringify(r250));
+    const r250span = run({ volumeMl: 250, rollsDeveloped: 1, rollsInRun: 2 });
+    check('Tetenal E-6 250 mL 1 prior + 2 now spans tiers → withheld', /span use tier/.test(r250span.error || ''), JSON.stringify(r250span));
+    const r330a = run({ volumeMl: 330, rollsDeveloped: 0, rollsInRun: 2 });
+    const r330b = run({ volumeMl: 330, rollsDeveloped: 2, rollsInRun: 2 });
+    const r330c = run({ volumeMl: 330, rollsDeveloped: 4, rollsInRun: 1 });
+    check('Tetenal E-6 330 mL 2 together 1-shot 6:15; next 2 2nd use 6:30; 5th roll blocked',
+        approx(r330a.time, 6.25) && approx(r330b.time, 6.5) && /supports up to 4 roll films in total/.test(r330c.error || ''), JSON.stringify([r330a.time, r330b.time, r330c.error]));
+    const r1000 = run({ volumeMl: 1000, rollsDeveloped: 8, rollsInRun: 4 });
+    check('Tetenal E-6 1000 mL 8 prior + 4 together = 3rd use (FD 6:45)', approx(r1000.time, 6.75), JSON.stringify(r1000));
+    const r660 = run({ volumeMl: 660, rollsDeveloped: 6, rollsInRun: 2 });
+    const r660bad = run({ volumeMl: 660, rollsDeveloped: 6, rollsInRun: 3 });
+    check('Tetenal E-6 660 mL 3rd use only 2 rolls fit (max 8)', approx(r660.time, 6.75) && /supports up to 8 roll films in total/.test(r660bad.error || ''), JSON.stringify([r660.time, r660bad.error]));
+    const r120 = run({ volumeMl: 500, rollsDeveloped: 0, rollsInRun: 1, filmFormat: '120' });
+    check('Tetenal E-6 120 format withheld (use table is 135-36 only)', /135-36 film only/.test(r120.error || ''), JSON.stringify(r120));
+    const rSheet = getKitLoadState(dev, { volumeMl: 500, rollsDeveloped: 0, rollsInRun: 1, filmFormat: 'sheet' });
+    check('Tetenal E-6 sheet format withheld', /135-36 film only/.test(rSheet.error || ''), JSON.stringify(rSheet));
+    const nonLoad = getKitLoadState(db.developers.cinestill_c41_kit, { rollsInRun: 2 });
+    check('Kit without load rules rejects simultaneous load', /does not publish simultaneous-load/.test(nonLoad.error || ''), JSON.stringify(nonLoad));
+}
+
+console.log('Ilford DD-X 2019 table for Kodak films');
+{
+    const dd = (film, temp, push) => calc(film, 'ilford_ddx_1_4', temp, push).result;
+    const t100 = dd('kodak_tmax_100', 20, 0), t100_24 = dd('kodak_tmax_100', 24, 0), t100p = dd('kodak_tmax_100', 20, 1);
+    check('T-Max 100/DD-X 20C = 7:00, 24C = 5:00, +1 = 9:00', approx(t100.time, 7) && approx(t100_24.time, 5) && approx(t100p.time, 9) && t100.basis === 'exact_schedule', JSON.stringify([t100, t100_24, t100p]));
+    const t400 = dd('kodak_tmax_400', 24, 0), t400p1 = dd('kodak_tmax_400', 24, 1), t400p2 = dd('kodak_tmax_400', 20, 2), t400m1 = dd('kodak_tmax_400', 20, -1);
+    check('T-Max 400/DD-X 24C = 6:00, +1@24 = 8:00, +2@20 = 13:00, -1@20 = 7:00', approx(t400.time, 6) && approx(t400p1.time, 8) && approx(t400p2.time, 13) && approx(t400m1.time, 7), JSON.stringify([t400, t400p1, t400p2, t400m1]));
+    const tri = dd('kodak_tri_x_400', 20, 0), trip1 = dd('kodak_tri_x_400', 24, 1), trip2 = dd('kodak_tri_x_400', 20, 2), trim1 = dd('kodak_tri_x_400', 24, -1);
+    check('Tri-X/DD-X 20C = 8:00, +1@24 = 8:00, +2@20 = 14:00, -1@24 = 4:30', approx(tri.time, 8) && approx(trip1.time, 8) && approx(trip2.time, 14) && approx(trim1.time, 4.5), JSON.stringify([tri, trip1, trip2, trim1]));
+    const p3200 = dd('kodak_tmax_p3200', 20, 0), p3200_p1 = dd('kodak_tmax_p3200', 24, 1), p3200_m2 = dd('kodak_tmax_p3200', 24, -2), p3200_p2 = dd('kodak_tmax_p3200', 20, 2);
+    check('P3200/DD-X 20C = 11:00, +1@24 = 12:00, -2@24 = 6:00', approx(p3200.time, 11) && approx(p3200_p1.time, 12) && approx(p3200_m2.time, 6), JSON.stringify([p3200, p3200_p1, p3200_m2]));
+    check('P3200/DD-X +2 (EI 12800) withheld — not on Ilford table', typeof p3200_p2.error === 'string' && /No published \+2-stop schedule/.test(p3200_p2.error), JSON.stringify(p3200_p2));
+    check('DD-X Kodak schedules reject unlisted 22C', typeof dd('kodak_tri_x_400', 22, 0).error === 'string');
+}
+
+console.log('Foma cross-film catalogue data (Fomapan 100 & 400)');
+{
+    const f100 = db.films.fomapan_100.developers;
+    const f400 = db.films.fomapan_400.developers;
+    const cases = [
+        [f100, 'kodak_tmax_developer', 5.5], [f100, 'ilford_id11_1_1', 9], [f100, 'ilford_id11_1_3', 15.5],
+        [f100, 'ilford_perceptol_1_1', 10.5], [f100, 'ilford_microphen_1_1', 8.5], [f100, 'ilford_microphen_1_3', 13.5],
+        [f100, 'ilford_perceptol_1_3', 14.5],
+        [f400, 'kodak_tmax_developer', 7.5], [f400, 'kodak_hc110_b', 6.5], [f400, 'ilford_id11_1_1', 12.5],
+        [f400, 'ilford_id11_1_3', 22.5], [f400, 'ilford_microphen_1_1', 12.5], [f400, 'ilford_microphen_1_3', 24.5]
+    ];
+    for (const [film, key, expected] of cases) {
+        const c = film[key];
+        check(`Foma ${key} = ${expected} (exact 20°C schedule)`, !!c && c.exact_schedule && c.time_minutes === expected && c.exact_schedule.temperatures_c.join(',') === '20', JSON.stringify(c && { time: c.time_minutes, temps: c.exact_schedule?.temperatures_c }));
+    }
+    check('Fomapan 100 new Microphen 1+1 combo resolves', !!resolveDeveloper(db.developers, 'ilford_microphen_1_1'));
+    check('Fomapan 100 new Perceptol 1+3 combo resolves', !!resolveDeveloper(db.developers, 'ilford_perceptol_1_3'));
+    check('Fomapan 400 new Microphen 1+3 combo resolves', !!resolveDeveloper(db.developers, 'ilford_microphen_1_3'));
+    const f100m = calc('fomapan_100', 'ilford_microphen_1_1', 20, 0).result;
+    check('Fomapan 100/Microphen 1+1 gives 8:30', approx(f100m.time, 8.5) && f100m.basis === 'exact_schedule', JSON.stringify(f100m));
+    const f100m22 = calc('fomapan_100', 'ilford_microphen_1_1', 22, 0).result;
+    check('Fomapan cross-film schedule rejects unlisted 22°C', typeof f100m22.error === 'string', JSON.stringify(f100m22));
+    check('Database metadata and actual combo count agree at 424', Object.values(db.films).reduce((n, f) => n + Object.keys(f.developers || {}).length, 0) === db.metadata.total_combinations && db.metadata.total_combinations === 424);
+}
+
+console.log('Additional official Ilford combinations (Aug/Sept 2024)');
+{
+    const f100 = db.films.fuji_acros_ii_100; // untouched reference film
+    const cases = [
+        ['ilford_delta_100', 'ilford_microphen_1_3', 14], ['ilford_delta_100', 'ilford_perceptol_1_3', 22],
+        ['ilford_fp4_plus', 'ilford_microphen_1_3', 14], ['ilford_fp4_plus', 'ilford_perceptol_1_3', 21],
+        ['ilford_hp5_plus', 'ilford_microphen_1_3', 23],
+        ['ilford_panf_plus_50', 'ilford_microphen_1_3', 11], ['ilford_panf_plus_50', 'ilford_perceptol_1_3', 17],
+        ['kentmere_100', 'ilford_microphen_1_3', 14.5]
+    ];
+    for (const [filmKey, devKey, expected] of cases) {
+        const c = db.films[filmKey].developers[devKey];
+        check(`${filmKey}/${devKey} = ${expected} (exact 20°C Ilford 1+3)`, !!c && c.exact_schedule && c.time_minutes === expected && c.dilution === '1:3' && c.exact_schedule.temperatures_c.join(',') === '20', JSON.stringify(c && c.time_minutes));
+    }
+    const d100 = calc('ilford_delta_100', 'ilford_perceptol_1_3', 20, 0).result;
+    check('Delta 100/Perceptol 1+3 = 22:00 exact', approx(d100.time, 22) && d100.basis === 'exact_schedule', JSON.stringify(d100));
+    check('Delta 100/Perceptol 1+3 rejects 24°C (only 20°C published)', typeof calc('ilford_delta_100', 'ilford_perceptol_1_3', 24, 0).result.error === 'string');
+    const tmax = (film, dev, temp, push) => calc(film, dev, temp, push).result;
+    const t400 = tmax('kodak_tmax_400', 'ilford_ilfosol_3_1_9', 20, 0), t400_24 = tmax('kodak_tmax_400', 'ilford_ilfosol_3_1_9', 24, 0), t400_p1 = tmax('kodak_tmax_400', 'ilford_ilfosol_3_1_9', 20, 1), t400_m1 = tmax('kodak_tmax_400', 'ilford_ilfosol_3_1_14', 24, -1);
+    check('Kodak T-Max 400/Ilfosol 3 1+9 = 6:00 @20, 5:00 @24, +1 8:30', approx(t400.time, 6) && approx(t400_24.time, 5) && approx(t400_p1.time, 8.5) && t400.basis === 'exact_schedule', JSON.stringify([t400, t400_24, t400_p1]));
+    check('Kodak T-Max 400/Ilfosol 3 1+14 pull 1 @24 = 5:30', approx(t400_m1.time, 5.5), JSON.stringify(t400_m1));
+    const tri = tmax('kodak_tri_x_400', 'ilford_ilfosol_3_1_14', 24, 0), tri_m1 = tmax('kodak_tri_x_400', 'ilford_ilfosol_3_1_14', 20, -1), tri_p1 = tmax('kodak_tri_x_400', 'ilford_ilfosol_3_1_9', 24, 1);
+    check('Tri-X/Ilfosol 3 1+14 = 9:00 @24, pull 1 @20 = 8:30; 1+9 +1 @24 = 8:30', approx(tri.time, 9) && approx(tri_m1.time, 8.5) && approx(tri_p1.time, 8.5), JSON.stringify([tri, tri_m1, tri_p1]));
+    const p3200 = tmax('kodak_tmax_p3200', 'ilford_ilfosol_3_1_9', 24, 0), p3200_m2 = tmax('kodak_tmax_p3200', 'ilford_ilfosol_3_1_14', 20, -2), p3200_p1 = tmax('kodak_tmax_p3200', 'ilford_ilfosol_3_1_14', 24, 1);
+    check('P3200/Ilfosol 3 1+9 @24 = 7:00; 1+14 pull 2 @20 = 11:00; +1 @24 = 15:00', approx(p3200.time, 7) && approx(p3200_m2.time, 11) && approx(p3200_p1.time, 15), JSON.stringify([p3200, p3200_m2, p3200_p1]));
+    const k100 = tmax('kodak_tmax_100', 'ilford_ilfosol_3_1_9', 20, 0);
+    check('Kodak 100 TMax/Ilfosol 3 1+9 = 5:30 with EI 80 caveat', approx(k100.time, 5.5) && /EI 80/.test(k100.eiCaveat || ''), JSON.stringify(k100));
+    check('Ilfosol 3 Kodak schedules reject unlisted 22°C', typeof tmax('kodak_tri_x_400', 'ilford_ilfosol_3_1_9', 22, 0).error === 'string');
+    check('Unused reference film object still valid', !!f100);
+}
+
+console.log('VISION3 cross-process gate');
+{
+    const vision = db.films.kodak_vision3_500t;
+    check('VISION3 Tetenal C-41 without generation is withheld', /Declare/.test(calc('kodak_vision3_500t', 'tetenal_c41_kit', 38, 0).result.error || ''));
+    check('VISION3 unstripped rem-jet is blocked', /contaminates/.test(calc('kodak_vision3_500t', 'tetenal_c41_kit', 38, 0, { filmGeneration: 'remjet', crossProcessOptIn: true }).result.error || ''));
+    check('VISION3 AHU without opt-in is withheld', /Confirm/.test(calc('kodak_vision3_500t', 'tetenal_c41_kit', 38, 0, { filmGeneration: 'ahu' }).result.error || ''));
+    check('VISION3 unknown generation is withheld', /unknown/.test(calc('kodak_vision3_500t', 'tetenal_c41_kit', 38, 0, { filmGeneration: 'nope', crossProcessOptIn: true }).result.error || ''));
+    const ahu = calc('kodak_vision3_500t', 'tetenal_c41_kit', 38, 0, { filmGeneration: 'ahu', crossProcessOptIn: true, rotary: true }).result;
+    check('VISION3 AHU with opt-in calculates 3:15 and warns full bleach is mandatory', approx(ahu.time, 3.25) && /Full bleach is mandatory/.test(ahu.warning || ''), JSON.stringify(ahu));
+    const removed = calc('kodak_vision3_250d', 'cinestill_c41_kit', 39, 0, { filmGeneration: 'remjet_removed', crossProcessOptIn: true }).result;
+    check('VISION3 pre-stripped rem-jet with opt-in warns residual carbon', approx(removed.time, 3.5) && /residual carbon/.test(removed.warning || ''), JSON.stringify(removed));
+    check('Non-VISION3 C-41 needs no generation', !calc('kodak_portra_400', 'tetenal_c41_kit', 38, 0, { rotary: true }).result.error);
+    const allVision = Object.entries(db.films).filter(([, film]) => film.cross_process)
+        .flatMap(([filmKey, film]) => Object.entries(film.developers).map(([devKey, combo]) =>
+            calc(filmKey, devKey, combo.developer_temp_c || 38, 0).result));
+    check('All 15 VISION3 C-41 pairs are withheld without declaration', allVision.length === 15 && allVision.every(result => typeof result.error === 'string'));
+    check('getCrossProcessGate not required for ordinary films', getCrossProcessGate(db.films.kodak_portra_400).required === false);
+    check('VISION3 metadata keeps unstripped rem-jet blocked', vision.cross_process.generations.find(entry => entry.id === 'remjet')?.allowed === false);
+}
+
 console.log('Dilution mixing helper & shelf-life tracker');
 {
     const p150 = parseDilutionRatio('1:50');
     check('parseDilutionRatio 1:50', p150.concParts === 1 && p150.waterParts === 50 && !p150.isStock);
     check('parseDilutionRatio stock', parseDilutionRatio('stock').isStock);
+    const rodinal = { developer: db.developers.adox_rodinal, developerKey: 'adox_rodinal_1_25', combo: { dilution: '1:25' } };
+    check('No tank volume is assumed', computeDilutionMix(rodinal) === null && computeDilutionMix({ ...rodinal, tankVolumeMl: '' }) === null);
+    const rod340 = computeDilutionMix({ ...rodinal, tankVolumeMl: 340, rollsInTank: 2 });
+    check('340 mL means total working solution, independent of roll count', rod340.totalMl === 340 && rod340.concentrateMl === 13.1 && rod340.waterMl === 326.9);
     const rod250 = computeDilutionMix({ developer: db.developers.adox_rodinal, developerKey: 'adox_rodinal_1_50', combo: { dilution: '1:50' }, tankVolumeMl: 250, rollsInTank: 1 });
-    check('Rodinal 1+50 250mL rounds concentrate up to 5mL + 245mL water', rod250.concentrateMl === 5 && rod250.waterMl === 245 && rod250.roundedUp, JSON.stringify(rod250));
+    check('Rodinal 1+50 preserves ratio and suggests 5+250 mL to meet minimum', rod250.concentrateMl === 4.9 && rod250.waterMl === 245.1 && /255 mL/.test(rod250.warnings[0]), JSON.stringify(rod250));
+    const xtol350 = computeDilutionMix({ developer: db.developers.kodak_xtol, developerKey: 'kodak_xtol_1_1', combo: { dilution: '1:1' }, tankVolumeMl: 350, rollsInTank: 2 });
+    check('XTOL 1+1 never becomes 200 + 150 while still labelled 1+1', xtol350.concentrateMl === xtol350.waterMl && /400 mL/.test(xtol350.warnings[0]));
     const rod2r = computeDilutionMix({ developer: db.developers.adox_rodinal, developerKey: 'adox_rodinal_1_50', combo: { dilution: '1:50' }, tankVolumeMl: 300, rollsInTank: 2 });
     check('Rodinal 1+50 2 rolls in 300mL warns under minimum strength', rod2r.warnings.some(w => /Under minimum/.test(w)), JSON.stringify(rod2r));
     const xtol2r = computeDilutionMix({ developer: db.developers.kodak_xtol, developerKey: 'kodak_xtol_1_1', combo: { dilution: '1:1' }, tankVolumeMl: 300, rollsInTank: 2 });
     check('XTOL 1+1 2 rolls in 300mL warns <200mL stock', xtol2r.warnings.some(w => /200 mL/.test(w)), JSON.stringify(xtol2r));
     const hc2r = computeDilutionMix({ developer: db.developers.kodak_hc110, developerKey: 'kodak_hc110_b', combo: { dilution: '1:31' }, tankVolumeMl: 300, rollsInTank: 2 });
-    check('HC-110 B 2 rolls in 300mL warns <12mL syrup', hc2r.warnings.some(w => /12 mL/.test(w)), JSON.stringify(hc2r));
+    check('HC-110 B 2 rolls in 300mL warns below estimated 400mL', hc2r.warnings.some(w => /400 mL/.test(w)), JSON.stringify(hc2r));
+    const hcE = tankVolumeMl => computeDilutionMix({ developer: db.developers.kodak_hc110, developerKey: 'kodak_hc110_e', combo:{dilution:'1:47'}, tankVolumeMl });
+    check('J-24 E metric capacity estimate: 1/3 L', /334 mL/.test(hcE(333).warnings[0]) && !hcE(334).warnings.length);
     const d76_2r = computeDilutionMix({ developer: db.developers.kodak_d76, developerKey: 'kodak_d76_1_1', combo: { dilution: '1:1' }, tankVolumeMl: 473, rollsInTank: 2 });
-    check('D-76 1+1 2 rolls in 473mL triggers +10% boost', d76_2r.d76TwoRollBoost === true, JSON.stringify(d76_2r));
+    check('D-76 1+1 2 rolls in 473mL triggers +10% with no 474mL warning', d76_2r.d76Boost && !d76_2r.warnings.length, JSON.stringify(d76_2r));
+    for (const [rollsInTank, tankVolumeMl, expected] of [[1,237,true],[1,473,false],[2,946,false],[3,500,false],[2,500,false]]) {
+        const mix = computeDilutionMix({ developer: db.developers.kodak_d76, developerKey: 'kodak_d76_1_1', combo: { dilution: '1:1' }, tankVolumeMl, rollsInTank });
+        check(`D-76 1+1 adjustment for ${rollsInTank} rolls in ${tankVolumeMl} mL`, mix.d76Boost === expected);
+    }
     const d76_1r = computeDilutionMix({ developer: db.developers.kodak_d76, developerKey: 'kodak_d76_1_1', combo: { dilution: '1:1' }, tankVolumeMl: 300, rollsInTank: 1 });
-    check('D-76 1+1 1 roll in 300mL no boost', d76_1r.d76TwoRollBoost === false && d76_1r.warnings.length === 0, JSON.stringify(d76_1r));
+    check('D-76 1+1 1 roll in 300mL reports undocumented load without boosting', !d76_1r.d76Boost && d76_1r.warnings.length === 1, JSON.stringify(d76_1r));
     const now = new Date('2026-12-23T12:00:00Z');
-    const ke6Fresh = getShelfLifeStatus(db.developers.kodak_e6_kit, '2026-12-20', 'full', now);
-    const ke6Soon = getShelfLifeStatus(db.developers.kodak_e6_kit, '2026-12-01', 'full', now);
+    const tet = (state, rolls) => getShelfLifeStatus(db.developers.tetenal_e6_kit, '2026-12-01', state, now, rolls);
+    check('Tetenal E-6 shelf life separates full fresh/used and unknown headspace', tet('full',0).limitDays === 56 && tet('full',1).status === 'expired' && tet('half',0).status === 'unknown');
+    const ke6Fresh = getShelfLifeStatus(db.developers.kodak_e6_kit, '2026-12-20', 'nitrogen', now);
+    const ke6Soon = getShelfLifeStatus(db.developers.kodak_e6_kit, '2026-12-01', 'nitrogen', now);
+    check('TI2443 full bottle alone does not establish nitrogen storage', getShelfLifeStatus(db.developers.kodak_e6_kit, '2026-12-01', 'full', now).status === 'unknown');
     const ke6HalfExp = getShelfLifeStatus(db.developers.kodak_e6_kit, '2026-12-10', 'half', now);
-    check('Kodak E-6 TI2443 3 days full = fresh', ke6Fresh.status === 'fresh', JSON.stringify(ke6Fresh));
-    check('Kodak E-6 TI2443 22 days full = soon', ke6Soon.status === 'soon', JSON.stringify(ke6Soon));
+    check('Kodak E-6 TI2443 3 days under nitrogen = fresh', ke6Fresh.status === 'fresh', JSON.stringify(ke6Fresh));
+    check('Kodak E-6 TI2443 22 days under nitrogen = soon', ke6Soon.status === 'soon', JSON.stringify(ke6Soon));
     check('Kodak E-6 TI2443 13 days half-full = expired (1 wk limit)', ke6HalfExp.status === 'expired', JSON.stringify(ke6HalfExp));
-    const ilfExp = getShelfLifeStatus(db.developers.ilford_ilfosol_3, '2026-06-01', 'full', now);
-    check('Ilfosol 3 >4 months full = expired', ilfExp.status === 'expired', JSON.stringify(ilfExp));
+    const ilfExp = getShelfLifeStatus(db.developers.ilford_ilfosol_3, '2024-10-01', 'full', now);
+    const ilfHalfSoon = getShelfLifeStatus(db.developers.ilford_ilfosol_3, '2026-09-15', 'half', now);
+    check('Ilfosol 3 >24 months full = expired (Sept 2024 sheet)', ilfExp.status === 'expired', JSON.stringify(ilfExp));
+    check('Ilfosol 3 half-full 4-month limit uses soon warning', ilfHalfSoon.status === 'soon' && ilfHalfSoon.limitDays === 119, JSON.stringify(ilfHalfSoon));
+    const id11HalfExp = getShelfLifeStatus(db.developers.ilford_id11, '2026-11-20', 'half', now);
+    check('Ilford powder stock half-full 1 month limit = expired', id11HalfExp.status === 'expired' && id11HalfExp.limitDays === 28, JSON.stringify(id11HalfExp));
     const rodOld = getShelfLifeStatus(db.developers.adox_rodinal, '2025-01-01', 'half', now);
     check('Rodinal ~2 yr half-full = still fresh', rodOld.status === 'fresh', JSON.stringify(rodOld));
 }

@@ -4,29 +4,52 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-    <title>DarkroomPro v1.2.0 - Professional Film Development Calculator</title>
+    <title>DarkroomPro v1.3.0 - Professional Film Development Calculator</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="workspace.css">
 </head>
 <body>
     <div class="container">
         <header class="header">
-            <h1>DarkroomPro</h1>
-            <p>Professional Film Development Calculator</p>
+            <div class="header-brand">
+                <div class="header-title-row">
+                    <h1>DarkroomPro</h1>
+                    <span class="version-pill">v1.3.0</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="header-darkroom-btn" class="header-icon-btn" type="button" title="Toggle Red mode" aria-pressed="false">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Red mode</span>
+                </button>
+                <div id="export-section" style="display: none;">
+                    <select id="export-format" class="export-format-select" aria-label="Export format">
+                        <option value="json">JSON</option>
+                        <option value="csv">CSV</option>
+                        <option value="pdf">PDF</option>
+                    </select>
+                    <button id="export" class="header-icon-btn" type="button">Export</button>
+                </div>
+            </div>
         </header>
 
         <main class="calculator">
-            <div class="input-section">
+            <fieldset class="input-section" id="recipe" aria-label="Recipe">
                 <div class="form-section">
-                    <div class="form-section-title">Film &amp; Developer</div>
                     <div class="input-group">
-                        <label for="film-stock">Film Stock</label>
-                        <select id="film-stock" disabled>
-                            <option value="">Loading database...</option>
-                        </select>
+                        <label for="film-stock">Film stock</label>
+                        <div class="film-control">
+                            <select id="film-stock" disabled>
+                                <option value="">Loading database...</option>
+                            </select>
+                            <button type="button" id="search-film" class="icon-button" aria-label="Search film stocks" title="Search film stocks by name, ISO or process" aria-haspopup="dialog" aria-controls="film-picker">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="input-group">
-                        <label for="developer">Developer</label>
+                        <label for="developer" id="developer-label">Developer &amp; dilution</label>
                         <select id="developer" disabled>
                             <option value="">Loading...</option>
                         </select>
@@ -34,17 +57,18 @@
                 </div>
 
                 <div class="form-section">
-                    <div class="form-section-title">Process</div>
                     <div class="input-row">
                         <div class="input-group">
                             <label for="temperature">Temperature (°C)</label>
                             <input type="number" id="temperature" value="20" min="15" max="30" step="0.5">
+                            <select id="schedule-temperature" aria-label="Published temperature (°C)" hidden></select>
                             <button id="kit-temp-toggle" class="link-btn" type="button" style="display: none;">Use kit temperature table</button>
                         </div>
 
                         <div class="input-group">
-                            <label for="push-pull">Push/Pull (stops)</label>
+                            <label for="push-pull">Push / pull</label>
                             <select id="push-pull">
+                                <option value="-3">Pull 3 stops</option>
                                 <option value="-2">Pull 2 stops</option>
                                 <option value="-1">Pull 1 stop</option>
                                 <option value="0" selected>Normal</option>
@@ -56,7 +80,7 @@
                     </div>
 
                     <div class="input-group">
-                        <label for="agitation-method">Agitation Method</label>
+                        <label for="agitation-method">Agitation method</label>
                         <select id="agitation-method">
                             <option value="inversion">Intermittent (inversion)</option>
                             <option value="rotary">Rotary (continuous)</option>
@@ -68,90 +92,121 @@
                         <input type="number" id="rotary-compensation" min="0" max="35" step="1" value="0" aria-label="Rotary compensation percentage">
                     </div>
 
-                    <div class="input-group" id="working-volume-group" style="display: none;">
-                        <label for="working-volume">Working Solution Volume</label>
-                        <select id="working-volume" aria-label="Working solution volume"></select>
-                    </div>
-
-                    <div class="input-row" id="bw-mixing-row" style="display: none;">
-                        <div class="input-group">
-                            <label for="tank-volume">Tank size (mL)</label>
-                            <input type="number" id="tank-volume" min="100" max="2000" step="25" value="300" aria-label="Developing tank volume in milliliters">
-                        </div>
-
-                        <div class="input-group">
-                            <label for="rolls-in-tank">Rolls in tank</label>
-                            <select id="rolls-in-tank" aria-label="Number of rolls in tank">
-                                <option value="1" selected>1 roll</option>
-                                <option value="2">2 rolls</option>
-                                <option value="3">3 rolls</option>
-                                <option value="4">4 rolls</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="mixing-note" id="mixing-note"></div>
-
-                    <div class="input-row">
-                        <div class="input-group">
-                            <label for="rolls-developed">Rolls already developed</label>
-                            <input type="number" id="rolls-developed" min="0" max="30" step="1" value="0" aria-label="Rolls already developed in this batch">
-                            <button id="rolls-reset" class="link-btn" type="button" style="display: none;">Reset batch</button>
-                        </div>
-
-                        <div class="input-group">
-                            <label>Batch capacity</label>
-                            <div class="static-field" id="batch-capacity">Not published</div>
-                        </div>
-                    </div>
-
-                    <div class="input-row" id="shelf-life-row">
-                        <div class="input-group">
-                            <label for="mixed-date">Date mixed / opened</label>
-                            <input type="date" id="mixed-date" aria-label="Date developer was mixed or opened">
-                            <button id="mixed-date-clear" class="link-btn" type="button" style="display: none;">Clear date</button>
-                        </div>
-
-                        <div class="input-group">
-                            <label for="bottle-state">Storage bottle</label>
-                            <select id="bottle-state" aria-label="Developer bottle fill state">
-                                <option value="full" selected>Full / airtight</option>
-                                <option value="half">Half-full / air space</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="shelf-life-note" id="shelf-life-note"></div>
-                    <div class="rolls-note" id="rolls-note"></div>
-                    <div class="process-note" id="process-note"></div>
                 </div>
-
-                <button id="calculate" class="calculate-btn">Calculate Development</button>
-                <div id="export-section" style="display: none;">
-                    <label for="export-format" class="export-label">Export Format</label>
-                    <select id="export-format" class="export-format-select" aria-label="Export format">
-                        <option value="json">JSON</option>
-                        <option value="csv">CSV</option>
-                        <option value="pdf">PDF</option>
-                    </select>
-                    <button id="export" class="export-btn">Export Results</button>
-                </div>
-            </div>
-
-            <div class="results-section">
-                <div class="result-card" id="time-result">
-                    <div class="result-card-header">
-                        <h3>⏱️ Development Time</h3>
-                        <span class="provenance-badge" id="provenance-badge" style="display: none;"></span>
+                <div class="form-section cross-process-section" id="cross-process-group" hidden>
+                    <div class="input-group">
+                        <label for="film-generation">Stock generation / backing</label>
+                        <select id="film-generation" aria-describedby="cross-process-note">
+                            <option value="">Select generation / backing…</option>
+                        </select>
                     </div>
-                    <div class="result-value" id="dev-time">--:--</div>
-                    <div class="result-note" id="time-note">Select film and developer</div>
+                    <label class="cross-process-opt-in" for="cross-process-opt-in">
+                        <input type="checkbox" id="cross-process-opt-in">
+                        <span id="cross-process-opt-in-label">I understand this is C-41 cross-processing, not native ECN-2/ECN-2B</span>
+                    </label>
+                    <div class="cross-process-note" id="cross-process-note" role="status"></div>
                 </div>
+                <div class="recipe-tools" id="recipe-tools" hidden>
+                    <button class="panel-toggle" type="button" id="process-toggle" aria-expanded="false" aria-controls="process-drawer">
+                        <span id="chemistry-title">Mixing &amp; reuse</span>
+                    </button>
+                    <button class="panel-toggle" type="button" id="reference-toggle" aria-expanded="false" aria-controls="recipe-reference">Schedule &amp; sources</button>
+                    <span class="drawer-summary-pill" id="drawer-summary" hidden></span>
+                    <span id="recipe-status"></span>
+                    <button id="calculate" class="inline-action" type="button">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                        <span>Recalculate</span>
+                    </button>
+                </div>
+                <div class="process-drawer-body" id="process-drawer" role="region" aria-labelledby="process-toggle" hidden>
+                            <div class="input-row" id="bw-mixing-row" style="display: none;">
+                                <div class="input-group">
+                                    <label for="tank-volume">Mixed developer in tank (mL)</label>
+                                    <input type="number" id="tank-volume" min="1" step="1" title="Total working developer for this run. Check the tank markings for your film load and agitation method.">
+                                </div>
 
-                <div class="result-card" id="temp-result">
-                    <h3>🌡️ Temperature Info</h3>
-                    <div class="result-value" id="temp-display">--°C</div>
-                    <div class="result-note" id="temp-note">Standard: 20°C</div>
+                                <div class="input-group">
+                                    <label for="rolls-in-tank">Rolls in tank</label>
+                                    <select id="rolls-in-tank" aria-label="Number of rolls in tank">
+                                        <option value="1" selected>1 roll</option>
+                                        <option value="2">2 rolls</option>
+                                        <option value="3">3 rolls</option>
+                                        <option value="4">4 rolls</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="input-row" id="colour-load-row" style="display: none;">
+                                <div class="input-group">
+                                    <label for="film-format">Film format</label>
+                                    <select id="film-format" aria-label="Film format"></select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="rolls-in-run">Rolls in this run</label>
+                                    <select id="rolls-in-run" aria-label="Rolls developed together in this run"></select>
+                                </div>
+                            </div>
+
+                            <div class="input-row" id="edition-row" style="display: none;">
+                                <div class="input-group">
+                                    <label for="kit-edition">Kit edition</label>
+                                    <select id="kit-edition" aria-label="Kit edition"></select>
+                                </div>
+                            </div>
+
+                            <div class="mixing-note" id="mixing-note"></div>
+
+                            <div class="input-row" id="reuse-row">
+                                <div class="input-group">
+                                    <label for="rolls-developed">Previous rolls</label>
+                                    <input type="number" id="rolls-developed" min="0" max="30" step="1" value="0" aria-label="Rolls already developed in this batch">
+                                    <button id="rolls-reset" class="link-btn" type="button" style="display: none;">Reset batch</button>
+                                </div>
+
+                                <div class="input-group" id="previous-runs-group" hidden>
+                                    <label for="previous-runs">Previous runs</label>
+                                    <input type="number" id="previous-runs" min="1" step="1" placeholder="Runs with this batch">
+                                </div>
+                                <div class="input-group" id="working-volume-group" style="display: none;">
+                                    <label for="working-volume">Batch volume</label>
+                                    <select id="working-volume" title="Total volume of the solution being reused"></select>
+                                </div>
+                            </div>
+
+                            <div class="input-row" id="shelf-life-row">
+                                <div class="input-group">
+                                    <label for="mixed-date">Mixed / opened</label>
+                                    <input type="date" id="mixed-date" aria-label="Date developer was mixed or opened">
+                                    <button id="mixed-date-clear" class="link-btn" type="button" style="display: none;">Clear date</button>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="bottle-state">Storage bottle</label>
+                                    <select id="bottle-state" aria-label="Developer bottle fill state">
+                                        <option value="full" selected>Full / airtight</option>
+                                        <option value="half">Half-full / air space</option>
+                                        <option value="nitrogen" hidden disabled>Under nitrogen</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="shelf-life-note" id="shelf-life-note"></div>
+                </div>
+                <div class="recipe-reference" id="recipe-reference" role="region" aria-labelledby="reference-toggle" hidden>
+                        <div class="process-note" id="process-note"></div>
+                        <div class="result-note" id="temp-note"></div>
+                        <div class="batch-summary">Batch capacity: <span id="batch-capacity">Not published</span></div>
+                        <div class="rolls-note" id="rolls-note"></div>
+                        <div class="process-note" id="volume-guidance"></div>
+                </div>
+            </fieldset>
+
+            <div class="process-workspace" id="process-workspace" hidden>
+            <div class="results-section" aria-live="polite">
+                <div class="recipe-result" id="time-result">
+                    <strong id="dev-summary">Developer <span id="dev-time"></span> at <span id="temp-display"></span></strong>
+                    <span class="result-note" id="time-note"></span>
+                    <span class="provenance-badge" id="provenance-badge" style="display: none;"></span>
                 </div>
 
                 <div class="safety-callout" id="safety-callout" style="display: none;"></div>
@@ -160,12 +215,13 @@
             <div class="timer-section" id="timer-section" style="display: none;">
                 <div class="timer-card">
                     <div class="timer-topline">
-                        <h3>Development Timer</h3>
-                        <div class="timer-mode" id="timer-mode">
-                            <button class="mode-btn active" data-mode="auto" type="button">Auto</button>
-                            <button class="mode-btn" data-mode="buffer" type="button">Buffer</button>
-                            <button class="mode-btn" data-mode="manual" type="button">Manual</button>
-                            <input type="number" id="buffer-seconds" class="buffer-seconds" min="1" max="60" step="1" value="5" title="Buffer seconds" aria-label="Buffer seconds" style="display: none;">
+                        <h3 class="section-title">Timer</h3>
+                        <div class="timer-mode" id="timer-mode" role="group" aria-label="Advance to next step">
+                            <button class="mode-btn active" data-mode="auto" type="button" title="Start the next step immediately">Auto</button>
+                            <button class="mode-btn" data-mode="buffer" type="button" title="Count down between steps">Buffer</button>
+                            <button class="mode-btn" data-mode="manual" type="button" title="Wait for Start between steps">Manual</button>
+                            <input type="number" id="buffer-seconds" class="buffer-seconds" min="1" max="60" step="1" value="5" title="Buffer seconds" aria-label="Buffer seconds" hidden>
+                            <span class="buffer-unit" aria-hidden="true">s</span>
                         </div>
                     </div>
                     <div class="timer-step-label" id="timer-step-label">No process loaded</div>
@@ -175,24 +231,18 @@
                     <div class="timer-controls">
                         <button id="start-timer" class="timer-btn start">Start</button>
                         <button id="pause-timer" class="timer-btn pause">Pause</button>
-                        <button id="reset-timer" class="timer-btn reset">Reset</button>
-                        <button id="skip-timer" class="timer-btn ghost">Skip</button>
                         <button id="extend-timer" class="timer-btn ghost">+30s</button>
+                        <button id="skip-timer" class="timer-btn ghost">Skip</button>
+                        <button id="reset-timer" class="timer-btn ghost danger">Reset</button>
                     </div>
-                    <div class="timer-stepper" id="timer-stepper"></div>
-                    <div class="timer-progress-segments" id="timer-progress-segments"></div>
                     <div class="timer-progress">
                         <div class="progress-bar" id="progress-bar"></div>
                     </div>
-                    <div class="timer-custom-row">
-                        <button id="toggle-custom" class="timer-btn ghost" type="button">Customize Steps</button>
-                        <button id="toggle-full-kit" class="timer-btn ghost" type="button" style="display: none;" title="Switch between developer-only and the full verified multi-bath kit sequence">Full kit baths</button>
-                        <span id="custom-badge" class="custom-badge" style="display: none;">customized</span>
-                    </div>
-                    <div class="timer-agitation-row">
-                        <button id="agitation-toggle" class="timer-btn ghost" type="button">Custom Agitation</button>
-                        <span id="agitation-summary" class="agitation-summary"></span>
-                        <button id="agitation-chime" class="timer-btn ghost small" type="button" title="Play a chime when it is time to agitate">Chime</button>
+                    <div id="agitation-summary" class="agitation-summary"></div>
+                    <div class="timer-toolbar">
+                        <button id="agitation-toggle" class="timer-btn ghost" type="button" aria-controls="agitation-options">Custom agitation</button>
+                        <button id="agitation-chime" class="timer-btn ghost" type="button">Agitation chime</button>
+                        <button id="open-focus" class="timer-btn ghost" type="button" title="Toggle focus display (F)">Focus</button>
                     </div>
                     <div id="agitation-options" class="agitation-options" style="display: none;">
                         <label for="agitation-initial">First</label>
@@ -203,28 +253,33 @@
                         <input type="number" id="agitation-duration" min="1" max="120" step="1" value="10" aria-label="Agitation duration in seconds">
                         <span class="agitation-unit">s</span>
                     </div>
-                    <div class="darkroom-row">
-                        <button id="darkroom-toggle" class="timer-btn ghost darkroom-toggle" type="button">Darkroom Mode</button>
-                        <span id="darkroom-options" class="darkroom-options" style="display: none;">
-                            <button id="darkroom-focus" class="timer-btn ghost small" type="button" title="Open the fullscreen display automatically when the timer starts. Press F to toggle it manually at any time.">Auto Fullscreen</button>
-                            <button id="darkroom-chimes" class="timer-btn ghost small" type="button">Chimes</button>
-                            <button id="darkroom-sleep" class="timer-btn ghost small" type="button">No Sleep</button>
-                        </span>
+                    <div id="darkroom-options" class="darkroom-row" hidden>
+                        <button id="darkroom-focus" class="timer-btn ghost small" type="button" title="Open the fullscreen display automatically when the timer starts. Press F to toggle it manually at any time.">Auto fullscreen</button>
+                        <button id="darkroom-sleep" class="timer-btn ghost small" type="button">Keep awake</button>
                     </div>
+                    <div class="sequence-heading">
+                        <h3 class="section-title">Sequence <span id="sequence-total"></span></h3>
+                        <span id="custom-badge" class="custom-badge" style="display: none;">Custom</span>
+                        <button id="toggle-full-kit" class="timer-btn ghost" type="button" style="display: none;" title="Switch between developer-only and full process">Full process</button>
+                        <button id="toggle-custom" class="inline-action" type="button" aria-expanded="false" aria-controls="timer-editor">Edit steps</button>
+                    </div>
+                    <div class="timer-progress-segments" id="timer-progress-segments"></div>
+                    <div class="timer-stepper" id="timer-stepper"></div>
                     <div class="timer-editor" id="timer-editor" style="display: none;"></div>
                 </div>
             </div>
+            </div>
 
             <div class="info-section">
-                <div class="film-info" id="film-info">
-                    <h4>Film Information</h4>
-                    <p id="film-details">Select a film stock to see details</p>
-                </div>
+                <details class="film-info" id="film-info">
+                    <summary class="section-title">Film information</summary>
+                    <div id="film-details">Select a film stock to see details</div>
+                </details>
                 
-                <div class="developer-info" id="developer-info">
-                    <h4>Developer Information</h4>
-                    <p id="developer-details">Select a developer to see details</p>
-                </div>
+                <details class="developer-info" id="developer-info">
+                    <summary class="section-title">Developer information</summary>
+                    <div id="developer-details">Select a developer to see details</div>
+                </details>
             </div>
         </main>
 
@@ -233,6 +288,14 @@
         </footer>
     </div>
 
+    <dialog id="film-picker" aria-labelledby="film-picker-title">
+        <form method="dialog" class="field-heading">
+            <h2 class="section-title" id="film-picker-title">Find film stock</h2>
+            <button class="inline-action">Close</button>
+        </form>
+        <input id="film-query" type="search" aria-label="Search film name, alias, ISO or process" placeholder="Try HP5, 400TX or C-41" autofocus autocomplete="off">
+        <div id="film-matches" aria-label="Matching films"></div>
+    </dialog>
     <div class="focus-overlay" id="focus-overlay" style="display: none;">
         <div class="focus-step-label" id="focus-step-label">Step 1 of 1</div>
         <div class="focus-step-name" id="focus-step-name">Developer</div>
