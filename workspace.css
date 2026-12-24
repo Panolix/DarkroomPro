@@ -251,7 +251,7 @@ summary::-webkit-details-marker { display: none; }
     font-weight: 600;
 }
 .timer-controls .start:hover, .timer-controls .pause:hover,
-.focus-controls .start:hover, .focus-controls .pause:hover { filter: brightness(1.08); }
+.focus-controls .start:hover, .focus-controls .pause:hover { background: #ffc080; }
 .timer-controls .danger {
     background: rgba(244, 67, 54, 0.12);
     border-color: rgba(244, 67, 54, 0.40);

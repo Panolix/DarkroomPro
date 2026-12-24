@@ -279,7 +279,7 @@ select:focus, input:focus {
 .timer-btn.pause:hover,
 .timer-btn.start:focus-visible,
 .timer-btn.pause:focus-visible {
-    filter: brightness(1.08);
+    background: #ffc080;
     border-color: transparent;
 }
 
@@ -888,8 +888,7 @@ select:focus, input:focus {
 }
 
 .export-btn:active {
-    background: var(--film-amber) !important;
-    filter: brightness(0.85);
+    background: #e09a52 !important;
     color: #000000 !important;
 }
 
@@ -1082,7 +1081,7 @@ body.darkroom .focus-overlay {
 .focus-controls .pause:focus-visible {
     outline: none;
     border-color: transparent;
-    filter: brightness(1.08);
+    background: #ffc080;
 }
 
 .focus-overlay .timer-btn {
@@ -1317,10 +1316,14 @@ input:not([type="checkbox"]):focus-visible {
 }
 
 .timer-controls .start:focus-visible,
-.timer-controls .pause:focus-visible,
+.timer-controls .pause:focus-visible {
+    outline: none;
+    background: #ffc080;
+}
+
 .calculate-btn:focus-visible {
     outline: none;
-    filter: brightness(1.08);
+    background: #e8e8e8;
 }
 
 a:focus-visible,
