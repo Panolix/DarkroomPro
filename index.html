@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-    <title>DarkroomPro v1.4.1 - Professional Film Development Calculator</title>
+    <title>DarkroomPro v1.4.2 - Professional Film Development Calculator</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="workspace.css">
 </head>
@@ -14,7 +14,7 @@
             <div class="header-brand">
                 <div class="header-title-row">
                     <h1>DarkroomPro</h1>
-                    <span class="version-pill">v1.4.1</span>
+                    <span class="version-pill">v1.4.2</span>
                 </div>
             </div>
             <div class="header-actions">
@@ -258,10 +258,14 @@
                         <button id="darkroom-sleep" class="timer-btn ghost small" type="button">Keep awake</button>
                     </div>
                     <div class="sequence-heading">
-                        <h3 class="section-title">Sequence <span id="sequence-total"></span></h3>
-                        <span id="custom-badge" class="custom-badge" style="display: none;">Custom</span>
-                        <button id="toggle-full-kit" class="timer-btn ghost" type="button" style="display: none;" title="Switch between developer-only and full process">Full process</button>
-                        <button id="toggle-custom" class="inline-action" type="button" aria-expanded="false" aria-controls="timer-editor">Edit steps</button>
+                        <div class="sequence-title-group">
+                            <h3 class="section-title">Sequence <span id="sequence-total"></span></h3>
+                            <span id="custom-badge" class="custom-badge" style="display: none;">Custom</span>
+                        </div>
+                        <div class="sequence-actions">
+                            <button id="toggle-full-kit" class="timer-btn ghost" type="button" style="display: none;" title="Switch between developer-only and full process">Full process</button>
+                            <button id="toggle-custom" class="timer-btn ghost" type="button" aria-expanded="false" aria-controls="timer-editor">Edit steps</button>
+                        </div>
                     </div>
                     <div class="timer-progress-segments" id="timer-progress-segments"></div>
                     <div class="timer-stepper" id="timer-stepper"></div>

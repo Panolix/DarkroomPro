@@ -1154,6 +1154,7 @@ class DevelopmentTimer {
         this.editorElement.style.display = this.editorOpen ? 'block' : 'none';
         this.stepperElement.hidden = this.editorOpen;
         this.toggleCustomBtn.textContent = this.editorOpen ? 'Done' : 'Edit steps';
+        this.toggleCustomBtn.classList.toggle('active', this.editorOpen);
         this.toggleCustomBtn.setAttribute('aria-expanded', String(this.editorOpen));
         if (this.editorOpen) this.renderEditor();
     }

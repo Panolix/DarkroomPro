@@ -268,10 +268,13 @@ summary::-webkit-details-marker { display: none; }
 .timer-progress { margin: 0 0 10px; height: 4px; }
 .timer-toolbar { margin-top: 9px; }
 .timer-toolbar .timer-btn { height: 34px; padding: 0 11px !important; font-size: var(--caption) !important; }
-.sequence-heading { margin: 16px 0 10px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
-.sequence-heading h3 { margin-right: auto; }
+.sequence-heading { margin: 16px 0 10px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; row-gap: 8px; }
+.sequence-title-group { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-width: 0; }
+.sequence-actions { display: flex; align-items: center; gap: 7px; margin-left: auto; }
+.sequence-heading h3 { margin-right: 0; }
 #sequence-total { font-size: var(--caption); font-weight: 400; color: var(--dark-gray); margin-left: 5px; letter-spacing: normal; }
-#toggle-full-kit { padding: 6px 9px; height: 34px; }
+#toggle-full-kit, #toggle-custom { min-width: 104px; padding: 0 9px; height: 34px; }
+#custom-badge { white-space: nowrap; background: rgba(255, 179, 102, 0.10); }
 .timer-stepper { margin: 0; flex-direction: column; gap: 0; }
 .timer-step-chip {
     display: grid;
