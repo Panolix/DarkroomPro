@@ -30,6 +30,10 @@
     --film-amber: #ffb366;
 }
 
+button, input, select {
+    font-family: inherit;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -1083,7 +1087,12 @@ body.darkroom .focus-overlay {
 
 .focus-overlay .timer-btn {
     padding: 14px 30px;
-    font-size: 1.05rem;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.focus-overlay .timer-btn.ghost {
+    font-weight: 500;
 }
 
 body.focus-open {
