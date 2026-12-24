@@ -25,7 +25,7 @@
     --input-bg: #0d0d0d;
     --success: #4caf50;
     --warning: #ff9800;
-    --error: #f44336;
+    --error: #f87171;
     --darkroom-red: #cc0000;
     --film-amber: #ffb366;
 }
@@ -271,7 +271,7 @@ select:focus, input:focus {
 .timer-btn.pause {
     background: var(--film-amber);
     border: 1px solid transparent;
-    color: var(--primary-color);
+    color: #0d0e0f;
     font-weight: 600;
 }
 
@@ -414,14 +414,14 @@ select:focus, input:focus {
 }
 
 .timer-btn.ghost.danger {
-    background: rgba(244, 67, 54, 0.12);
-    border-color: rgba(244, 67, 54, 0.40);
+    background: rgba(248, 113, 113, 0.10);
+    border-color: rgba(248, 113, 113, 0.35);
     color: var(--error);
 }
 
 .timer-btn.ghost.danger:hover,
 .timer-btn.ghost.danger:focus-visible {
-    background: rgba(244, 67, 54, 0.22);
+    background: rgba(248, 113, 113, 0.20);
     color: var(--error);
     border-color: var(--error);
 }
@@ -883,13 +883,13 @@ select:focus, input:focus {
 
 .export-btn:hover {
     background: var(--film-amber) !important;
-    color: #000000 !important;
+    color: #0d0e0f !important;
     border-color: var(--film-amber) !important;
 }
 
 .export-btn:active {
-    background: #e09a52 !important;
-    color: #000000 !important;
+    background: #ffc080 !important;
+    color: #0d0e0f !important;
 }
 
 .calculate-btn:disabled {
@@ -1033,23 +1033,23 @@ body.darkroom .focus-overlay {
 }
 
 .focus-step-label {
-    font-size: 0.9rem;
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
+    font-size: 0.8125rem;
+    text-transform: none;
+    letter-spacing: normal;
     color: var(--dark-gray);
 }
 
 .focus-step-name {
     font-size: clamp(1.6rem, 4vw, 3rem);
-    font-weight: 300;
+    font-weight: 500;
     color: var(--accent-color);
-    letter-spacing: 0.02em;
+    letter-spacing: normal;
 }
 
 .focus-time {
     font-size: clamp(5rem, 22vw, 18rem);
-    font-weight: 300;
-    letter-spacing: 2px;
+    font-weight: 350;
+    letter-spacing: -0.035em;
     font-variant-numeric: tabular-nums;
     color: var(--accent-color);
     line-height: 1;
@@ -1071,7 +1071,7 @@ body.darkroom .focus-overlay {
 .focus-controls .pause {
     background: var(--film-amber);
     border: 1px solid transparent;
-    color: var(--primary-color);
+    color: #0d0e0f;
     font-weight: 600;
 }
 
@@ -1085,8 +1085,9 @@ body.darkroom .focus-overlay {
 }
 
 .focus-overlay .timer-btn {
-    padding: 14px 30px;
-    font-size: 1rem;
+    height: 38px;
+    padding: 0 22px;
+    font-size: 0.875rem;
     line-height: 1.2;
 }
 
@@ -1106,10 +1107,10 @@ body.focus-open {
    ========================================================================== */
 :root {
     color-scheme: dark;
-    --radius-card: 12px;
-    --radius-inner: 8px;
+    --radius-card: 10px;
+    --radius-inner: 10px;
     --radius-control: 6px;
-    --radius-badge: 4px;
+    --radius-badge: 5px;
 }
 
 body {
@@ -1364,7 +1365,7 @@ body.darkroom .timer-btn.ghost {
     }
 
     .header p {
-        font-size: 0.68rem;
+        font-size: 11px;
         letter-spacing: 0.16em;
     }
 }
@@ -1855,13 +1856,13 @@ body.darkroom .shelf-life-note.expired {
 }
 
 .version-pill {
-    font-size: 0.68rem;
+    font-size: 11.5px;
     font-weight: 500;
-    letter-spacing: 0.04em;
+    letter-spacing: normal;
     color: var(--dark-gray);
     border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 2px 8px;
+    border-radius: 5px;
+    padding: 2px 7px;
 }
 
 .header-actions {
@@ -1928,10 +1929,13 @@ body.darkroom .header-icon-btn {
 }
 
 .process-drawer-summary::before {
-    content: '▸';
+    content: '';
     display: inline-block;
+    width: 10px;
+    height: 10px;
     margin-right: 8px;
-    color: var(--dark-gray);
+    flex-shrink: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23b1b1b5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
     transition: transform 0.15s ease;
 }
 

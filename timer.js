@@ -1240,7 +1240,7 @@ class DevelopmentTimer {
 
             const remove = document.createElement('button');
             remove.className = 'timer-btn ghost small danger';
-            remove.textContent = '×';
+            remove.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.2 3.2l9.6 9.6M12.8 3.2L3.2 12.8"/></svg>';
             remove.title = 'Remove step';
             remove.setAttribute('aria-label', `Remove step ${index + 1}`);
             remove.disabled = !editable || this.steps.length <= 1;

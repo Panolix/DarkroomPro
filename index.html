@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-    <title>DarkroomPro v1.4.0 - Professional Film Development Calculator</title>
+    <title>DarkroomPro v1.4.1 - Professional Film Development Calculator</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="workspace.css">
 </head>
@@ -14,7 +14,7 @@
             <div class="header-brand">
                 <div class="header-title-row">
                     <h1>DarkroomPro</h1>
-                    <span class="version-pill">v1.4.0</span>
+                    <span class="version-pill">v1.4.1</span>
                 </div>
             </div>
             <div class="header-actions">
@@ -291,7 +291,9 @@
     <dialog id="film-picker" aria-labelledby="film-picker-title">
         <form method="dialog" class="field-heading">
             <h2 class="section-title" id="film-picker-title">Find film stock</h2>
-            <button class="inline-action">Close</button>
+            <button class="modal-close-btn" aria-label="Close" title="Close (Esc)">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.2 3.2l9.6 9.6M12.8 3.2L3.2 12.8"/></svg>
+            </button>
         </form>
         <input id="film-query" type="search" aria-label="Search film name, alias, ISO or process" placeholder="Try HP5, 400TX or C-41" autofocus autocomplete="off">
         <div id="film-matches" aria-label="Matching films"></div>
