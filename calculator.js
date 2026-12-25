@@ -1836,7 +1836,7 @@ class DevelopmentCalculator {
         const developer = resolveDeveloper(developerKey);
         const hasKitSteps = !!((film.type !== 'black_white' && developer && developer.process_steps) || film.type === 'black_white');
         if (this.fullKitToggle) {
-            this.fullKitToggle.style.display = hasKitSteps ? 'inline-block' : 'none';
+            this.fullKitToggle.style.display = hasKitSteps ? 'inline-flex' : 'none';
             this.fullKitToggle.classList.toggle('active', hasKitSteps && this.fullKitSteps);
             this.fullKitToggle.textContent = this.fullKitSteps ? 'Full process' : 'Dev only';
             this.fullKitToggle.setAttribute('aria-pressed', String(this.fullKitSteps));
@@ -1953,7 +1953,7 @@ class DevelopmentCalculator {
             const badge = getProvenanceBadge(results.basis, results.filmType);
             this.provenanceBadge.textContent = badge.label;
             this.provenanceBadge.className = `provenance-badge ${badge.tier}`;
-            this.provenanceBadge.style.display = 'inline-block';
+            this.provenanceBadge.style.display = 'inline-flex';
         }
 
         // Update prominent safety/EI/volume callout banner

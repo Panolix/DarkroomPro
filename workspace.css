@@ -219,12 +219,14 @@ summary::-webkit-details-marker { display: none; }
 .version-pill, .drawer-summary-pill, .provenance-badge, .iso-badge, .type-badge, .prod-badge, .custom-badge {
     display: inline-flex;
     align-items: center;
-    height: 22px;
+    justify-content: center;
+    min-height: 22px;
     font-size: 11.5px;
     font-weight: 500;
     letter-spacing: normal;
     text-transform: none;
     line-height: 1;
+    text-align: center;
     padding: 0 7px;
     border-radius: 5px;
 }

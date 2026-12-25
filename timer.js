@@ -1164,7 +1164,7 @@ class DevelopmentTimer {
             const legacy = this.steps.some(step => step.legacy);
             this.customBadge.textContent = legacy ? 'Review saved times' : 'Custom';
             this.customBadge.title = legacy ? 'Older saved steps keep their original times. Check each bath or restore the preset.' : 'Custom sequence';
-            this.customBadge.style.display = this.customized ? 'inline-block' : 'none';
+            this.customBadge.style.display = this.customized ? 'inline-flex' : 'none';
         }
         if (this.editorOpen) this.renderEditor();
     }
@@ -1355,7 +1355,7 @@ class DevelopmentTimer {
         this.customized = true;
         this.scheduleCustomPersist();
         if (this.customBadge) {
-            this.customBadge.style.display = 'inline-block';
+            this.customBadge.style.display = 'inline-flex';
         }
         this.renderStepper();
         this.renderSegments();
