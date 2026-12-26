@@ -18,15 +18,15 @@ Everything runs locally: no account, connection or telemetry.
 
 ## Screenshots
 
-![DarkroomPro main window](Readme-Images/darkroompro-screenshot.png)
+![DarkroomPro main window](docs/screenshots/darkroompro-screenshot.png)
 
 **Main window** — film and developer selection, temperature/push-pull controls, result summary and the multi-step darkroom timer. Shown with Kodak Tri-X 400 in Kodak D-76 stock at 20°C (6:45 inversion schedule).
 
-![DarkroomPro schedule and sources panel](Readme-Images/darkroompro-sources.png)
+![DarkroomPro schedule and sources panel](docs/screenshots/darkroompro-sources.png)
 
 **Schedule & sources** — every exact schedule can show its source, provenance badge, safety notes and known manufacturer conflicts (shown: Ilford HP5 Plus in Rodinal 1:25, including the Ilford vs Agfa/Compard difference).
 
-![DarkroomPro fullscreen focus display](Readme-Images/darkroompro-focus.png)
+![DarkroomPro fullscreen focus display](docs/screenshots/darkroompro-focus.png)
 
 **Fullscreen focus display** — a large, distraction-free timer view for the darkroom, toggled with <kbd>F</kbd> or the Focus button. Shown with Ilford HP5 Plus in Ilford ID-11 stock (7:30).
 
