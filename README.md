@@ -8,6 +8,8 @@ DarkroomPro is a local-first film development calculator and darkroom timer for 
 
 Everything runs locally: no account, connection or telemetry.
 
+**Read the full write-up and technical background:** [DarkroomPro: Film Development Calculator](https://cityframe-photography.com/blog/darkroompro-precision-film-development-calculator) on City Frame Photography.
+
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-blue.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![CI](https://github.com/Panolix/DarkroomPro/actions/workflows/ci.yml/badge.svg)](https://github.com/Panolix/DarkroomPro/actions/workflows/ci.yml)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-blue.svg)
