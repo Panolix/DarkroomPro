@@ -903,7 +903,7 @@ console.log('Deep research audit (2026-12-24) data reconciliation');
     check('HP5/Perceptol stock keeps Ilford 4-roll reuse rule', getEffectiveRollRule(db.developers.ilford_perceptol, null, db.films.ilford_hp5_plus.developers.ilford_perceptol_stock, 0)?.max_rolls === 4);
 
     const d3200 = (dev, temp, push = 0, opts = {}) => calc('ilford_delta_3200', dev, temp, push, opts).result;
-    check('Delta 3200/D-76 added 20°C 10:30, 24°C 9:00, +1 13:00, pull 2 7:00', approx(d3200('kodak_d76_stock', 20).time, 10.5) && approx(d3200('kodak_d76_stock', 24).time, 9) && approx(d3200('kodak_d76_stock', 20, 1).time, 13) && approx(d3200('kodak_d76_stock', 20, -2).time, 8), JSON.stringify([d3200('kodak_d76_stock', 20), d3200('kodak_d76_stock', 24), d3200('kodak_d76_stock', 20, 1)]));
+    check('Delta 3200/D-76 added 20°C 10:30, 24°C 9:00, +1 13:00, pull 2 8:00', approx(d3200('kodak_d76_stock', 20).time, 10.5) && approx(d3200('kodak_d76_stock', 24).time, 9) && approx(d3200('kodak_d76_stock', 20, 1).time, 13) && approx(d3200('kodak_d76_stock', 20, -2).time, 8), JSON.stringify([d3200('kodak_d76_stock', 20), d3200('kodak_d76_stock', 24), d3200('kodak_d76_stock', 20, 1)]));
     check('Delta 3200/HC-110 A added 8:00, 24°C 5:30, +1 13:00; HC-110 B 14:30 / 10:30', approx(d3200('kodak_hc110_a', 20).time, 8) && approx(d3200('kodak_hc110_a', 24).time, 5.5) && approx(d3200('kodak_hc110_a', 20, 1).time, 13) && approx(d3200('kodak_hc110_b', 20).time, 14.5) && approx(d3200('kodak_hc110_b', 24).time, 10.5), JSON.stringify([d3200('kodak_hc110_a', 20), d3200('kodak_hc110_b', 20)]));
     check('Delta 3200/XTOL 7:30 / 7:00 and T-Max Dev 8:30 / 7:30 added', approx(d3200('kodak_xtol_stock', 20).time, 7.5) && approx(d3200('kodak_xtol_stock', 24).time, 7) && approx(d3200('kodak_tmax_developer', 20).time, 8.5) && approx(d3200('kodak_tmax_developer', 24).time, 7.5), JSON.stringify([d3200('kodak_xtol_stock', 20), d3200('kodak_tmax_developer', 20)]));
     const d3200r = d3200('kodak_d76_stock', 20, 0, { rotary: true });
@@ -1077,8 +1077,10 @@ console.log('Full JS parity snapshot');
             pushPull: c.pushPull,
             rotary: c.rotary,
             globalTemperatureTable: db.temperature_compensation,
+            filmGeneration: c.filmGeneration ?? null,
+            crossProcessOptIn: !!c.crossProcessOptIn,
         });
-        const id = `${c.film}/${c.developer}/${c.rotary ? 'rotary' : 'manual'}@${c.temperature}`;
+        const id = `${c.film}/${c.developer}/${c.rotary ? 'rotary' : 'manual'}@${c.temperature}/${c.pushPull}`;
         if (c.error) {
             if (!r.error) mismatches.push(`${id}: expected error, got ${r.time}`);
             continue;

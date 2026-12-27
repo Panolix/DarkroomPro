@@ -1697,7 +1697,11 @@ class DevelopmentCalculator {
                     const usesPublishedRotary = this.rotary && !!rustResult.hasMethodSchedule;
                     const rotaryAdjusted = this.rotary && filmForType && filmForType.type === 'black_white' && !usesPublishedRotary;
                     if (rotaryAdjusted) {
-                        adjustedRustTime = Math.max(0.1, adjustedRustTime * (1 - this.rotaryCompensation / 100));
+                        adjustedRustTime = adjustedRustTime * (1 - this.rotaryCompensation / 100);
+                        if (adjustedRustTime * 60 < 60) {
+                            this.showError(`Calculated B&W development time is under 1 minute (${Math.round(adjustedRustTime * 60)} s). This is an unsafe extrapolation; check the film/developer manual, temperature and agitation settings.`);
+                            return;
+                        }
                     }
                     const mixInfo = this.updateMixingUI();
                     if (mixInfo?.d76Boost) {

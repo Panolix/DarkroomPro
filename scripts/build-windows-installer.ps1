@@ -102,7 +102,7 @@ try {
         }
     }
     if (-not $iscc) {
-        throw "Inno Setup 6 (ISCC.exe) not found."
+        throw "Inno Setup 6/7 (ISCC.exe) not found."
     }
 
     $outPath = [System.IO.Path]::GetFullPath((Join-Path $root $OutDir))

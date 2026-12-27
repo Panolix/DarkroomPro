@@ -111,16 +111,27 @@ impl CalculationEngine {
         let developer = self.find_developer(&database.developers, &request.developer_key)?;
         let dev_data = self.find_developer_data(film, &request.developer_key)?;
         if let Some(withheld) = &dev_data.withheld {
+            let status = withheld
+                .get("status")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let default_label = if status == "nr" {
+                "NR — not recommended"
+            } else {
+                "Unverified — test roll required"
+            };
             let label = withheld
                 .get("label")
                 .and_then(|v| v.as_str())
-                .unwrap_or("Withheld");
+                .unwrap_or(default_label);
             let reason = withheld
                 .get("reason")
                 .and_then(|v| v.as_str())
-                .unwrap_or("");
+                .filter(|s| !s.is_empty())
+                .map(|s| format!(" {}", s))
+                .unwrap_or_default();
             return Err(CalculationError::Withheld(format!(
-                "{} in {}: {}. {}",
+                "{} in {}: {}.{}",
                 film.name, developer.name, label, reason
             )));
         }
@@ -1325,6 +1336,42 @@ mod tests {
             engine.calculate_development(request("kentmere_100", "kodak_hc110_b", 20, 0)),
             Err(CalculationError::Withheld(_))
         ));
+        let mut fallback_db: Database =
+            serde_json::from_str(&content).expect("bundled database parses");
+        let combo = fallback_db
+            .films
+            .get_mut("kentmere_100")
+            .unwrap()
+            .developers
+            .get_mut("kodak_hc110_b")
+            .unwrap();
+        combo.withheld = Some(serde_json::json!({ "status": "nr" }));
+        let mut nr_engine = CalculationEngine::new();
+        nr_engine.load_database(fallback_db.clone());
+        let nr_err = nr_engine
+            .calculate_development(request("kentmere_100", "kodak_hc110_b", 20, 0))
+            .unwrap_err()
+            .to_string();
+        assert!(nr_err.ends_with("NR — not recommended."), "{}", nr_err);
+        fallback_db
+            .films
+            .get_mut("kentmere_100")
+            .unwrap()
+            .developers
+            .get_mut("kodak_hc110_b")
+            .unwrap()
+            .withheld = Some(serde_json::json!({ "status": "unverified", "reason": "Test." }));
+        let mut unv_engine = CalculationEngine::new();
+        unv_engine.load_database(fallback_db);
+        let unv_err = unv_engine
+            .calculate_development(request("kentmere_100", "kodak_hc110_b", 20, 0))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            unv_err.ends_with("Unverified — test roll required. Test."),
+            "{}",
+            unv_err
+        );
         assert_eq!(
             engine
                 .calculate_development(request("fomapan_100", "kodak_d76_stock", 16, 0))
@@ -1388,21 +1435,24 @@ mod tests {
                 .expect("decimal temperature");
             let push_pull = case["pushPull"].as_i64().expect("pushPull") as i32;
             let rotary = case["rotary"].as_bool().expect("rotary");
+            let film_generation = case["filmGeneration"].as_str().map(str::to_string);
+            let cross_process_opt_in = case["crossProcessOptIn"].as_bool().unwrap_or(false);
             let result = engine.calculate_development(CalculationRequest {
                 film_key: film_key.clone(),
                 developer_key: developer_key.clone(),
                 temperature,
                 push_pull,
                 rotary,
-                film_generation: None,
-                cross_process_opt_in: false,
+                film_generation,
+                cross_process_opt_in,
             });
             let id = format!(
-                "{}/{} / {} @ {}",
+                "{}/{} / {} @ {} / {}",
                 film_key,
                 developer_key,
                 if rotary { "rotary" } else { "manual" },
-                temperature
+                temperature,
+                push_pull
             );
             if case["error"].as_bool() == Some(true) {
                 if result.is_ok() {
