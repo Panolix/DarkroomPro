@@ -75,7 +75,9 @@ body .section-title, .info-header h3 {
     font-size: var(--caption) !important;
     padding: 0 26px 0 10px !important;
 }
-#export { color: var(--film-amber); }
+/* Export swaps labels ("Calculate first" / "Export Results" / "Exported!").
+   Reserve the widest state so the format select beside it never shifts. */
+#export { color: var(--film-amber); min-width: 124px; justify-content: center; }
 
 .calculator { grid-template-columns: minmax(0,1fr); gap: var(--panel-gap); }
 .input-section, .process-workspace, .input-group, .info-section > * { min-width: 0; }
@@ -257,7 +259,7 @@ summary::-webkit-details-marker { display: none; }
 }
 .timer-next { margin: 3px 0 0; }
 .timer-controls { gap: 8px; flex-wrap: wrap; margin: 14px 0; }
-.timer-controls .timer-btn { height: 38px; padding: 0 18px; font-size: var(--body); }
+.timer-controls .timer-btn { height: 38px; padding: 0 18px; font-size: var(--body); white-space: nowrap; }
 .timer-controls .start, .timer-controls .pause,
 .focus-controls .start, .focus-controls .pause {
     min-width: 122px;
@@ -266,6 +268,9 @@ summary::-webkit-details-marker { display: none; }
     color: #0d0e0f;
     font-weight: 600;
 }
+/* Start/Pause swap labels ("Start" ↔ "Start Next Step", "Pause" ↔ "Resume").
+   Reserve the widest label so the centred timer buttons never resize or shift. */
+.timer-controls .start, .focus-controls .pause { min-width: 168px; }
 .timer-controls .start:hover, .timer-controls .pause:hover,
 .focus-controls .start:hover, .focus-controls .pause:hover { background: #ffc080; }
 .timer-controls .danger {

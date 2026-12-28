@@ -339,10 +339,16 @@ button:active:not(:disabled) {
     letter-spacing: 0.02em;
 }
 
+/* The buffer-seconds field sits in a permanently reserved third column so
+   toggling Auto/Buffer/Manual never shifts the segmented tabs under the cursor. */
 .timer-mode {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 70px auto;
     align-items: center;
+    justify-content: end;
 }
+.timer-mode .buffer-seconds[hidden] { display: block; visibility: hidden; }
+.timer-mode .buffer-seconds[hidden] + .buffer-unit { display: inline; visibility: hidden; }
 
 .timer-mode-tabs {
     display: inline-flex;
