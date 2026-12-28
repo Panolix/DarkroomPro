@@ -1,16 +1,18 @@
 /* Shared type roles for the recipe, timer and reference panels. */
 :root {
-    --badge: 0.75rem;
-    --caption: 0.8125rem;
-    --body: 0.875rem;
-    --heading: 1.0625rem;
+    --badge: 13px;
+    --caption: 13px;
+    --body: 14px;
+    --heading: 16px;
     --panel-gap: 16px;
-    --dark-gray: #b1b1b5;
-    --success: #86c997;
-    --surface: #191a1c;
-    --input-bg: #101113;
-    --background-color: #0d0e0f;
-    --border: #343538;
+    --dark-gray: #a1a1aa;
+    --success: #4caf50;
+    --surface: #161618;
+    --input-bg: #111113;
+    --background-color: #0c0c0d;
+    --border: #333338;
+    --radius-control: 6px;
+    --radius-card: 10px;
 }
 
 [hidden] { display: none !important; }
@@ -32,7 +34,7 @@ body .section-title, .info-header h3 {
     margin-bottom: var(--panel-gap) !important;
 }
 .header h1 { font-size: 1.4rem !important; font-weight: 500; letter-spacing: -.035em; }
-.header-icon-btn, .inline-action, .mode-btn, .timer-btn.ghost, .timer-btn.ghost.small, .link-btn, .timer-editor-add .timer-btn {
+.header-icon-btn, .inline-action, .timer-btn.ghost, .timer-btn.ghost.small, .link-btn, .timer-editor-add .timer-btn {
     font-size: var(--caption);
     font-weight: 500;
     text-transform: none;
@@ -52,7 +54,16 @@ body .section-title, .info-header h3 {
     cursor: pointer;
 }
 .inline-action:hover { color: var(--accent-color); }
-.header-icon-btn, .panel-toggle, .timer-mode .mode-btn { height: 34px; }
+.header-icon-btn, .panel-toggle { height: 34px; }
+.timer-mode .mode-btn {
+    height: 28px;
+    min-height: 28px;
+    font-size: var(--caption);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.timer-mode .mode-btn.active { font-weight: 500; }
 .inline-action:disabled { opacity: .55; cursor: default; }
 .field-heading { justify-content: space-between; }
 .field-heading .inline-action { min-height: 25px; }
@@ -86,7 +97,7 @@ body .section-title, .info-header h3 {
     cursor: pointer;
     font-size: var(--caption);
     font-weight: 500;
-    transition: border-color .15s, color .15s;
+    transition: border-color var(--t-control), color var(--t-control), background-color var(--t-control), transform var(--t-press);
 }
 .icon-button { width: 42px; color: var(--film-amber); }
 .icon-button:hover, .panel-toggle:hover, .panel-toggle[aria-expanded=true] {
@@ -103,7 +114,7 @@ body .section-title, .info-header h3 {
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
     transform: translateY(-2px) rotate(45deg);
-    transition: transform .14s;
+    transition: transform var(--t-control);
 }
 .panel-toggle[aria-expanded=true]::after { transform: translateY(1px) rotate(225deg); }
 .recipe-tools #calculate { margin-left: auto; }
@@ -205,7 +216,7 @@ summary::-webkit-details-marker { display: none; }
     margin-right: 8px;
     flex-shrink: 0;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23b1b1b5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-    transition: transform 0.15s ease;
+    transition: transform var(--t-control);
 }
 .calculator details[open] > summary::before { transform: rotate(90deg); }
 .recipe-reference > div { margin: 4px 0; }
@@ -221,7 +232,7 @@ summary::-webkit-details-marker { display: none; }
     align-items: center;
     justify-content: center;
     min-height: 22px;
-    font-size: 11.5px;
+    font-size: var(--caption);
     font-weight: 500;
     letter-spacing: normal;
     text-transform: none;
@@ -234,7 +245,7 @@ summary::-webkit-details-marker { display: none; }
 .safety-callout { padding: 9px 13px; }
 .timer-section { margin-top: 12px; }
 .timer-topline { gap: 8px; margin-bottom: 0; }
-.mode-btn { padding: 6px 11px; }
+.mode-btn { padding: 0 11px; }
 .timer-step-name { font-size: var(--heading); font-weight: 500; letter-spacing: normal; }
 .timer-step-label { margin-top: 2px; text-transform: none; }
 #timer-display {
@@ -358,7 +369,7 @@ summary::-webkit-details-marker { display: none; }
     background: transparent;
     color: var(--dark-gray);
     cursor: pointer;
-    transition: background 120ms ease, color 120ms ease;
+    transition: background var(--t-control), color var(--t-control), transform var(--t-press);
 }
 #film-picker .modal-close-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-color); }
 #film-query { margin: 8px 0; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--border); }

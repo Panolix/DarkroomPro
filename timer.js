@@ -1046,7 +1046,7 @@ class DevelopmentTimer {
         } else if (wholeSeconds <= 30) {
             this.displayElement.style.color = 'var(--warning)';
         } else {
-            this.displayElement.style.color = 'var(--accent-color)';
+            this.displayElement.style.color = 'var(--text-color)';
         }
 
         this.updateFocusOverlay();

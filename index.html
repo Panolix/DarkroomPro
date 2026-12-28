@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-    <title>DarkroomPro v1.4.5 - Professional Film Development Calculator</title>
+    <title>DarkroomPro v1.5.0 - Professional Film Development Calculator</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="workspace.css">
 </head>
@@ -14,7 +14,7 @@
             <div class="header-brand">
                 <div class="header-title-row">
                     <h1>DarkroomPro</h1>
-                    <span class="version-pill">v1.4.5</span>
+                    <span class="version-pill">v1.5.0</span>
                 </div>
             </div>
             <div class="header-actions">
@@ -217,9 +217,11 @@
                     <div class="timer-topline">
                         <h3 class="section-title">Timer</h3>
                         <div class="timer-mode" id="timer-mode" role="group" aria-label="Advance to next step">
-                            <button class="mode-btn active" data-mode="auto" type="button" title="Start the next step immediately">Auto</button>
-                            <button class="mode-btn" data-mode="buffer" type="button" title="Count down between steps">Buffer</button>
-                            <button class="mode-btn" data-mode="manual" type="button" title="Wait for Start between steps">Manual</button>
+                            <div class="timer-mode-tabs">
+                                <button class="mode-btn active" data-mode="auto" type="button" title="Start the next step immediately">Auto</button>
+                                <button class="mode-btn" data-mode="buffer" type="button" title="Count down between steps">Buffer</button>
+                                <button class="mode-btn" data-mode="manual" type="button" title="Wait for Start between steps">Manual</button>
+                            </div>
                             <input type="number" id="buffer-seconds" class="buffer-seconds" min="1" max="60" step="1" value="5" title="Buffer seconds" aria-label="Buffer seconds" hidden>
                             <span class="buffer-unit" aria-hidden="true">s</span>
                         </div>
