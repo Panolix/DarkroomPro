@@ -1121,10 +1121,6 @@ class DevelopmentTimer {
 
     flashTimer() {
         this.stopFlash();
-        if (typeof window !== 'undefined' && window.matchMedia &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            return;
-        }
         let flashes = 0;
         this.flashInterval = setInterval(() => {
             this.displayElement.style.opacity = this.displayElement.style.opacity === '0.3' ? '1' : '0.3';

@@ -78,6 +78,11 @@ body .section-title, .info-header h3 {
 /* Export swaps labels ("Calculate first" / "Export Results" / "Exported!").
    Reserve the widest state so the format select beside it never shifts. */
 #export { color: var(--film-amber); min-width: 124px; justify-content: center; }
+#export.is-exported {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: transparent;
+    color: #34d399;
+}
 
 .calculator { grid-template-columns: minmax(0,1fr); gap: var(--panel-gap); }
 .input-section, .process-workspace, .input-group, .info-section > * { min-width: 0; }
@@ -99,11 +104,22 @@ body .section-title, .info-header h3 {
     cursor: pointer;
     font-size: var(--caption);
     font-weight: 500;
-    transition: border-color var(--t-control), color var(--t-control), background-color var(--t-control), transform var(--t-press);
+    will-change: transform;
+    transition: border-color 100ms ease-out, color 100ms ease-out, background-color 100ms ease-out, transform 90ms ease-out;
 }
 .icon-button { width: 42px; color: var(--film-amber); }
-.icon-button:hover, .panel-toggle:hover, .panel-toggle[aria-expanded=true] {
+.icon-button:hover {
     border-color: var(--film-amber);
+    color: var(--film-amber);
+}
+.panel-toggle:hover {
+    background: var(--hover-bg, #242428);
+    border-color: transparent;
+    color: var(--text-color);
+}
+.panel-toggle[aria-expanded=true] {
+    background: rgba(255, 179, 102, 0.14);
+    border-color: transparent;
     color: var(--film-amber);
 }
 .recipe-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; }
@@ -166,9 +182,11 @@ body .section-title, .info-header h3 {
 .cross-process-note { font-size: var(--caption); color: var(--warning); line-height: 1.45; }
 .cross-process-note:empty { display: none; }
 .timer-mode .buffer-seconds, .agitation-options input { height: 36px; }
-.buffer-unit { margin-left: 5px; font-size: var(--caption); color: var(--dark-gray); }
-.buffer-seconds[hidden] + .buffer-unit { display: none; }
-.timer-mode { flex-wrap: wrap; row-gap: 6px; }
+.timer-mode { position: relative; display: flex; align-items: center; justify-content: flex-end; }
+.timer-mode .buffer-seconds { position: absolute; top: calc(100% + 6px); left: calc(50% - 4px); right: auto; transform: translate(-50%, 0); width: 68px !important; height: 28px !important; padding: 0 22px 0 10px !important; text-align: right; }
+.timer-mode .buffer-unit { position: absolute; top: calc(100% + 6px); left: calc(50% + 14px); right: auto; margin-left: 0; width: 14px; height: 28px; line-height: 28px; text-align: left; font-size: var(--caption); color: var(--dark-gray); pointer-events: none; z-index: 13; }
+.timer-mode .buffer-seconds[hidden],
+.timer-mode .buffer-seconds[hidden] + .buffer-unit { display: none; }
 .field-heading { margin-bottom: 4px; }
 .container select, .container input, #film-query, .container .timer-editor-row input {
     font-size: var(--body) !important;
@@ -374,10 +392,22 @@ summary::-webkit-details-marker { display: none; }
     background: transparent;
     color: var(--dark-gray);
     cursor: pointer;
-    transition: background var(--t-control), color var(--t-control), transform var(--t-press);
+    will-change: transform;
+    transition: background 100ms ease-out, color 100ms ease-out, transform 90ms ease-out;
 }
 #film-picker .modal-close-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-color); }
-#film-query { margin: 8px 0; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--border); }
+#film-query {
+    margin: 8px 0;
+    height: 32px;
+    background: #111113;
+    color: var(--text-color);
+    border: 1px solid #636368;
+    border-radius: 6px;
+    cursor: text;
+    transition: border-color 120ms ease-out;
+}
+#film-query:hover { border-color: #7a7a7a; background: #111113; }
+#film-query:focus-visible { outline: none; border-color: var(--film-amber); box-shadow: none; }
 #film-matches { max-height: 52vh; overflow: auto; }
 #film-matches button {
     display: flex;

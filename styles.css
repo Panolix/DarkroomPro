@@ -19,21 +19,23 @@
     --dark-gray: #a1a1aa;
     --shadow: rgba(255, 179, 102, 0.12);
     --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
-    --t-control: 200ms var(--ease-silk);
+    --t-control: 220ms var(--ease-silk);
     --transition: all var(--t-control);
     --fast-transition: all var(--t-control);
-    --t-press: 110ms var(--ease-silk);
+    --t-press: 140ms var(--ease-silk);
     --radius-control: 6px;
     --radius-card: 10px;
     
     /* DarkroomPro Specific Colors */
     --surface: #161618;
     --border: #333338;
+    --input-border: #636368;
+    --input-border-hover: #7a7a7a;
     --input-bg: #111113;
     --success: #4caf50;
     --warning: #ff9800;
     --error: #f87171;
-    --darkroom-red: #cc0000;
+    --darkroom-red: #f87171;
     --film-amber: #ffb366;
 }
 
@@ -46,6 +48,21 @@ button, input, select {
     padding: 0;
     box-sizing: border-box;
 }
+html {
+    scrollbar-gutter: stable;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: #35353a;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: #52525a; }
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: #35353a transparent; }
+}
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -53,7 +70,7 @@ body {
     color: var(--text-color);
     min-height: 100vh;
     line-height: 1.6;
-    font-weight: 300;
+    font-weight: 400;
     overflow-x: hidden;
 }
 
@@ -61,28 +78,6 @@ body {
     max-width: 1200px;
     margin: 0 auto;
     padding: 20px;
-}
-
-.header {
-    text-align: center;
-    margin-bottom: 40px;
-    padding: 40px 0;
-    background: var(--primary-color);
-    border: 1px solid var(--border);
-    border-radius: 0;
-    box-shadow: 0 4px 20px var(--shadow);
-}
-
-.header h1 {
-    margin-bottom: 10px;
-    font-weight: 300;
-    letter-spacing: -0.02em;
-}
-
-.header p {
-    font-size: 1.2rem;
-    color: var(--dark-gray);
-    font-weight: 300;
 }
 
 .calculator {
@@ -128,15 +123,18 @@ select, input {
     height: 52px;
     padding: 0 20px;
     background-color: var(--input-bg);
-    border: 1px solid var(--border);
-    border-radius: 0;
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius-control);
     color: var(--text-color);
     font-size: 1rem;
-    font-weight: 300;
+    font-weight: 400;
     line-height: 1.4;
     transition: var(--fast-transition);
     font-family: inherit;
     box-sizing: border-box;
+}
+select:hover, input:hover {
+    border-color: var(--input-border-hover);
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator {
@@ -155,7 +153,7 @@ body.darkroom input[type="date"]::-webkit-calendar-picker-indicator {
     opacity: 0.9;
 }
 
-select:focus, input:focus {
+select:focus-visible, input:focus-visible {
     outline: none;
     border-color: var(--accent-color);
     box-shadow: 0 0 0 2px var(--shadow);
@@ -186,8 +184,8 @@ select:focus, input:focus {
 }
 
 .calculate-btn:active {
-    transform: scale(0.98);
-    transition: transform var(--t-press);
+    transform: scale(0.98) translateZ(0);
+    transition: transform 90ms ease-out;
 }
 
 .results-section {
@@ -220,17 +218,18 @@ select:focus, input:focus {
 
 .result-value {
     font-size: 2.8rem;
-    font-weight: 300;
+    font-weight: 400;
     color: var(--text-color);
     margin-bottom: 15px;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
 }
 
 .result-note {
     color: var(--dark-gray);
     font-size: 0.9rem;
-    font-weight: 300;
+    font-weight: 400;
 }
 
 .timer-section {
@@ -268,16 +267,20 @@ select:focus, input:focus {
     padding: 12px 24px;
     border: none;
     border-radius: 0;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.2;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: background-color 100ms ease-out, border-color 100ms ease-out, color 100ms ease-out, transform 90ms ease-out;
     font-size: 1rem;
 }
 
+button {
+    will-change: transform;
+}
+
 button:active:not(:disabled) {
-    transform: scale(0.98);
-    transition: transform var(--t-press);
+    transform: scale(0.98) translateZ(0);
+    transition: transform 90ms ease-out;
 }
 
 .timer-btn.start,
@@ -285,7 +288,7 @@ button:active:not(:disabled) {
     background: var(--film-amber);
     border: 1px solid transparent;
     color: #0d0e0f;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .timer-btn.start:hover,
@@ -334,43 +337,98 @@ button:active:not(:disabled) {
 
 .timer-topline h3 {
     margin: 0;
-    font-weight: 300;
+    font-weight: 400;
     color: var(--accent-color);
     letter-spacing: 0.02em;
 }
 
-/* The buffer-seconds field sits in a permanently reserved third column so
-   toggling Auto/Buffer/Manual never shifts the segmented tabs under the cursor. */
+/* Flush-right tab bar; compact embedded-unit buffer pill drops cleanly under Buffer tab. */
 .timer-mode {
-    display: grid;
-    grid-template-columns: auto 70px auto;
+    position: relative;
+    display: flex;
     align-items: center;
-    justify-content: end;
+    justify-content: flex-end;
 }
-.timer-mode .buffer-seconds[hidden] { display: block; visibility: hidden; }
-.timer-mode .buffer-seconds[hidden] + .buffer-unit { display: inline; visibility: hidden; }
+@keyframes bufferDropIn {
+    from { opacity: 0; transform: translate(-50%, -3px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+.timer-mode .buffer-seconds {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: calc(50% - 4px);
+    right: auto;
+    width: 68px !important;
+    height: 28px !important;
+    padding: 0 22px 0 10px !important;
+    margin: 0 !important;
+    text-align: right;
+    border-radius: 6px !important;
+    border: 1px solid #3a3a40 !important;
+    background: #161618 !important;
+    color: var(--accent-color) !important;
+    font-size: 0.8125rem !important;
+    font-weight: 500 !important;
+    font-variant-numeric: tabular-nums;
+    box-shadow: none;
+    transform: translate(-50%, 0);
+    animation: bufferDropIn 110ms ease-out;
+    z-index: 12;
+}
+.timer-mode .buffer-seconds::-webkit-outer-spin-button,
+.timer-mode .buffer-seconds::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.timer-mode .buffer-seconds:hover {
+    border-color: #636368 !important;
+}
+.timer-mode .buffer-seconds:focus-visible {
+    outline: none;
+    border-color: var(--accent-color) !important;
+    box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.18);
+}
+.timer-mode .buffer-unit {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: calc(50% + 14px);
+    right: auto;
+    width: 14px;
+    height: 28px;
+    line-height: 28px;
+    text-align: left;
+    font-size: 0.8125rem;
+    color: var(--dark-gray);
+    pointer-events: none;
+    z-index: 13;
+    transform: translate(0, 0);
+}
+.timer-mode .buffer-seconds[hidden],
+.timer-mode .buffer-seconds[hidden] + .buffer-unit {
+    display: none;
+}
 
 .timer-mode-tabs {
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    padding: 3px;
+    padding: 4px;
     background: var(--input-bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-control);
+    border-radius: 10px;
 }
 
 .mode-btn {
     background: transparent;
     color: var(--dark-gray);
     border: none;
-    border-radius: 5px;
+    border-radius: 6px;
     padding: 6px 12px;
     font-size: 0.8125rem;
     font-weight: 500;
     line-height: 1.2;
     cursor: pointer;
-    transition: background-color 200ms var(--ease-silk), color 200ms var(--ease-silk), box-shadow 200ms var(--ease-silk), transform var(--t-press);
+    transition: none;
 }
 
 .mode-btn.active {
@@ -387,17 +445,22 @@ button:active:not(:disabled) {
 }
 
 .mode-btn:focus-visible {
-    outline: 2px solid var(--accent-color);
-    outline-offset: -2px;
+    outline: none;
+    box-shadow: 0 0 0 1px var(--input-bg), 0 0 0 3px var(--accent-color);
+}
+.mode-btn:focus:not(:focus-visible) {
+    outline: none;
 }
 
 .buffer-seconds {
-    width: 70px !important;
-    padding: 8px 10px !important;
-    margin-left: 10px;
-    border: 1px solid var(--border) !important;
+    width: 58px !important;
+    padding: 6px 8px !important;
+    margin-left: 0 !important;
+    border: 1px solid var(--input-border) !important;
+    border-radius: 6px !important;
     background: var(--input-bg) !important;
     color: var(--accent-color) !important;
+    font-variant-numeric: tabular-nums;
 }
 
 .timer-step-label {
@@ -428,7 +491,7 @@ button:active:not(:disabled) {
     border: 1px solid var(--border);
     text-transform: uppercase;
     letter-spacing: 1px;
-    font-weight: 300;
+    font-weight: 400;
     font-size: 0.85rem;
 }
 
@@ -619,7 +682,7 @@ button:active:not(:disabled) {
     margin-top: 60px;
     padding: 30px;
     color: var(--dark-gray);
-    font-weight: 300;
+    font-weight: 400;
     border-top: 1px solid var(--border);
 }
 
@@ -869,7 +932,7 @@ button:active:not(:disabled) {
     padding: 12px 24px !important;
     border-radius: 0px !important;
     font-size: 1rem !important;
-    font-weight: 300 !important;
+    font-weight: 400 !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
     cursor: pointer !important;
     transition: all var(--t-control) !important;
@@ -897,7 +960,7 @@ button:active:not(:disabled) {
     padding: 12px 24px !important;
     border-radius: 0px !important;
     font-size: 1rem !important;
-    font-weight: 300 !important;
+    font-weight: 400 !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
     cursor: pointer !important;
     transition: all var(--t-control) !important;
@@ -987,7 +1050,7 @@ body.darkroom {
     --success: #ff5f52;
     --warning: #ff8a5c;
     --error: #ff2d2d;
-    --darkroom-red: #cc0000;
+    --darkroom-red: #f87171;
     --film-amber: #ff6b3d;
 }
 
@@ -1074,11 +1137,20 @@ body.darkroom .focus-overlay {
 
 .focus-time {
     font-size: clamp(5rem, 22vw, 18rem);
-    font-weight: 350;
+    font-weight: 400;
     letter-spacing: -0.035em;
     font-variant-numeric: tabular-nums;
+    font-optical-sizing: auto;
+    font-synthesis: none;
     color: var(--text-color);
     line-height: 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: auto;
+    /* Composited layer forces smooth grayscale AA instead of jagged RGB ClearType fringes on Windows WebView2 */
+    transform: translateZ(0);
+    will-change: transform;
+    isolation: isolate;
 }
 
 .focus-next {
@@ -1144,10 +1216,13 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* --- Header ------------------------------------------------------------- */
+/* --- Header (single consolidated definition) -------------------------- */
 .header {
+    text-align: center;
     padding: 38px 24px 32px;
     margin-bottom: 32px;
+    background: var(--primary-color);
+    border: 1px solid var(--border);
     border-top: 2px solid var(--film-amber);
     border-radius: var(--radius-card);
     box-shadow: none;
@@ -1182,6 +1257,7 @@ body {
 
 .timer-display {
     text-shadow: none !important;
+    font-variant-numeric: tabular-nums;
 }
 
 /* --- Info panels (flat, shared palette, darkroom-aware) ----------------- */
@@ -1489,7 +1565,7 @@ input,
 /* The Auto/Buffer/Manual control uses the Film Suite recessed tab track. */
 .timer-mode-tabs .mode-btn {
     border: none !important;
-    border-radius: 5px !important;
+    border-radius: 6px !important;
 }
 
 /* --- Custom agitation controls ------------------------------------------ */
@@ -1586,12 +1662,16 @@ input:focus {
 }
 
 .timer-btn,
-.mode-btn,
 .calculate-btn,
 .export-btn {
-    transition: background-color 200ms var(--ease-silk), border-color 200ms var(--ease-silk),
-                color 200ms var(--ease-silk), opacity 200ms var(--ease-silk),
-                box-shadow 200ms var(--ease-silk), transform var(--t-press) !important;
+    transition: background-color 100ms ease-out, border-color 100ms ease-out,
+                color 100ms ease-out, opacity 100ms ease-out,
+                box-shadow 100ms ease-out, transform 90ms ease-out !important;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.mode-btn {
+    transition: none !important;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
 }
@@ -1602,12 +1682,22 @@ input:focus {
 }
 
 .timer-btn:active:not(:disabled),
-.mode-btn:active:not(:disabled),
 .calculate-btn:active:not(:disabled),
 .export-btn:active:not(:disabled) {
-    transform: scale(0.98);
-    transition: transform var(--t-press) !important;
+    transform: scale(0.98) translateZ(0);
+    transition: transform 90ms ease-out !important;
 }
+.mode-btn:active:not(:disabled) {
+    transform: none !important;
+}
+
+#export.is-exported,
+.export-btn.is-exported {
+    background: rgba(52, 211, 153, 0.14) !important;
+    border-color: transparent !important;
+    color: #34d399 !important;
+}
+#export, .timer-btn, .calculate-btn, .export-btn { will-change: transform; }
 
 .input-section {
     transition: none;
@@ -1820,15 +1910,15 @@ select:disabled {
 body.darkroom .provenance-badge.primary,
 body.darkroom .provenance-badge.community,
 body.darkroom .provenance-badge.estimated {
-    color: #ff6b6b;
-    border-color: rgba(204, 0, 0, 0.5);
-    background: rgba(204, 0, 0, 0.14);
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.12);
 }
 
 body.darkroom .safety-callout,
 body.darkroom .mixing-note.warn {
-    border-color: rgba(204, 0, 0, 0.5);
-    background: rgba(204, 0, 0, 0.1);
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.10);
 }
 
 body.darkroom .shelf-life-note.fresh {
@@ -1837,7 +1927,7 @@ body.darkroom .shelf-life-note.fresh {
 
 body.darkroom .shelf-life-note.soon,
 body.darkroom .shelf-life-note.expired {
-    color: #ff6b6b;
+    color: #f87171;
 }
 
 /* ==========================================================================
@@ -1879,10 +1969,17 @@ body.darkroom .shelf-life-note.expired {
     font-size: 13px;
     font-weight: 500;
     letter-spacing: normal;
-    color: var(--dark-gray);
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    padding: 2px 7px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-color);
+    background: rgba(255, 179, 102, 0.14);
+    border: 0;
+    border-radius: 6px;
+    padding: 2px 8px;
+}
+
+body.darkroom .version-pill {
+    color: #f87171;
+    background: rgba(248, 113, 113, 0.14);
 }
 
 .header-actions {
@@ -1912,10 +2009,11 @@ body.darkroom .shelf-life-note.expired {
     border-color: var(--accent-color);
 }
 
-body.darkroom .header-icon-btn {
-    color: #ff6b6b;
-    border-color: rgba(204, 0, 0, 0.6);
-    background: rgba(204, 0, 0, 0.14);
+body.darkroom .header-icon-btn,
+#header-darkroom-btn[aria-pressed="true"] {
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.12);
 }
 
 .input-section {
@@ -2007,9 +2105,9 @@ body.darkroom .drawer-summary-pill.fresh,
 body.darkroom .drawer-summary-pill.warn,
 body.darkroom .drawer-summary-pill.soon,
 body.darkroom .drawer-summary-pill.expired {
-    color: #ff6b6b;
-    border-color: rgba(204, 0, 0, 0.5);
-    background: rgba(204, 0, 0, 0.14);
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.12);
 }
 
 .action-bar {
@@ -2143,10 +2241,109 @@ select {
         animation: none !important;
     }
 
-    *,
-    *::before,
-    *::after {
-        transition-duration: 0.01ms !important;
+    html, body {
         scroll-behavior: auto !important;
     }
 }
+
+
+/* ===== Suite Custom Dark Dropdown (Film Amber · 0ms open / 80ms fade close) ===== */
+.csd {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    min-width: 0;
+}
+.csd.is-open { z-index: 90; }
+.csd-native {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+.csd-trigger {
+    width: 100%;
+    height: 42px;
+    padding: 0 11px;
+    border: 1px solid var(--input-border, #636368);
+    border-radius: 6px;
+    background: var(--input-bg, #111113);
+    color: var(--text-color, #f5f5f4);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    will-change: transform;
+    transition: border-color 90ms ease-out, background-color 90ms ease-out, transform 90ms ease-out;
+}
+#export-section .csd { width: 96px; }
+#export-section .csd-trigger { height: 36px; }
+.csd-trigger:hover:not(:disabled) { border-color: #7a7a7a; background: #1e1e22; }
+.csd-trigger:active:not(:disabled) { transform: scale(0.98) translateZ(0); }
+.csd-trigger:focus-visible { outline: none; box-shadow: 0 0 0 1px #0c0c0d, 0 0 0 3px var(--accent-color, #ffb366); }
+.csd-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+.csd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.csd-chevron { flex: none; color: #a1a1aa; transition: transform 120ms ease-out, color 90ms ease-out; }
+.csd.is-open .csd-trigger { border-color: var(--accent-color, #ffb366); }
+.csd.is-open .csd-chevron { transform: rotate(180deg); color: var(--accent-color, #ffb366); }
+.csd-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 95;
+    min-width: 140px;
+    max-height: 260px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+    background: #1a1a1e;
+    border: 1px solid #35353c;
+    border-radius: 10px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 80ms linear, visibility 0ms linear 80ms;
+}
+.csd.is-flip .csd-menu { top: auto; bottom: calc(100% + 4px); }
+.csd.is-open .csd-menu { opacity: 1; visibility: visible; pointer-events: auto; transition: none; }
+.csd-option {
+    width: 100%;
+    min-height: 28px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #d4d4d8;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 60ms ease-out, color 60ms ease-out;
+}
+.csd-option:hover:not(:disabled),
+.csd-option:focus-visible { outline: none; background: rgba(255, 255, 255, 0.08); color: #fff; }
+.csd-option.is-selected { background: rgba(255, 179, 102, 0.14); color: var(--accent-color, #ffb366); font-weight: 500; }
+.csd-option:disabled { opacity: 0.45; cursor: not-allowed; }
+.csd-check { flex: none; font-size: 12px; }
+body.darkroom .csd-option.is-selected { background: rgba(248, 113, 113, 0.14); color: #f87171; }

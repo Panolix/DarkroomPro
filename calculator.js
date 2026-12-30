@@ -2012,12 +2012,12 @@ class DevelopmentCalculator {
             // Show success message and expose the destination/result via tooltip
             if (typeof result === 'string') this.exportBtn.title = result;
             const originalText = this.exportBtn.textContent;
-            this.exportBtn.textContent = 'Exported!';
-            this.exportBtn.style.backgroundColor = 'var(--success)';
+            this.exportBtn.textContent = 'Exported';
+            this.exportBtn.classList.add('is-exported');
             
             setTimeout(() => {
                 this.exportBtn.textContent = originalText;
-                this.exportBtn.style.backgroundColor = '';
+                this.exportBtn.classList.remove('is-exported');
             }, 2000);
             
         } catch (error) {
