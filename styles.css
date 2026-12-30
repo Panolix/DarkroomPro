@@ -2283,15 +2283,14 @@ select {
     gap: 8px;
     cursor: pointer;
     text-align: left;
-    will-change: transform;
-    transition: border-color 90ms ease-out, background-color 90ms ease-out, transform 90ms ease-out;
+    transition: border-color 120ms ease-out;
 }
 #export-section .csd { width: 96px; }
 #export-section .csd-trigger { height: 36px; }
-.csd-trigger:hover:not(:disabled) { border-color: #7a7a7a; background: #1e1e22; }
-.csd-trigger:active:not(:disabled) { transform: scale(0.98) translateZ(0); }
-.csd-trigger:focus-visible { outline: none; box-shadow: 0 0 0 1px #0c0c0d, 0 0 0 3px var(--accent-color, #ffb366); }
-.csd-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+.csd-trigger:hover:not(:disabled) { border-color: #7a7a7a; background: var(--input-bg, #111113); }
+.csd-trigger:active:not(:disabled) { transform: none; }
+.csd-trigger:focus-visible { outline: none; border-color: var(--accent-color, #ffb366); box-shadow: none; }
+.csd-trigger:disabled { opacity: 0.45; cursor: not-allowed; }
 .csd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .csd-chevron { flex: none; color: #a1a1aa; transition: transform 120ms ease-out, color 90ms ease-out; }
 .csd.is-open .csd-trigger { border-color: var(--accent-color, #ffb366); }
@@ -2313,7 +2312,7 @@ select {
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 4px;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
