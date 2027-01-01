@@ -20,15 +20,23 @@ Everything runs locally: no account, connection or telemetry.
 
 ![DarkroomPro main window](docs/screenshots/darkroompro-screenshot.png)
 
-**Main window** — film and developer selection, temperature/push-pull controls, result summary and the multi-step darkroom timer. Shown with Kodak Tri-X 400 in Kodak D-76 stock at 20°C (6:45 inversion schedule).
+**Main window** — film and developer selection, temperature/push-pull controls, sourced schedule summary, the multi-bath timer and the film/developer information drawers. Shown with Kodak Portra 400 (NC) in CineStill C-41 Powder Kit at 39°C (3:30 developer step, inversion agitation).
 
 ![DarkroomPro schedule and sources panel](docs/screenshots/darkroompro-sources.png)
 
-**Schedule & sources** — every exact schedule can show its source, provenance badge, safety notes and known manufacturer conflicts (shown: Ilford HP5 Plus in Rodinal 1:25, including the Ilford vs Agfa/Compard difference).
+**Schedule & sources** — every exact schedule can show its source, provenance badge, safety notes and known manufacturer conflicts (shown: Kodak Portra 400 NC in CineStill C-41 Powder Kit, with the Schedule table provenance badge expanded).
 
 ![DarkroomPro fullscreen focus display](docs/screenshots/darkroompro-focus.png)
 
-**Fullscreen focus display** — a large, distraction-free timer view for the darkroom, toggled with <kbd>F</kbd> or the Focus button. Shown with Ilford HP5 Plus in Ilford ID-11 stock (7:30).
+**Fullscreen focus display** — a large, distraction-free countdown view for the darkroom, toggled with <kbd>F</kbd> or the Focus button. Shown during the 03:24 developer step with pause, skip and reset controls.
+
+![DarkroomPro film stock search](docs/screenshots/darkroompro-search.png)
+
+**Instant film search** — start typing in the film field to search the 41-film library; results list each film's format and ISO at a glance (shown: Portra 60, 400 and 800).
+
+![DarkroomPro red safelight mode](docs/screenshots/darkroompro-redlight.png)
+
+**Darkroom mode** — a red safelight theme with the same single-screen calculator and timer for use under darkroom lighting, shown with an active 03:05 developer countdown.
 
 ## Features
 
