@@ -16,6 +16,8 @@ Everything runs locally: no account, connection or telemetry.
 
 **[Download the latest release](https://github.com/Panolix/DarkroomPro/releases/latest)**
 
+**Current release: v1.6.1** — [release notes](docs/releases/v1.6.1.md)
+
 ## Screenshots
 
 ![DarkroomPro main window](docs/screenshots/darkroompro-screenshot.png)
@@ -47,10 +49,10 @@ Everything runs locally: no account, connection or telemetry.
 - **Agitation and batch reuse.** Manufacturer reuse rules for Kodak D-76, XTOL and T-Max Developer, Ilford ID-11 / Microphen / Perceptol / ILFOTEC DD-X, Tetenal C-41/E-6, CineStill CS41, Unicolor E-6 and Bellini C-41 editions. Tetenal E-6 models 135-36 loads at 250, 330, 500, 660, 750 or 1000 mL with simultaneous rolls-in-run tracking and rejects loads that span use tiers (including the published 250 mL two-roll exception). Bellini C-41 lets you pick the matching KITC41/1 edition (16 × 135-24, 16 × 135-36 with 4-roll bands, or 12 × 135-36 with 3-roll bands). Other formats and mixed histories are withheld when no manufacturer rule is published.
 - **B&W mixing helper.** Enter the total mixed developer and number of rolls. The app shows concentrate + water volumes, remembers an entered volume, and warns when a fill is below published minimums (e.g. Rodinal 5 mL concentrate/roll, XTOL 100 mL stock/roll, HC-110 tank-capacity guidance, Ilford ID-11/Microphen 1+3 below 400 mL working solution/roll). [Kodak J-78, p. 2](https://imaging.kodakalaris.com/sites/default/files/wysiwyg/pro/chemistry/j78.pdf) +10% cases for D-76 1+1 in 237 mL (1 roll) or 473 mL (2 rolls) are applied only for those printed fills.
 - **Colour chemistry and safety gates.** Kit-specific C-41/E-6 processes include Kodak Flexicolor manual (CIS-211) and rotary (Z-131) sequences, Kodak E-6 TI2443, Tetenal, Unicolor, CineStill CS41 and Bellini. Kodak VISION3 C-41 rows require a declared stock generation (AHU or legacy rem-jet) and explicit cross-process opt-in; unstripped rem-jet is blocked and residual-carbon warnings are shown. Native ECN-2/ECN-2B is not implemented.
-- **Darkroom timer.** Multi-bath presets for nine colour kits and brand-based B&W finishing sequences with editable/reorderable custom steps, mm:ss or decimal-minute input, legacy-save review warnings, lock-while-running, stale-result protection, Auto/Buffer/Manual transitions and per-step agitation cues (including published Ilford/Kodak fixer cadences). The preview includes a D-96 cine-machine reference baseline for Double-X 5222/BwXX, explicitly labelled as not a small-tank schedule.
+- **Darkroom timer.** Multi-bath presets for nine colour kits and brand-based B&W finishing sequences with editable/reorderable custom steps, mm:ss or decimal-minute input, legacy-save review warnings, lock-while-running, stale-result protection, Auto/Buffer/Manual transitions, **+30s extend** and **Skip** controls, 30/10/5-second warning beeps and per-step agitation cues (including published Ilford/Kodak fixer cadences). The preview includes a D-96 cine-machine reference baseline for Double-X 5222/BwXX, explicitly labelled as not a small-tank schedule.
 - **Mix-date shelf-life warnings.** Enter the mixing date and bottle state to see keeping-time status. Kodak TI2443's four-week limit requires nitrogen; Tetenal E-6 assumes completely full bottles and counts used First Developer conservatively. Check secondary baths separately.
-- **Darkroom mode.** Red safelight theme, wake lock, fullscreen focus display toggled with <kbd>F</kbd>, and a compact single-column layout.
-- **Export.** JSON, CSV or PDF calculation summaries with notes, ranges and warnings.
+- **Darkroom mode.** Red-only safelight styling across the calculator, timer, dropdowns, badges, panels and exports, plus wake lock, fullscreen focus display toggled with <kbd>F</kbd> (and kept in sync when leaving fullscreen externally) and a compact single-column layout.
+- **Export.** JSON, CSV or PDF calculation summaries with notes, ranges, warnings, consistent `M:SS` step times and rounded minutes; PDF conversion loads on demand.
 - **Local-first and offline.** No account, network calls, telemetry or external runtime. The Rust backend, frontend assets, database and font are bundled.
 
 ## Installation
@@ -117,7 +119,7 @@ For data corrections, edit `complete_database.json` (then run `npm run sync:db`)
 
 ## Documentation
 
-- [Release notes for v1.4.0](docs/releases/v1.4.0.md) · [all releases](https://github.com/Panolix/DarkroomPro/releases)
+- [Release notes for v1.6.1](docs/releases/v1.6.1.md) · [all releases](https://github.com/Panolix/DarkroomPro/releases)
 - [Research reports and audit archive](docs/research/README.md)
 - [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
