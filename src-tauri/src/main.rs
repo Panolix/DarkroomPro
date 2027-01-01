@@ -209,6 +209,15 @@ async fn set_fullscreen(app_handle: tauri::AppHandle, enabled: bool) -> Result<(
     window.set_fullscreen(enabled).map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+async fn is_fullscreen(app_handle: tauri::AppHandle) -> Result<bool, String> {
+    let window = app_handle
+        .get_webview_window("main")
+        .or_else(|| app_handle.webview_windows().values().next().cloned())
+        .ok_or("Main window not found")?;
+    window.is_fullscreen().map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(CalculationEngineState::new(CalculationEngine::new()))
@@ -218,7 +227,8 @@ fn main() {
             calculate_development,
             export_calculation,
             set_sleep_block,
-            set_fullscreen
+            set_fullscreen,
+            is_fullscreen
         ])
         .setup(|_app| Ok(()))
         .run(tauri::generate_context!())

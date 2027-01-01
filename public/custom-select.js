@@ -25,8 +25,13 @@
     const trig = wrap.querySelector(".csd-trigger");
     const opt = select.options[select.selectedIndex];
     if (labelEl) labelEl.textContent = opt ? opt.textContent : "";
+    // Keep native fieldset-disabled cascading intact on the trigger itself
+    // (only mirror the select's own disabled attribute), but reflect the full
+    // :disabled state on the wrapper.
     if (trig) trig.disabled = select.disabled;
-    wrap.classList.toggle("is-disabled", select.disabled);
+    wrap.classList.toggle("is-disabled", select.matches(":disabled"));
+    wrap.hidden = select.hidden;
+    if (select.hidden && openWrap === wrap) closeOpen(false);
   }
 
   function buildMenu(select, wrap) {
@@ -79,7 +84,7 @@
   }
 
   function openMenu(select, wrap) {
-    if (select.disabled) return;
+    if (select.matches(":disabled")) return;
     if (openWrap === wrap) {
       closeOpen(false);
       return;
@@ -188,11 +193,36 @@
     });
 
     select.addEventListener("change", () => syncTrigger(select, wrap));
-    // Observe dynamic option/disabled updates from app JS
+
+    // Programmatic select.value / selectedIndex assignments do not fire
+    // change events or mutate attributes. Mirror them so the visible label
+    // stays in sync. Option-list replacements are caught by the observer below.
+    try {
+      const proto = Object.getPrototypeOf(select);
+      for (const prop of ["value", "selectedIndex"]) {
+        const desc = Object.getOwnPropertyDescriptor(proto, prop)
+          || Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, prop);
+        if (!desc || !desc.get || !desc.set) continue;
+        Object.defineProperty(select, prop, {
+          configurable: true,
+          enumerable: false,
+          get() { return desc.get.call(this); },
+          set(next) {
+            desc.set.call(this, next);
+            syncTrigger(select, wrap);
+          },
+        });
+      }
+    } catch (error) {
+      console.warn("Unable to install custom-select value sync", error);
+    }
+    select.syncCustomSelect = () => syncTrigger(select, wrap);
+
+    // Observe dynamic option/disabled/hidden updates from app JS
     new MutationObserver(() => {
       syncTrigger(select, wrap);
       if (openWrap === wrap) buildMenu(select, wrap);
-    }).observe(select, { childList: true, attributes: true, attributeFilter: ["disabled"], subtree: true, characterData: true });
+    }).observe(select, { childList: true, attributes: true, attributeFilter: ["disabled", "hidden"], subtree: true, characterData: true });
   }
 
   function scan(root = document) {

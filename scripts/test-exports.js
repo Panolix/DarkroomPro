@@ -56,8 +56,11 @@ check('has field header', csv.includes('Field,Value'));
 check('has film/developer rows', csv.includes('Film,Kodak Tri-X 400') && csv.includes('Developer,Kodak D-76'));
 check('has notes row', csv.includes('Notes,Test note; Rotary/continuous agitation: -15% developer time applied'));
 check('has step header with Note column', csv.includes('Process Step,Name,Time,Temperature,Note'));
-check('step note with commas is quoted', csv.includes('1,Developer,6.75 min,20 C,"Agitate 30s at start, then 10s every 1 min"'), csv);
+check('step note with commas is quoted', csv.includes('1,Developer,6:45 min,20°C,"Agitate 30s at start, then 10s every 1 min"'), csv);
 check('untimed step present', csv.includes('2,Rinse,untimed,-,'), csv);
+const floatExport = buildExportCalculation(result, [{ ...steps[0], time_minutes: 7.762500000000001 }]);
+check('unrounded float step times are normalised', floatExport.steps[0].time_minutes === 7.763, String(floatExport.steps[0].time_minutes));
+check('floating-point artifact does not leak into CSV', generateCSV(floatExport).includes('1,Developer,7:46 min,20°C,'), generateCSV(floatExport));
 
 console.log('PDF report lines');
 const pdfLines = reportLines(exportCalc, exportCalc.steps, '9.9.9');

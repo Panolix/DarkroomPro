@@ -21,6 +21,7 @@ class DevelopmentTimer {
         this.presetSteps = [];
         this.currentIndex = 0;
         this.remaining = 0;
+        this.activeStepDuration = 0;
         this.state = 'idle'; // idle | running | buffering | awaiting | done
         this.interval = null;
         this.deadline = null;
@@ -157,6 +158,19 @@ class DevelopmentTimer {
                 } else {
                     this.showFocus();
                 }
+            }
+        });
+
+        // Leaving fullscreen externally (browser UI, macOS window controls,
+        // Escape handled by the browser) must close the focus overlay too.
+        document.addEventListener('fullscreenchange', () => {
+            if (this.focusVisible && !document.fullscreenElement && !(window.rustBridge && window.rustBridge.isDesktop)) {
+                this.hideFocus();
+            }
+        });
+        window.addEventListener('darkroompro:fullscreenchange', (event) => {
+            if (event.detail && event.detail.fullscreen === false && this.focusVisible) {
+                this.hideFocus();
             }
         });
     }
@@ -455,13 +469,18 @@ class DevelopmentTimer {
         }
     }
 
-    prepareCues() {
+    prepareCues(durationSeconds = null) {
         this.clearAgitationVisuals();
         const step = this.steps[this.currentIndex];
         const agitation = this.effectiveAgitation(step);
-        this.cues = (window.processSteps && step && agitation && step.time_minutes != null)
-            ? window.processSteps.buildAgitationCues({ ...step, agitation })
-            : [];
+        if (!(window.processSteps && step && agitation && step.time_minutes != null)) {
+            this.cues = [];
+            return;
+        }
+        const cueStep = durationSeconds != null
+            ? { ...step, time_minutes: durationSeconds / 60 }
+            : step;
+        this.cues = window.processSteps.buildAgitationCues({ ...cueStep, agitation });
     }
 
     updateCueState() {
@@ -535,6 +554,7 @@ class DevelopmentTimer {
         this.state = 'idle';
         this.currentIndex = 0;
         this.remaining = this.stepDuration(0);
+        this.activeStepDuration = this.remaining;
         this.prepareCues();
         this.render();
     }
@@ -655,6 +675,7 @@ class DevelopmentTimer {
         this.pendingResume = false;
         this.pendingIndex = null;
         this.remaining = this.stepDuration(0);
+        this.activeStepDuration = this.remaining;
         this.prepareCues();
         this.hideFocus();
         this.render();
@@ -664,10 +685,26 @@ class DevelopmentTimer {
     skip() {
         if (this.steps.length === 0 || this.state === 'done') return;
 
+        if (this.state === 'awaiting') {
+            if (this.pendingIndex == null || this.pendingIndex >= this.steps.length) {
+                this.complete();
+                return;
+            }
+            this.stopTicking();
+            this.clearAutoPrompt();
+            this.currentIndex = this.pendingIndex;
+            this.pendingIndex = null;
+            this.remaining = this.stepDuration(this.currentIndex);
+            this.activeStepDuration = this.remaining;
+            this.onStepComplete({ skipped: true });
+            return;
+        }
+
         if (this.state === 'idle') {
             if (this.currentIndex < this.steps.length - 1) {
                 this.currentIndex++;
                 this.remaining = this.stepDuration(this.currentIndex);
+                this.activeStepDuration = this.remaining;
                 this.pendingResume = false;
                 this.prepareCues();
                 this.playSound('step');
@@ -684,23 +721,38 @@ class DevelopmentTimer {
     }
 
     extend(seconds) {
+        const isBuffering = this.state === 'buffering' || (this.state === 'idle' && this.pendingResume === 'buffer');
+        const activeStep = this.steps[this.currentIndex];
+        if (!isBuffering && (!activeStep || activeStep.time_minutes == null)) return;
+
         if (this.state === 'running' || this.state === 'buffering') {
             this.deadline += seconds * 1000;
             this.remaining = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
+            this.activeStepDuration += seconds;
         } else if (this.state === 'idle' && this.steps.length > 0) {
             this.remaining += seconds;
+            this.activeStepDuration += seconds;
+            if (!this.pendingResume) {
+                // Extension before Start stretches the cue timeline too.
+                this.prepareCues(this.activeStepDuration);
+            }
         } else {
             return;
         }
         this.updateDisplay();
+        this.updateProgress();
     }
 
     beginStep(resume = false, silent = false) {
         this.pendingResume = false;
         this.stopFlash();
         this.state = 'running';
-        if (!resume) this.prepareCues();
-        this.remaining = this.remaining > 0 ? this.remaining : this.stepDuration(this.currentIndex);
+        if (!resume) this.prepareCues(this.activeStepDuration > 0 ? this.activeStepDuration : null);
+        if (!(this.remaining > 0)) {
+            this.remaining = this.stepDuration(this.currentIndex);
+            this.activeStepDuration = this.remaining;
+        }
+        if (!(this.activeStepDuration > 0)) this.activeStepDuration = this.remaining;
         this.deadline = Date.now() + this.remaining * 1000;
         this.startTicking();
         this.updateButtons();
@@ -734,8 +786,11 @@ class DevelopmentTimer {
         this.updateDisplay();
         this.updateProgress();
 
-        if (previous !== this.remaining) {
-            if (this.remaining === 30 || this.remaining === 10 || (this.remaining === 5 && previous > 5 && this.currentStepDuration() <= 45)) {
+        if (this.state === 'running' && previous > this.remaining) {
+            const crossedWarning = (previous > 30 && this.remaining <= 30)
+                || (previous > 10 && this.remaining <= 10)
+                || (previous > 5 && this.remaining <= 5 && this.currentStepDuration() <= 45);
+            if (crossedWarning) {
                 this.playSound('warning');
             }
         }
@@ -746,7 +801,7 @@ class DevelopmentTimer {
     }
 
     currentStepDuration() {
-        return this.stepDuration(this.currentIndex);
+        return this.activeStepDuration > 0 ? this.activeStepDuration : this.stepDuration(this.currentIndex);
     }
 
     onStepComplete({ skipped }) {
@@ -762,6 +817,7 @@ class DevelopmentTimer {
             }
             this.currentIndex = nextIndex;
             this.remaining = this.stepDuration(this.currentIndex);
+            this.activeStepDuration = this.remaining;
             this.beginStep();
             return;
         }
@@ -804,6 +860,7 @@ class DevelopmentTimer {
 
         this.currentIndex = nextIndex;
         this.remaining = this.stepDuration(this.currentIndex);
+        this.activeStepDuration = this.remaining;
         this.beginStep(false, skipStartSound);
 
         if (untimedSkipped.length > 0) {
@@ -830,6 +887,9 @@ class DevelopmentTimer {
         this.state = 'buffering';
         if (!resume || !this.remaining) {
             this.remaining = this.bufferSeconds;
+            this.activeStepDuration = this.bufferSeconds;
+        } else if (!(this.activeStepDuration > 0)) {
+            this.activeStepDuration = this.bufferSeconds;
         }
         this.deadline = Date.now() + this.remaining * 1000;
         this.startTicking();
@@ -857,6 +917,7 @@ class DevelopmentTimer {
 
         this.state = 'awaiting';
         this.remaining = 0;
+        this.activeStepDuration = 0;
         this.pendingIndex = nextIndex;
         this.render();
         this.updateButtons();
@@ -869,6 +930,7 @@ class DevelopmentTimer {
         }
         this.currentIndex = this.pendingIndex;
         this.remaining = this.stepDuration(this.currentIndex);
+        this.activeStepDuration = this.remaining;
         this.beginStep();
     }
 
@@ -933,6 +995,7 @@ class DevelopmentTimer {
                     this.pendingIndex = null;
                     this.currentIndex = index;
                     this.remaining = this.stepDuration(index);
+                    this.activeStepDuration = this.remaining;
                     this.prepareCues();
                     this.render();
                     this.stepperElement.children[index]?.focus?.();
@@ -1002,6 +1065,19 @@ class DevelopmentTimer {
 
         const step = this.steps[this.currentIndex];
         const isUntimed = step && step.time_minutes == null;
+
+        if (this.state === 'done') {
+            this.displayElement.textContent = '00:00';
+            this.displayElement.style.color = 'var(--success)';
+            if (this.stepNameElement) this.stepNameElement.textContent = step ? step.name : '';
+            if (this.nextElement) this.nextElement.textContent = 'Process complete';
+            if (this.stepLabelElement) {
+                const temp = step?.temperature_c;
+                this.stepLabelElement.textContent = `Step ${this.currentIndex + 1} of ${this.steps.length}${temp != null ? ` · ${temp}°C` : ''}`;
+            }
+            this.updateFocusOverlay();
+            return;
+        }
 
         if (this.state === 'buffering' || this.pendingResume === 'buffer') {
             this.displayElement.textContent = clockTime(wholeSeconds);
@@ -1094,7 +1170,11 @@ class DevelopmentTimer {
         }
 
         this.skipBtn.style.display = hasSteps && this.state !== 'done' ? 'inline-flex' : 'none';
-        this.extendBtn.style.display = hasSteps ? 'inline-flex' : 'none';
+        const activeIndex = this.state === 'awaiting' ? this.pendingIndex : this.currentIndex;
+        const activeStep = activeIndex != null ? this.steps[activeIndex] : null;
+        const canExtend = hasSteps && this.state !== 'done' && this.state !== 'awaiting'
+            && (this.state === 'buffering' || (activeStep && activeStep.time_minutes != null));
+        this.extendBtn.style.display = canExtend ? 'inline-flex' : 'none';
 
         this.updateAgitationUI();
         this.updateSleepBlock();
@@ -1121,6 +1201,10 @@ class DevelopmentTimer {
 
     flashTimer() {
         this.stopFlash();
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
         let flashes = 0;
         this.flashInterval = setInterval(() => {
             this.displayElement.style.opacity = this.displayElement.style.opacity === '0.3' ? '1' : '0.3';
@@ -1215,7 +1299,12 @@ class DevelopmentTimer {
             temp.value = step.temperature_c != null ? step.temperature_c : '';
             temp.disabled = !editable;
             temp.addEventListener('input', () => {
-                step.temperature_c = temp.value === '' ? null : parseFloat(temp.value);
+                const parsed = temp.value === '' ? null : parseFloat(temp.value);
+                const invalid = parsed != null && !Number.isFinite(parsed);
+                temp.setAttribute('aria-invalid', String(invalid));
+                temp.setCustomValidity(invalid ? 'Enter a valid temperature in °C.' : '');
+                if (invalid) return;
+                step.temperature_c = parsed;
                 this.onCustomEdit(step, 'temperature_c');
             });
 
@@ -1346,6 +1435,7 @@ class DevelopmentTimer {
         }
         if (step === this.steps[this.currentIndex]) {
             this.remaining = this.stepDuration(this.currentIndex);
+            this.activeStepDuration = this.remaining;
             this.prepareCues();
         }
         this.customized = true;
@@ -1374,6 +1464,7 @@ class DevelopmentTimer {
         this.pendingResume = false;
         this.currentIndex = 0;
         this.remaining = this.stepDuration(0);
+        this.activeStepDuration = this.remaining;
         this.prepareCues();
         this.render();
     }
@@ -1391,9 +1482,12 @@ class DevelopmentTimer {
         };
 
         // One sequence at a time: stop the repeating agitation ticks and any
-        // beeps scheduled by a previous cue before starting a new one.
-        this.stopAgitationChime();
-        this.cancelScheduledSounds();
+        // beeps scheduled by a previous cue before starting a new one. Warnings
+        // must not kill an agitation chime that just started on the same tick.
+        if (type !== 'warning') {
+            this.stopAgitationChime();
+            this.cancelScheduledSounds();
+        }
 
         const gain = type === 'agitationEnd' ? 0.11 : 0.09;
         if (!this.beep(frequencies[type] || 800, gain, type === 'agitationEnd' ? 0.2 : 0.18)) {

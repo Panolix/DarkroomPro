@@ -273,8 +273,13 @@ function buildKitProcessSteps(film, developer, combo, developerMinutes, { temper
             primaryDevReplaced = true;
             minutes = developerMinutes;
         } else if (entry.minutes_by_process_temperature_c) {
-            // Match the exact published column. Never substitute a warmer bath on an unknown setting.
-            minutes = entry.minutes_by_process_temperature_c[processTemp] ?? null;
+            // Match the exact published column by numeric value so key formats
+            // such as "38" and "38.0" behave the same. Never substitute another
+            // temperature's time on an unknown setting.
+            const tempEntry = processTemp == null ? null : Object.entries(entry.minutes_by_process_temperature_c)
+                .map(([key, value]) => [Number(key), value])
+                .find(([key]) => Number.isFinite(key) && Math.abs(key - Number(processTemp)) < 1e-9);
+            minutes = tempEntry ? tempEntry[1] : null;
         } else if (Array.isArray(entry.band_times_minutes) && entry.band_times_minutes.length > 0) {
             const idx = Math.min(bandIndex, entry.band_times_minutes.length - 1);
             minutes = Number(entry.band_times_minutes[idx]);

@@ -154,7 +154,6 @@ body.darkroom input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 select:focus-visible, input:focus-visible {
-    outline: none;
     border-color: var(--accent-color);
     box-shadow: 0 0 0 2px var(--shadow);
     background-color: var(--surface);
@@ -295,7 +294,7 @@ button:active:not(:disabled) {
 .timer-btn.pause:hover,
 .timer-btn.start:focus-visible,
 .timer-btn.pause:focus-visible {
-    background: #ffc080;
+    background: var(--accent-hover);
     border-color: transparent;
 }
 
@@ -384,9 +383,8 @@ button:active:not(:disabled) {
     border-color: #636368 !important;
 }
 .timer-mode .buffer-seconds:focus-visible {
-    outline: none;
     border-color: var(--accent-color) !important;
-    box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.18);
+    box-shadow: none;
 }
 .timer-mode .buffer-unit {
     position: absolute;
@@ -445,8 +443,8 @@ button:active:not(:disabled) {
 }
 
 .mode-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 1px var(--input-bg), 0 0 0 3px var(--accent-color);
+    outline: 2px solid var(--film-amber);
+    outline-offset: 2px;
 }
 .mode-btn:focus:not(:focus-visible) {
     outline: none;
@@ -1052,6 +1050,8 @@ body.darkroom {
     --error: #ff2d2d;
     --darkroom-red: #f87171;
     --film-amber: #ff6b3d;
+    --accent-hover: #ff8578;
+    --summary-chevron: var(--dark-gray);
 }
 
 body.darkroom .calculate-btn {
@@ -1177,9 +1177,8 @@ body.darkroom .focus-overlay {
 .focus-controls .pause:hover,
 .focus-controls .start:focus-visible,
 .focus-controls .pause:focus-visible {
-    outline: none;
     border-color: transparent;
-    background: #ffc080;
+    background: var(--accent-hover);
 }
 
 .focus-overlay .timer-btn {
@@ -1415,19 +1414,18 @@ body.darkroom .mode-btn.active {
 button:focus-visible,
 select:focus-visible,
 input:not([type="checkbox"]):focus-visible {
-    outline: none;
-    border-color: var(--film-amber);
+    outline: 2px solid var(--film-amber);
+    outline-offset: 2px;
 }
 
 .timer-controls .start:focus-visible,
 .timer-controls .pause:focus-visible {
-    outline: none;
-    background: #ffc080;
+    background: var(--accent-hover);
 }
 
 .calculate-btn:focus-visible {
-    outline: none;
-    background: #e8e8e8;
+    outline: 2px solid var(--film-amber);
+    outline-offset: 2px;
 }
 
 a:focus-visible,
@@ -1658,6 +1656,9 @@ body.darkroom select {
 select:focus,
 input:focus {
     border-color: var(--film-amber);
+}
+select:focus:not(:focus-visible),
+input:focus:not(:focus-visible) {
     outline: none;
 }
 
@@ -2053,7 +2054,9 @@ body.darkroom .header-icon-btn,
     height: 10px;
     margin-right: 8px;
     flex-shrink: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23b1b1b5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    background-color: var(--summary-chevron, #b1b1b5);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
     transition: transform var(--t-control);
 }
 
@@ -2289,7 +2292,7 @@ select {
 #export-section .csd-trigger { height: 36px; }
 .csd-trigger:hover:not(:disabled) { border-color: #7a7a7a; background: var(--input-bg, #111113); }
 .csd-trigger:active:not(:disabled) { transform: none; }
-.csd-trigger:focus-visible { outline: none; border-color: var(--accent-color, #ffb366); box-shadow: none; }
+.csd-trigger:focus-visible { border-color: var(--accent-color, #ffb366); box-shadow: none; }
 .csd-trigger:disabled { opacity: 0.45; cursor: not-allowed; }
 .csd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .csd-chevron { flex: none; color: #a1a1aa; transition: transform 120ms ease-out, color 90ms ease-out; }
@@ -2341,8 +2344,16 @@ select {
     transition: background-color 60ms ease-out, color 60ms ease-out;
 }
 .csd-option:hover:not(:disabled),
-.csd-option:focus-visible { outline: none; background: rgba(255, 255, 255, 0.08); color: #fff; }
+.csd-option:focus-visible { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.csd-option:focus-visible { outline-offset: -2px; }
 .csd-option.is-selected { background: rgba(255, 179, 102, 0.14); color: var(--accent-color, #ffb366); font-weight: 500; }
 .csd-option:disabled { opacity: 0.45; cursor: not-allowed; }
 .csd-check { flex: none; font-size: 12px; }
+body.darkroom .csd-trigger { border-color: var(--border); }
+body.darkroom .csd-trigger:hover:not(:disabled) { border-color: var(--accent-color); }
+body.darkroom .csd-chevron { color: var(--dark-gray); }
+body.darkroom .csd-menu { background: var(--surface); border-color: var(--border); }
+body.darkroom .csd-option { color: var(--dark-gray); }
+body.darkroom .csd-option:hover:not(:disabled),
+body.darkroom .csd-option:focus-visible { background: rgba(248, 113, 113, 0.12); color: var(--text-color); }
 body.darkroom .csd-option.is-selected { background: rgba(248, 113, 113, 0.14); color: #f87171; }

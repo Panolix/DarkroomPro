@@ -185,6 +185,15 @@ console.log('Verified multi-bath kit sequences');
         flexRotary.map(s => s.time_minutes).join(',') === '3.25,6.5,6.5,3,1.5' &&
         flexRotary.every(s => s.drain_seconds === 10 && !s.agitation), JSON.stringify(flexRotary.map(s => [s.name, s.time_minutes, s.drain_seconds])));
     check('Flexicolor rotary Developer note forbids warm water pre-soak', /pre-soak/.test(flexRotary[0].note || '') && /do not immerse/i.test(flexRotary[0].note || ''));
+    const syntheticDev = {
+        name: 'Synthetic kit',
+        process_steps: [
+            { name: 'First Developer', kind: 'developer', time_minutes: 1 },
+            { name: 'Color Developer', kind: 'developer', minutes_by_process_temperature_c: { '21.0': 7, '38.0': 4.5 } },
+        ],
+    };
+    const syntheticSteps = buildKitProcessSteps({ type: 'slide' }, syntheticDev, {}, 1, { temperature: 21 });
+    check('temperature-keyed bath matches "21.0" numerically', syntheticSteps[1].time_minutes === 7, JSON.stringify(syntheticSteps[1]));
 }
 
 function approx(a, b, eps = 0.01) {

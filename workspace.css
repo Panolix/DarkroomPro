@@ -235,7 +235,9 @@ summary::-webkit-details-marker { display: none; }
     height: 10px;
     margin-right: 8px;
     flex-shrink: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23b1b1b5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    background-color: var(--summary-chevron, #b1b1b5);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
     transition: transform var(--t-control);
 }
 .calculator details[open] > summary::before { transform: rotate(90deg); }
@@ -290,7 +292,7 @@ summary::-webkit-details-marker { display: none; }
    Reserve the widest label so the centred timer buttons never resize or shift. */
 .timer-controls .start, .focus-controls .pause { min-width: 168px; }
 .timer-controls .start:hover, .timer-controls .pause:hover,
-.focus-controls .start:hover, .focus-controls .pause:hover { background: #ffc080; }
+.focus-controls .start:hover, .focus-controls .pause:hover { background: var(--accent-hover); }
 .timer-controls .danger {
     background: rgba(248, 113, 113, 0.10);
     border-color: rgba(248, 113, 113, 0.35);
@@ -399,15 +401,15 @@ summary::-webkit-details-marker { display: none; }
 #film-query {
     margin: 8px 0;
     height: 32px;
-    background: #111113;
+    background: var(--input-bg);
     color: var(--text-color);
-    border: 1px solid #636368;
+    border: 1px solid var(--input-border);
     border-radius: 6px;
     cursor: text;
     transition: border-color 120ms ease-out;
 }
-#film-query:hover { border-color: #7a7a7a; background: #111113; }
-#film-query:focus-visible { outline: none; border-color: var(--film-amber); box-shadow: none; }
+#film-query:hover { border-color: var(--input-border-hover); background: var(--input-bg); }
+#film-query:focus-visible { border-color: var(--film-amber); box-shadow: none; }
 #film-matches { max-height: 52vh; overflow: auto; }
 #film-matches button {
     display: flex;
@@ -476,4 +478,41 @@ summary::-webkit-details-marker { display: none; }
     .editor-name { grid-column: 1 / -1; }
     .timer-editor-row + .timer-editor-row { margin-top: 9px; }
     .results-section { grid-template-columns: 1fr; }
+}
+
+/* Red-mode safelight overrides for workspace surfaces (red-only, no amber/green/grey) */
+body.darkroom #export.is-exported {
+    background: rgba(248, 113, 113, 0.14) !important;
+    border-color: transparent !important;
+    color: var(--darkroom-red) !important;
+}
+body.darkroom .timer-mode .buffer-seconds {
+    background: var(--input-bg) !important;
+    border-color: var(--border) !important;
+}
+body.darkroom .timer-mode .buffer-seconds:hover {
+    border-color: var(--accent-color) !important;
+}
+body.darkroom .panel-toggle:hover {
+    background: rgba(248, 113, 113, 0.10);
+    color: var(--text-color);
+}
+body.darkroom .panel-toggle[aria-expanded=true] {
+    background: rgba(248, 113, 113, 0.14);
+    color: var(--film-amber);
+}
+body.darkroom .cross-process-section {
+    background: rgba(248, 113, 113, 0.08);
+    border-color: var(--accent-color);
+}
+body.darkroom #custom-badge { background: rgba(248, 113, 113, 0.12); }
+body.darkroom .timer-step-chip.active { background: rgba(248, 113, 113, 0.10); }
+body.darkroom .timer-step-chip[role=button]:hover { background: rgba(248, 113, 113, 0.08); }
+body.darkroom #film-query {
+    background: var(--input-bg);
+    border-color: var(--border);
+}
+body.darkroom #film-query:hover {
+    background: var(--input-bg);
+    border-color: var(--accent-color);
 }

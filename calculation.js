@@ -458,6 +458,31 @@ export function getHighIsoReuseWarning(film, developer, rollsDeveloped, volumeMl
     return null;
 }
 
+const BW_TIME_WARNING_TEXTS = {
+    short: 'Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.',
+    severe: 'Severe short-time hazard (under 3 minutes): high risk of uneven development; the source rates this low usability. Use a more dilute developer or cooler temperature where the datasheet allows.',
+    long: 'Long development time (over 30 minutes): verify contrast, agitation and grain/fog; very long runs risk streaking and uneven development.',
+};
+
+// Shared B&W duration warnings used by the pure engine and by the UI after
+// desktop IPC adjustments, so JS and Rust paths stay in sync.
+export function getBwTimeWarnings(filmType, finalTimeMinutes) {
+    const warnings = [];
+    if (filmType !== 'black_white' || !Number.isFinite(finalTimeMinutes)) return warnings;
+    if (finalTimeMinutes < 5) warnings.push(BW_TIME_WARNING_TEXTS.short);
+    if (finalTimeMinutes < 3) warnings.push(BW_TIME_WARNING_TEXTS.severe);
+    if (finalTimeMinutes > 30) warnings.push(BW_TIME_WARNING_TEXTS.long);
+    return warnings;
+}
+
+export function stripBwTimeWarnings(text) {
+    let out = String(text || '');
+    for (const warning of Object.values(BW_TIME_WARNING_TEXTS)) {
+        out = out.split(warning).join(' ');
+    }
+    return out.replace(/\s+/g, ' ').trim();
+}
+
 export function getShortTimeTip(film, developerKey, finalTimeMinutes) {
     if (!film || film.type !== 'black_white' || !Number.isFinite(finalTimeMinutes) || finalTimeMinutes >= 5) {
         return null;
@@ -972,15 +997,15 @@ export function computeDevelopmentTime({
         const hasDevTable = !!(developer && developer.temperature_compensation &&
             Object.keys(developer.temperature_compensation).length > 0);
         if (hasDevTable) {
-            const tempKey = Object.keys(developer.temperature_compensation)
-                .map(Number)
-                .find(key => Number.isFinite(key) && Math.abs(key - temperature) < 1e-9);
-            if (tempKey === undefined) {
+            const tempEntry = Object.entries(developer.temperature_compensation)
+                .map(([key, value]) => [Number(key), value])
+                .find(([key]) => Number.isFinite(key) && Math.abs(key - temperature) < 1e-9);
+            if (!tempEntry) {
                 return {
                     error: `Temperature ${temperature}°C is not in the published time/temperature table for ${developer.name}.`,
                 };
             }
-            tempCompensation = Number(developer.temperature_compensation[String(tempKey)]);
+            tempCompensation = Number(tempEntry[1]);
             if (!Number.isFinite(tempCompensation) || tempCompensation <= 0) {
                 return { error: `No valid published time/temperature factor for ${developer.name} at ${temperature}°C.` };
             }
@@ -1023,15 +1048,7 @@ export function computeDevelopmentTime({
     const warnings = [];
     if (crossProcess.warning) warnings.push(crossProcess.warning);
     if (load.note) warnings.push(load.note);
-    if (film.type === 'black_white' && finalTime < 5) {
-        warnings.push('Short development time: manufacturer sources caution that times under 5 minutes may give uneven development.');
-    }
-    if (film.type === 'black_white' && finalTime < 3) {
-        warnings.push('Severe short-time hazard (under 3 minutes): high risk of uneven development; the source rates this low usability. Use a more dilute developer or cooler temperature where the datasheet allows.');
-    }
-    if (film.type === 'black_white' && finalTime > 30) {
-        warnings.push('Long development time (over 30 minutes): verify contrast, agitation and grain/fog; very long runs risk streaking and uneven development.');
-    }
+    warnings.push(...getBwTimeWarnings(film.type, finalTime));
     if (exact?.warning) warnings.push(exact.warning);
     const highIsoWarn = getHighIsoReuseWarning(film, activeDeveloper, rollsDeveloped, volumeMl);
     if (highIsoWarn) warnings.push(highIsoWarn);

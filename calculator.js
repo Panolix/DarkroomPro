@@ -18,6 +18,8 @@ import {
     getMinimumConcentrateNote,
     getHighIsoReuseWarning,
     getShortTimeTip,
+    getBwTimeWarnings,
+    stripBwTimeWarnings,
     getProvenanceBadge,
     getCrossProcessGate,
     getMethodPushRestriction,
@@ -121,9 +123,9 @@ class DevelopmentCalculator {
         
         const checkDatabase = () => {
             attempts++;
-            const dbReady = window.rustBridge?.isDatabaseReady() || 
-                           Object.keys(filmDatabase).length > 0 ||
-                           Object.keys(window.filmDatabase || {}).length > 0;
+            // Gate on populated data, not just the Rust load flag: the flag can
+            // flip before data.js applies the database to window.filmDatabase.
+            const dbReady = Object.keys(window.filmDatabase || {}).length > 0;
             
             
             if (dbReady) {
@@ -491,7 +493,9 @@ class DevelopmentCalculator {
                     dialog.close();
                     this.filmSelect.value = option.value;
                     this.filmSelect.dispatchEvent(new Event('change'));
-                    this.developerSelect.focus();
+                    const focusTarget = this.developerSelect.closest('.csd')?.querySelector('.csd-trigger')
+                        || this.developerSelect;
+                    focusTarget.focus();
                 });
                 list.append(button);
             }
@@ -716,6 +720,9 @@ class DevelopmentCalculator {
         else if (rotaryOnly) this.rotary = true;
         else this.rotary = this.preferredRotary;
         this.agitationMethodSelect.value = this.rotary ? 'rotary' : 'inversion';
+        this.volumeMl = selectedDev?.volume_rules
+            ? (this.volumeByDeveloper[developerKey] || selectedDev.default_volume_ml || 1000)
+            : null;
         if (!getEffectiveRollRule(selectedDev, this.volumeMl, combo)) this.rollsDeveloped = 0;
         document.getElementById('recipe-tools').hidden = !developerKey;
         if (!developerKey) this.openRecipePanel(null);
@@ -723,9 +730,6 @@ class DevelopmentCalculator {
         this.agitationMethodSelect.disabled = !developerKey;
         this.pushPullSelect.disabled = !developerKey;
         this.temperatureInput.value = String(getScheduleDefaultTemperature(selectedDev, this.rotary, combo) ?? this.getStandardTemperature() ?? 20);
-        this.volumeMl = selectedDev?.volume_rules
-            ? (this.volumeByDeveloper[developerKey] || selectedDev.default_volume_ml || 1000)
-            : null;
         this.rollsInRun = 1;
         this.filmFormat = selectedDev?.load_rules?.formats?.[0]?.id || '135-36';
         this.editionId = selectedDev?.edition_rules?.default || null;
@@ -1632,8 +1636,16 @@ class DevelopmentCalculator {
             return;
         }
 
-        const developerForMode = resolveDeveloper(developerKey);
+        const activeDeveloper = getDeveloperEdition(resolveDeveloper(developerKey), this.editionId);
+        const developerForMode = activeDeveloper;
         const comboForMode = filmForType && filmForType.developers ? filmForType.developers[developerKey] : null;
+        if (this.rollsDeveloped > 0 && Array.isArray(developerForMode?.one_shot_temperatures_c)) {
+            const oneShot = developerForMode.one_shot_temperatures_c.map(Number);
+            if (oneShot.some(value => Math.abs(value - temperature) < 1e-9)) {
+                this.showError(`${developerForMode.name} is one-shot only at ${temperature}°C; reset the previous-roll count or choose a documented reuse temperature.`);
+                return;
+            }
+        }
         const loadState = getKitLoadState(developerForMode, {
             volumeMl: this.volumeMl,
             rollsDeveloped: this.rollsDeveloped,
@@ -1660,7 +1672,11 @@ class DevelopmentCalculator {
             return;
         }
         if (!this.rollsInput.validity.valid) {
-            this.showError(`Check previous rolls. This batch supports up to ${Number(this.rollsInput.max) + 1} rolls including the next roll.`);
+            if (this.rollsInput.validity.badInput || this.rollsInput.validity.stepMismatch) {
+                this.showError('Enter a whole number of previous rolls.');
+            } else {
+                this.showError(`Check previous rolls. This batch supports up to ${Number(this.rollsInput.max) + 1} rolls including the next roll.`);
+            }
             return;
         }
         const exactRootForMode = resolveExactSchedule(developerForMode, comboForMode);
@@ -1684,7 +1700,7 @@ class DevelopmentCalculator {
                 }
 
                 if (rustResult) {
-                    const developerForAdjust = resolveDeveloper(developerKey);
+                    const developerForAdjust = getDeveloperEdition(resolveDeveloper(developerKey), this.editionId);
                     const ruleForPush = getEffectiveRollRule(developerForAdjust, this.volumeMl, comboForMode, pushPull);
                     if (this.rollsDeveloped > 0 && pushPull !== 0 && (ruleForPush?.not_recommended_with_push || developerForAdjust?.roll_compensation?.not_recommended_with_push)) {
                         this.showError(`${developerForAdjust.name} does not recommend reused/weakened developer with push processing. Use fresh developer or reset the previous-roll count.`);
@@ -1837,7 +1853,7 @@ class DevelopmentCalculator {
         }
 
         const actualTemperature = temperature != null ? temperature : this.getStandardTemperature();
-        const developer = resolveDeveloper(developerKey);
+        const developer = getDeveloperEdition(resolveDeveloper(developerKey), this.editionId);
         const hasKitSteps = !!((film.type !== 'black_white' && developer && developer.process_steps) || film.type === 'black_white');
         if (this.fullKitToggle) {
             this.fullKitToggle.style.display = hasKitSteps ? 'inline-flex' : 'none';
@@ -1920,13 +1936,19 @@ class DevelopmentCalculator {
         this.timeNoteElement.textContent = timeNote;
         
         const developer = resolveDeveloper(this.developerSelect.value);
-        const cautions = [results.warning, developer?.temperature_shift_stops?.[results.pushPull]?.note];
+        // Re-evaluate B&W duration warnings against the final adjusted time so
+        // desktop IPC, roll/rotary adjustments and the D-76 boost stay in sync.
+        const timeWarnings = getBwTimeWarnings(results.filmType, results.time);
+        const baseWarning = stripBwTimeWarnings(results.warning || '');
+        const cautions = [[baseWarning, ...timeWarnings].filter(Boolean).join(' '), developer?.temperature_shift_stops?.[results.pushPull]?.note];
         if (this.developerSelect.value === 'kodak_e6_kit') {
-            cautions.push(results.pushPull === 1
-                ? 'E100 EI 200: 8:00 is a First Developer starting point only. Confirm subsequent baths for your processor before starting.'
-                : 'TI2443 First Developer: 6:00 is the low end of the 6:00–7:00 starting range.');
+            if (results.pushPull === 1) {
+                cautions.push('E100 EI 200: 8:00 is a First Developer starting point only. Confirm subsequent baths for your processor before starting.');
+            } else if (results.pushPull === 0) {
+                cautions.push('TI2443 First Developer: 6:00 is the low end of the 6:00–7:00 starting range.');
+            }
         }
-        if (developer?.push_pull_sheet && this.volumeMl === 250) cautions.push('250 mL: one 135-36 roll at a time only. Two together require the second-use schedule.');
+        if (developer?.push_pull_sheet && this.volumeMl === 250) cautions.push('250 mL: one 135-36 roll at a time for first use; two rolls developed together require the second-use schedule.');
         if (developer?.roll_compensation?.type === 'compound_percent_per_run' && this.rollsDeveloped) cautions.push(developer.roll_compensation.note);
         results.warning = cautions.filter(Boolean).join(' ') || null;
         results.notes = collectExportNotes(results);
@@ -1937,10 +1959,6 @@ class DevelopmentCalculator {
         }
         if (results.warning && !results.notes.includes(results.warning)) {
             results.notes.push(results.warning);
-        } else if (results.filmType === 'black_white' && Number.isFinite(results.time) && results.time < 5) {
-            const shortWarning = 'Short development time: manufacturer sources caution that times under 5 minutes may give uneven development. Monitor and verify uniformity.';
-            if (!results.notes.includes(shortWarning)) results.notes.push(shortWarning);
-            if (!results.warning) results.warning = shortWarning;
         }
         const specialNotes = [...(results.specialNotes || results.special_notes || [])];
         const processNote = filmDatabase[this.filmSelect.value]?.process_note;
@@ -1989,10 +2007,25 @@ class DevelopmentCalculator {
         this.lastCalculationResult = results;
     }
 
+    setExportFeedback(text, { success = false, error = false, duration = 2000 } = {}) {
+        if (this.exportResetTimer) {
+            clearTimeout(this.exportResetTimer);
+            this.exportResetTimer = null;
+        }
+        this.exportBtn.textContent = text;
+        this.exportBtn.classList.toggle('is-exported', success);
+        this.exportBtn.style.borderColor = error ? 'var(--error)' : '';
+        this.exportResetTimer = setTimeout(() => {
+            this.exportResetTimer = null;
+            this.exportBtn.textContent = 'Export';
+            this.exportBtn.classList.remove('is-exported');
+            this.exportBtn.style.borderColor = '';
+        }, duration);
+    }
+
     async exportResults() {
         if (!this.lastCalculationResult) {
-            this.exportBtn.textContent = 'Calculate first';
-            setTimeout(() => { this.exportBtn.textContent = 'Export Results'; }, 1600);
+            this.setExportFeedback('Calculate first', { duration: 1600 });
             return;
         }
 
@@ -2011,24 +2044,11 @@ class DevelopmentCalculator {
 
             // Show success message and expose the destination/result via tooltip
             if (typeof result === 'string') this.exportBtn.title = result;
-            const originalText = this.exportBtn.textContent;
-            this.exportBtn.textContent = 'Exported';
-            this.exportBtn.classList.add('is-exported');
-            
-            setTimeout(() => {
-                this.exportBtn.textContent = originalText;
-                this.exportBtn.classList.remove('is-exported');
-            }, 2000);
+            this.setExportFeedback('Exported', { success: true });
             
         } catch (error) {
             console.error('❌ Export failed:', error);
-            const originalText = this.exportBtn.textContent;
-            this.exportBtn.textContent = 'Export failed';
-            this.exportBtn.style.borderColor = 'var(--error)';
-            setTimeout(() => {
-                this.exportBtn.textContent = originalText;
-                this.exportBtn.style.borderColor = '';
-            }, 2000);
+            this.setExportFeedback('Export failed', { error: true });
         }
     }
 

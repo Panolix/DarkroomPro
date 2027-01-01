@@ -9,6 +9,18 @@ use time::{macros::format_description, OffsetDateTime};
 const TIMESTAMP_FORMAT: &[time::format_description::FormatItem<'_>] =
     format_description!("[year]-[month]-[day] [hour]:[minute]:[second] UTC");
 
+fn format_step_minutes(minutes: Option<Decimal>) -> String {
+    match minutes {
+        Some(minutes) => {
+            let total_seconds = (minutes * Decimal::from(60)).round();
+            let mins = total_seconds / Decimal::from(60);
+            let secs = total_seconds % Decimal::from(60);
+            format!("{}:{:02} min", mins.floor(), secs)
+        }
+        None => "untimed".to_string(),
+    }
+}
+
 #[derive(Error, Debug)]
 pub enum ExportError {
     #[error("Failed to write file: {0}")]
@@ -64,10 +76,12 @@ impl ExportManager {
         ));
         csv_content.push_str(&format!("Film,{}\n", csv_field(&calc.film_name)));
         csv_content.push_str(&format!("Developer,{}\n", csv_field(&calc.developer_name)));
-        csv_content.push_str(&format!(
-            "Film Type,{}\n",
-            csv_field(&format!("{:?}", calc.film_type))
-        ));
+        let film_type = match &calc.film_type {
+            FilmType::BlackWhite => "black_white",
+            FilmType::ColorNegative => "color_negative",
+            FilmType::Slide => "slide",
+        };
+        csv_content.push_str(&format!("Film Type,{}\n", csv_field(film_type)));
         csv_content.push_str(&format!(
             "Development Time,{}\n",
             csv_field(&calc.time_formatted)
@@ -86,12 +100,9 @@ impl ExportManager {
         if !calc.steps.is_empty() {
             csv_content.push_str("\nProcess Step,Name,Time,Temperature,Note\n");
             for (index, step) in calc.steps.iter().enumerate() {
-                let time = match step.time_minutes {
-                    Some(minutes) => format!("{} min", minutes.normalize()),
-                    None => "untimed".to_string(),
-                };
+                let time = format_step_minutes(step.time_minutes);
                 let temperature = match step.temperature_c {
-                    Some(temp) => format!("{} C", temp.normalize()),
+                    Some(temp) => format!("{}°C", temp.normalize()),
                     None => "-".to_string(),
                 };
                 let note = step.note.clone().unwrap_or_default();
@@ -187,15 +198,7 @@ impl ExportManager {
         if !calc.steps.is_empty() {
             lines.push("PROCESS STEPS:".to_string());
             for (index, step) in calc.steps.iter().enumerate() {
-                let time = match step.time_minutes {
-                    Some(minutes) => {
-                        let total_seconds = (minutes * Decimal::from(60)).round();
-                        let mins = total_seconds / Decimal::from(60);
-                        let secs = total_seconds % Decimal::from(60);
-                        format!("{}:{:02} min", mins.floor(), secs)
-                    }
-                    None => "untimed".to_string(),
-                };
+                let time = format_step_minutes(step.time_minutes);
                 let temperature = match step.temperature_c {
                     Some(temp) => format!(" @ {}°C", temp.normalize()),
                     None => String::new(),
@@ -415,7 +418,7 @@ mod tests {
             "CSV should start with a UTF-8 BOM"
         );
         assert!(content.contains("Developer,\"D-76, \"\"stock\"\"\""));
-        assert!(content.contains("1,\"Developer, step\",8 min,20 C,"));
+        assert!(content.contains("1,\"Developer, step\",8:00 min,20°C,"));
         assert!(content.contains(",\"Line 1\nLine 2\"\n"));
 
         let _ = fs::remove_file(&path);
@@ -455,7 +458,7 @@ mod tests {
 
         let content = fs::read_to_string(&path).expect("csv should be readable");
         assert!(content.contains("Process Step,Name,Time,Temperature"));
-        assert!(content.contains("1,Developer,8 min,20 C"));
+        assert!(content.contains("1,Developer,8:00 min,20°C"));
         assert!(content.contains("2,Rinse,untimed,-"));
         assert!(content.contains("Agitate 30s at start"));
 

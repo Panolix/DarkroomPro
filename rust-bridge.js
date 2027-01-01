@@ -2,7 +2,6 @@
 // This maintains backward compatibility while leveraging Rust for calculations
 
 import { invoke as tauriInvoke, isTauri } from '@tauri-apps/api/core';
-import { jsPDF } from 'jspdf';
 import { buildExportCalculation, generateCSV, reportLines } from './export-format.js';
 
 // Injected at build time from package.json (see vite.config.js).
@@ -135,7 +134,7 @@ async function exportCalculationEnhanced(calculationResult, format = 'json', fil
             break;
 
         case 'pdf':
-            blob = generatePdfBlob(exportCalculation);
+            blob = await generatePdfBlob(exportCalculation);
             break;
 
         default:
@@ -155,7 +154,8 @@ async function exportCalculationEnhanced(calculationResult, format = 'json', fil
     return `Exported as ${format.toUpperCase()}`;
 }
 
-function generatePdfBlob(calculation) {
+async function generatePdfBlob(calculation) {
+    const { jsPDF } = await import('jspdf');
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
@@ -183,6 +183,25 @@ function isRustBackendAvailable() {
 
 // Prevent display/idle sleep while the timer runs
 let wakeLockSentinel = null;
+let wakeLockWanted = false;
+
+function wakeLockSupported() {
+    return typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+}
+
+async function acquireWakeLock() {
+    if (!wakeLockWanted || wakeLockSentinel) return true;
+    if (!wakeLockSupported()) return false;
+    try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+        return true;
+    } catch (error) {
+        wakeLockSentinel = null;
+        console.warn('Wake lock failed:', error);
+        return false;
+    }
+}
 
 async function setSleepBlock(enabled) {
     if (isDesktop && invoke) {
@@ -195,23 +214,94 @@ async function setSleepBlock(enabled) {
         }
     }
 
-    if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
-        try {
-            if (enabled && !wakeLockSentinel) {
-                wakeLockSentinel = await navigator.wakeLock.request('screen');
-                wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
-            } else if (!enabled && wakeLockSentinel) {
-                await wakeLockSentinel.release();
-                wakeLockSentinel = null;
+    wakeLockWanted = !!enabled;
+    if (!wakeLockWanted) {
+        const sentinel = wakeLockSentinel;
+        wakeLockSentinel = null;
+        if (sentinel) {
+            try {
+                await sentinel.release();
+            } catch (error) {
+                console.warn('Wake lock release failed:', error);
             }
-            return true;
-        } catch (error) {
-            console.warn('Wake lock failed:', error);
-            return false;
         }
+        return wakeLockSupported();
     }
+    return acquireWakeLock();
+}
 
-    return false;
+// Browsers auto-release the screen wake lock when a tab is hidden; re-acquire
+// it when the tab returns while the timer still wants it.
+if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && wakeLockWanted && !wakeLockSentinel) {
+            acquireWakeLock();
+        }
+    });
+}
+
+// Track native window fullscreen in desktop mode so externally leaving
+// fullscreen (macOS green button / Control-Cmd-F) can close the focus overlay.
+// Exit detection is armed only after is_fullscreen reports true once, so the
+// macOS enter animation cannot be mistaken for an exit.
+let desktopFullscreenConfirmed = false;
+let desktopFullscreenArming = false;
+let desktopFullscreenArmingDeadline = 0;
+let desktopFullscreenTimer = null;
+
+function clearDesktopFullscreenWatch() {
+    desktopFullscreenConfirmed = false;
+    desktopFullscreenArming = false;
+    desktopFullscreenArmingDeadline = 0;
+    if (desktopFullscreenTimer) {
+        clearTimeout(desktopFullscreenTimer);
+        desktopFullscreenTimer = null;
+    }
+}
+
+function scheduleDesktopFullscreenCheck(delay) {
+    if (!isDesktop || !invoke) return;
+    if (desktopFullscreenTimer) clearTimeout(desktopFullscreenTimer);
+    desktopFullscreenTimer = setTimeout(() => {
+        desktopFullscreenTimer = null;
+        checkDesktopFullscreen();
+    }, delay);
+}
+
+async function checkDesktopFullscreen() {
+    if (!isDesktop || !invoke) return;
+    let fullscreen;
+    try {
+        fullscreen = await invoke('is_fullscreen');
+    } catch (error) {
+        // Ignore: older backends may not expose the query command.
+        return;
+    }
+    if (fullscreen) {
+        desktopFullscreenConfirmed = true;
+        desktopFullscreenArming = false;
+        return;
+    }
+    if (desktopFullscreenConfirmed) {
+        desktopFullscreenConfirmed = false;
+        desktopFullscreenArming = false;
+        window.dispatchEvent(new CustomEvent('darkroompro:fullscreenchange', { detail: { fullscreen: false } }));
+        return;
+    }
+    if (desktopFullscreenArming && Date.now() < desktopFullscreenArmingDeadline) {
+        scheduleDesktopFullscreenCheck(150);
+    } else if (desktopFullscreenArming) {
+        desktopFullscreenArming = false;
+    }
+}
+
+if (isDesktop && typeof window !== 'undefined') {
+    window.addEventListener('resize', () => {
+        // Only watch while the focus overlay holds or is entering fullscreen;
+        // once hideFocus() calls setFullscreen(false), resize checks stop.
+        if (!desktopFullscreenConfirmed && !desktopFullscreenArming) return;
+        scheduleDesktopFullscreenCheck(150);
+    });
 }
 
 // Toggle OS fullscreen (darkroom focus mode)
@@ -219,6 +309,14 @@ async function setFullscreen(enabled) {
     if (isDesktop && invoke) {
         try {
             await invoke('set_fullscreen', { enabled });
+            if (enabled) {
+                desktopFullscreenConfirmed = false;
+                desktopFullscreenArming = true;
+                desktopFullscreenArmingDeadline = Date.now() + 2500;
+                scheduleDesktopFullscreenCheck(150);
+            } else {
+                clearDesktopFullscreenWatch();
+            }
             return true;
         } catch (error) {
             console.warn('Fullscreen toggle failed:', error);

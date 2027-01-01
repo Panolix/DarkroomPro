@@ -85,6 +85,7 @@ const scheduled = new Map();
 
 globalThis.window = {
     matchMedia: () => ({ matches: false }),
+    addEventListener() {},
     rustBridge: {
         setFullscreen: () => Promise.resolve(true),
         setSleepBlock: () => Promise.resolve(true),
@@ -376,6 +377,152 @@ console.log('Saved sequences track the active schedule');
     check('dev-only switch loads a separate sequence', timer.steps.length === 1);
     timer.setSteps(twoSteps(), context);
     check('return to full process restores edits', timer.steps[1].kind === 'custom' && timer.steps[2].time_minutes === 7);
+}
+
+console.log('Skip while awaiting advances past the pending step');
+{
+    const timer = makeTimer();
+    timer.setSteps([
+        { name: 'Developer', kind: 'developer', time_minutes: 1 },
+        { name: 'Blix', kind: 'blix', time_minutes: 1 },
+        { name: 'Rinse', kind: 'wash', time_minutes: 1 },
+    ], twoStepContext());
+    timer.start();
+    now += 60_000;
+    timer.tick();
+    check('manual settles on awaiting before step 2', timer.state === 'awaiting' && timer.pendingIndex === 1);
+    timer.skip();
+    check('awaiting skip moves to the step after the pending one', timer.state === 'awaiting' && timer.currentIndex === 1 && timer.pendingIndex === 2, `${timer.state}/${timer.currentIndex}/${timer.pendingIndex}`);
+    timer.start();
+    check('start after awaiting skip runs step 3', timer.state === 'running' && timer.currentIndex === 2, `${timer.state}/${timer.currentIndex}`);
+    timer.reset();
+}
+{
+    const timer = makeTimer();
+    timer.setSteps(twoSteps(), twoStepContext());
+    timer.start();
+    now += 60_000;
+    timer.tick();
+    check('awaiting before last step', timer.state === 'awaiting' && timer.pendingIndex === 1);
+    timer.skip();
+    check('awaiting skip on last step completes', timer.state === 'done', timer.state);
+}
+{
+    const timer = makeTimer();
+    timer.setSteps([
+        { name: 'First Developer', kind: 'developer', time_minutes: 1 },
+        { name: 'Fill 7 times', kind: 'wash', time_minutes: null, confirm_before_next: true },
+        { name: 'Color Developer', kind: 'developer', time_minutes: 1 },
+    ], twoStepContext());
+    timer.setTransitionMode('auto');
+    timer.start();
+    now += 60_000;
+    timer.tick();
+    check('auto mode awaits a required confirmation', timer.state === 'awaiting' && timer.pendingIndex === 2);
+    timer.skip();
+    check('awaiting skip completes when no timed step follows', timer.state === 'done', timer.state);
+}
+
+console.log('Warning cues and buffer countdown');
+{
+    const timer = makeTimer();
+    let started = 0;
+    let stopped = 0;
+    timer.startAgitationChime = () => { started++; };
+    timer.stopAgitationChime = () => { stopped++; };
+    timer.beep = () => true;
+    timer.setSteps([{
+        name: 'Developer', kind: 'developer', time_minutes: 3.5, temperature_c: 20,
+        agitation: { initialSeconds: 30, intervalSeconds: 10, frequencyMinutes: 1 },
+    }], twoStepContext());
+    timer.start();
+    started = 0;
+    stopped = 0;
+    now += 180_000;
+    timer.tick();
+    check('agitation cue starts at the 30-second warning tick', started === 1, String(started));
+    check('warning beep does not stop the agitation cue', stopped === 0, String(stopped));
+    timer.reset();
+}
+{
+    const timer = makeTimer();
+    const sounds = [];
+    timer.playSound = type => sounds.push(type);
+    timer.setSteps(twoSteps(), twoStepContext());
+    timer.setTransitionMode('buffer');
+    timer.bufferSeconds = 30;
+    timer.start();
+    now += 60_000;
+    timer.tick();
+    check('buffer countdown started', timer.state === 'buffering');
+    sounds.length = 0;
+    now += 20_000;
+    timer.tick();
+    check('no step warning beep during buffer countdown', !sounds.includes('warning'), sounds.join(','));
+    timer.reset();
+}
+
+console.log('Extend and active step duration');
+{
+    const timer = makeTimer();
+    timer.setSteps([{ name: 'Developer', kind: 'developer', time_minutes: 3 }], twoStepContext());
+    timer.start();
+    now += 60_000;
+    timer.tick();
+    timer.extend(30);
+    timer.tick();
+    const width = parseFloat(timer.progressBar.style.width);
+    check('extend keeps elapsed cues/progress from rewinding', Math.abs(width - (60 / 210 * 100)) < 0.2, `${width}%`);
+    timer.reset();
+}
+{
+    const timer = makeTimer();
+    const sounds = [];
+    timer.playSound = type => sounds.push(type);
+    timer.setSteps([{ name: 'Developer', kind: 'developer', time_minutes: 1 }], twoStepContext());
+    timer.start();
+    now += 40_000;
+    timer.tick();
+    sounds.length = 0;
+    timer.extend(30);
+    timer.tick();
+    check('extending past 30s does not misfire immediately', timer.remaining === 50 && !sounds.includes('warning'), `${timer.remaining}/${sounds.join(',')}`);
+    now += 20_000;
+    timer.tick();
+    check('crossing 30s again after extend warns once', timer.remaining === 30 && sounds.includes('warning'), `${timer.remaining}/${sounds.join(',')}`);
+    timer.reset();
+}
+{
+    const timer = makeTimer();
+    timer.setSteps([{ name: 'Wash', kind: 'wash', time_minutes: null }], twoStepContext());
+    timer.extend(30);
+    check('extend is ignored on an untimed step', timer.remaining === 0, String(timer.remaining));
+    check('extend button hidden on untimed step', timer.extendBtn.style.display === 'none', timer.extendBtn.style.display);
+    timer.setSteps(twoSteps(), twoStepContext());
+    timer.setTransitionMode('buffer');
+    timer.bufferSeconds = 5;
+    timer.start();
+    now += 60_000;
+    timer.tick();
+    now += 2_000;
+    timer.tick();
+    const width = parseFloat(timer.progressBar.style.width);
+    check('buffer progress uses the buffer duration', Math.abs(width - 40) < 0.5, `${width}%`);
+    timer.reset();
+}
+
+console.log('Done-state display');
+{
+    const timer = makeTimer();
+    timer.setSteps(twoSteps(), twoStepContext());
+    timer.start();
+    now += 60_000;
+    timer.tick();
+    timer.skip();
+    check('done state text is shown', timer.state === 'done' && timer.nextElement.textContent === 'Process complete', timer.nextElement.textContent);
+    check('done display uses success color', timer.displayElement.style.color === 'var(--success)', timer.displayElement.style.color);
+    timer.updateDisplay();
+    check('updateDisplay preserves done state text and color', timer.nextElement.textContent === 'Process complete' && timer.displayElement.style.color === 'var(--success)');
 }
 
 if (failures > 0) {

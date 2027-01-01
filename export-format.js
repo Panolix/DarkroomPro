@@ -15,8 +15,14 @@ export function formatStepTime(minutes) {
 }
 
 function formatStepMinutes(minutes) {
-    if (minutes == null) return 'untimed';
-    return `${Number(minutes)} min`;
+    return formatStepTime(minutes);
+}
+
+function roundMinutes(minutes) {
+    if (minutes == null) return null;
+    const value = Number(minutes);
+    if (!Number.isFinite(value)) return null;
+    return Number(value.toFixed(3));
 }
 
 export function sanitizePdfLine(text) {
@@ -38,7 +44,7 @@ export function sanitizePdfLine(text) {
 export function buildExportCalculation(calculationResult, steps = [], describeAgitation = null) {
     const notes = Array.isArray(calculationResult.notes) ? calculationResult.notes : [];
     return {
-        time_minutes: calculationResult.time ?? calculationResult.time_minutes ?? 0,
+        time_minutes: roundMinutes(calculationResult.time ?? calculationResult.time_minutes ?? 0) ?? 0,
         time_formatted: calculationResult.timeFormatted || calculationResult.time_formatted || '',
         temperature: calculationResult.temperature,
         push_pull: calculationResult.pushPull ?? calculationResult.push_pull ?? 0,
@@ -49,7 +55,7 @@ export function buildExportCalculation(calculationResult, steps = [], describeAg
         steps: (steps || []).map(step => ({
             name: step.name,
             kind: step.kind || '',
-            time_minutes: step.time_minutes != null ? step.time_minutes : null,
+            time_minutes: roundMinutes(step.time_minutes),
             temperature_c: step.temperature_c != null ? step.temperature_c : null,
             note: [step.note, describeAgitation && step.agitation && describeAgitation(step.agitation)]
                 .filter(Boolean).join(' · ') || null,
@@ -72,6 +78,7 @@ export function generateCSV(calculation, steps = calculation.steps || []) {
         `Developer,${escapeCsvField(developerName)}`,
         `Film Type,${escapeCsvField(filmType)}`,
         `Development Time,${escapeCsvField(timeFormatted)}`,
+        `Development Time (minutes),${calculation.time_minutes ?? calculation.time ?? ''}`,
         `Temperature,${calculation.temperature}°C`,
         `Push/Pull,${pushPull} stops`,
     ];
@@ -85,7 +92,7 @@ export function generateCSV(calculation, steps = calculation.steps || []) {
         lines.push('');
         lines.push('Process Step,Name,Time,Temperature,Note');
         steps.forEach((step, index) => {
-            const temperature = step.temperature_c != null ? `${step.temperature_c} C` : '-';
+            const temperature = step.temperature_c != null ? `${step.temperature_c}°C` : '-';
             const note = step.note || '';
             lines.push([
                 index + 1,
