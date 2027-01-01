@@ -22,19 +22,19 @@ Everything runs locally: no account, connection or telemetry.
 
 ![DarkroomPro main window](docs/screenshots/darkroompro-screenshot.png)
 
-**Main window** — film and developer selection, temperature/push-pull controls, sourced schedule summary, the multi-bath timer and the film/developer information drawers. Shown with Kodak Portra 400 (NC) in CineStill C-41 Powder Kit at 39°C (3:30 developer step, inversion agitation).
+**Main window** — film and developer selection, temperature/push-pull controls, sourced schedule summary, the multi-bath timer and the film/developer information drawers. Shown with Kodak Portra 160 (ISO 160) in CineStill C-41 Powder Kit at 39°C (3:30 developer step, inversion agitation).
 
 ![DarkroomPro schedule and sources panel](docs/screenshots/darkroompro-sources.png)
 
-**Schedule & sources** — every exact schedule can show its source, provenance badge, safety notes and known manufacturer conflicts (shown: Kodak Portra 400 NC in CineStill C-41 Powder Kit, with the Schedule table provenance badge expanded).
+**Schedule & sources** — expand the summary to see the source citation, published temperature schedule and batch capacity; the green **Schedule table** badge marks an exact manufacturer schedule, and safety notes and known manufacturer conflicts appear below when available. Shown with Kodak Portra 160 (ISO 160) in CineStill C-41 Powder Kit.
 
 ![DarkroomPro fullscreen focus display](docs/screenshots/darkroompro-focus.png)
 
-**Fullscreen focus display** — a large, distraction-free countdown view for the darkroom, toggled with <kbd>F</kbd> or the Focus button. Shown during the 03:24 developer step with pause, skip and reset controls.
+**Fullscreen focus display** — a large, distraction-free countdown view for the darkroom, toggled with <kbd>F</kbd> or the Focus button. Shown during the 03:24 developer step with pause, skip and exit controls.
 
 ![DarkroomPro film stock search](docs/screenshots/darkroompro-search.png)
 
-**Instant film search** — start typing in the film field to search the 41-film library; results list each film's format and ISO at a glance (shown: Portra 60, 400 and 800).
+**Instant film search** — start typing in the film field to search the 41-film library; results list each film's format and ISO at a glance (shown: Kodak Portra 160, 400 and 800).
 
 ![DarkroomPro red safelight mode](docs/screenshots/darkroompro-redlight.png)
 
