@@ -113,8 +113,21 @@ class DevelopmentTimer {
         this.skipBtn.addEventListener('click', () => this.skip());
         this.extendBtn.addEventListener('click', () => this.extend(30));
 
-        this.modeButtons.forEach(button => {
+        const modeButtons = Array.from(this.modeButtons);
+        modeButtons.forEach((button, index) => {
             button.addEventListener('click', () => this.setTransitionMode(button.dataset.mode));
+            button.addEventListener('keydown', (event) => {
+                let targetIndex = -1;
+                if (event.key === 'ArrowRight') targetIndex = (index + 1) % modeButtons.length;
+                else if (event.key === 'ArrowLeft') targetIndex = (index - 1 + modeButtons.length) % modeButtons.length;
+                else if (event.key === 'Home') targetIndex = 0;
+                else if (event.key === 'End') targetIndex = modeButtons.length - 1;
+                if (targetIndex < 0) return;
+                event.preventDefault();
+                const target = modeButtons[targetIndex];
+                this.setTransitionMode(target.dataset.mode);
+                target.focus?.();
+            });
         });
 
         this.bufferInput.addEventListener('change', () => {
@@ -206,8 +219,10 @@ class DevelopmentTimer {
 
     applyModeUI() {
         this.modeButtons.forEach(button => {
-            button.classList.toggle('active', button.dataset.mode === this.transitionMode);
-            button.setAttribute('aria-pressed', String(button.dataset.mode === this.transitionMode));
+            const active = button.dataset.mode === this.transitionMode;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-selected', String(active));
+            button.tabIndex = active ? 0 : -1;
         });
         this.bufferInput.hidden = this.transitionMode !== 'buffer';
         if (this.transitionMode === 'buffer') {

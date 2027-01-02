@@ -154,8 +154,9 @@ body.darkroom input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 select:focus-visible, input:focus-visible {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px var(--shadow);
+    outline: none;
+    border-color: var(--accent-color, #ffb366);
+    box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28);
     background-color: var(--surface);
 }
 
@@ -443,8 +444,8 @@ button:active:not(:disabled) {
 }
 
 .mode-btn:focus-visible {
-    outline: 2px solid var(--film-amber);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28);
 }
 .mode-btn:focus:not(:focus-visible) {
     outline: none;
@@ -1414,8 +1415,17 @@ body.darkroom .mode-btn.active {
 button:focus-visible,
 select:focus-visible,
 input:not([type="checkbox"]):focus-visible {
-    outline: 2px solid var(--film-amber);
-    outline-offset: 2px;
+    outline: none;
+    border-color: var(--accent-color, #ffb366);
+    box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28);
+}
+
+body.darkroom button:focus-visible,
+body.darkroom select:focus-visible,
+body.darkroom input:not([type="checkbox"]):focus-visible {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.28);
 }
 
 .timer-controls .start:focus-visible,
@@ -1424,15 +1434,25 @@ input:not([type="checkbox"]):focus-visible {
 }
 
 .calculate-btn:focus-visible {
-    outline: 2px solid var(--film-amber);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28);
+}
+
+body.darkroom .calculate-btn:focus-visible {
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.28);
 }
 
 a:focus-visible,
 input[type="checkbox"]:focus-visible,
 .timer-step-chip[role="button"]:focus-visible {
-    outline: 2px solid var(--film-amber);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28);
+}
+
+body.darkroom a:focus-visible,
+body.darkroom input[type="checkbox"]:focus-visible,
+body.darkroom .timer-step-chip[role="button"]:focus-visible {
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.28);
 }
 
 /* --- Darkroom safelight adjustments ------------------------------------- */
@@ -1774,7 +1794,7 @@ input:focus:not(:focus-visible) {
 /* Locked (temperature-critical) fields should look locked, not broken. */
 input:disabled,
 select:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
@@ -2270,8 +2290,8 @@ select {
 }
 .csd-trigger {
     width: 100%;
-    height: 42px;
-    padding: 0 11px;
+    height: 32px;
+    padding: 0 10px 0 11px;
     border: 1px solid var(--input-border, #636368);
     border-radius: 6px;
     background: var(--input-bg, #111113);
@@ -2289,10 +2309,10 @@ select {
     transition: border-color 120ms ease-out;
 }
 #export-section .csd { width: 96px; }
-#export-section .csd-trigger { height: 36px; }
+#export-section .csd-trigger { height: 32px; }
 .csd-trigger:hover:not(:disabled) { border-color: #7a7a7a; background: var(--input-bg, #111113); }
 .csd-trigger:active:not(:disabled) { transform: none; }
-.csd-trigger:focus-visible { border-color: var(--accent-color, #ffb366); box-shadow: none; }
+.csd-trigger:focus-visible { outline: none; border-color: var(--accent-color, #ffb366); box-shadow: 0 0 0 2px rgba(255, 179, 102, 0.28); }
 .csd-trigger:disabled { opacity: 0.45; cursor: not-allowed; }
 .csd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .csd-chevron { flex: none; color: #a1a1aa; transition: transform 120ms ease-out, color 90ms ease-out; }
@@ -2343,17 +2363,22 @@ select {
     text-align: left;
     transition: background-color 60ms ease-out, color 60ms ease-out;
 }
+.csd-option:active:not(:disabled) { transform: none; }
 .csd-option:hover:not(:disabled),
-.csd-option:focus-visible { background: rgba(255, 255, 255, 0.08); color: #fff; }
-.csd-option:focus-visible { outline-offset: -2px; }
+.csd-option:focus-visible { background: rgba(255, 255, 255, 0.08); color: #fff; outline: none; box-shadow: none; }
 .csd-option.is-selected { background: rgba(255, 179, 102, 0.14); color: var(--accent-color, #ffb366); font-weight: 500; }
+.csd-option.is-selected:hover:not(:disabled),
+.csd-option.is-selected:focus-visible { background: rgba(255, 179, 102, 0.23); color: var(--accent-color, #ffb366); outline: none; box-shadow: none; }
 .csd-option:disabled { opacity: 0.45; cursor: not-allowed; }
 .csd-check { flex: none; font-size: 12px; }
 body.darkroom .csd-trigger { border-color: var(--border); }
 body.darkroom .csd-trigger:hover:not(:disabled) { border-color: var(--accent-color); }
+body.darkroom .csd-trigger:focus-visible { outline: none; border-color: var(--accent-color); box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.28); }
 body.darkroom .csd-chevron { color: var(--dark-gray); }
 body.darkroom .csd-menu { background: var(--surface); border-color: var(--border); }
 body.darkroom .csd-option { color: var(--dark-gray); }
 body.darkroom .csd-option:hover:not(:disabled),
-body.darkroom .csd-option:focus-visible { background: rgba(248, 113, 113, 0.12); color: var(--text-color); }
+body.darkroom .csd-option:focus-visible { background: rgba(248, 113, 113, 0.12); color: var(--text-color); outline: none; box-shadow: none; }
 body.darkroom .csd-option.is-selected { background: rgba(248, 113, 113, 0.14); color: #f87171; }
+body.darkroom .csd-option.is-selected:hover:not(:disabled),
+body.darkroom .csd-option.is-selected:focus-visible { background: rgba(248, 113, 113, 0.24); color: #f87171; outline: none; box-shadow: none; }

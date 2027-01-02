@@ -169,6 +169,14 @@
         openMenu(select, wrap);
       }
     });
+    let typeahead = "";
+    let typeaheadTimer = null;
+    const clearTypeahead = () => {
+      typeahead = "";
+      clearTimeout(typeaheadTimer);
+      typeaheadTimer = null;
+    };
+
     menu.addEventListener("keydown", (e) => {
       const items = Array.from(menu.querySelectorAll(".csd-option:not(:disabled)"));
       const cur = items.indexOf(document.activeElement);
@@ -186,9 +194,23 @@
         items[items.length - 1]?.focus();
       } else if (e.key === "Escape") {
         e.preventDefault();
+        clearTypeahead();
         closeOpen(true);
       } else if (e.key === "Tab") {
+        clearTypeahead();
         closeOpen(false);
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === " " && !typeahead) return;
+        e.preventDefault();
+        typeahead += e.key.toLowerCase();
+        clearTimeout(typeaheadTimer);
+        typeaheadTimer = setTimeout(clearTypeahead, 500);
+        const start = cur >= 0 ? cur + 1 : 0;
+        const ordered = typeahead.length === 1
+          ? [...items.slice(start), ...items.slice(0, start)]
+          : items;
+        const match = ordered.find((el) => (el.firstElementChild?.textContent || el.textContent).trim().toLowerCase().startsWith(typeahead));
+        if (match) match.focus();
       }
     });
 
